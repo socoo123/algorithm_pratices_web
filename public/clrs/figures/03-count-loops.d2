@@ -1,0 +1,24 @@
+# 顺序相加；嵌套先数每一轮的内层工作量，再相加。
+...@reading-style
+grid-columns: 1
+vertical-gap: 10
+
+# Compare the chapter's two examples at n = 4. Each strip uses 16 units of width per operation.
+given: "同取 n = 4" {class: note}
+sequence: "顺序：先做 n 次，再做 n² 次" {class: heading}
+stages: {
+  class: [group; strip]
+  first: 4 {class: [cell; outline]; width: 64}
+  second: 16 {class: cell; width: 256}
+  gap: {class: spacer; width: 8}
+  total: " = 20 次" {class: math}
+}
+nest: "嵌套：逐轮数内层，三轮相加" {class: heading}
+rounds: {
+  class: [group; strip]
+  one: 1 {class: [cell; outline]; width: 16}
+  two: 2 {class: [cell; outline]; width: 32}
+  four: 4 {class: cell; width: 64}
+  gap: {class: spacer; width: 8}
+  total: " = 7 次" {class: math}
+}

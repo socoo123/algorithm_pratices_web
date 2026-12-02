@@ -1,0 +1,25 @@
+# 子树大小给出跳过的段长；找第 17 个节点只访问四个带粗框的节点。
+...@reading-style
+vars: {d2-config: {layout-engine: tala}}
+*.label.near: center-center
+classes: {
+  node: {width: 84; height: 38; style: {font-size: 21; border-radius: 6}}
+  branch: {style: {stroke-width: 3; stroke-dash: 4}}
+}
+root: "26 / 20" {class: [node; focus]; left: 88; top: 0}
+left_tree: "17 / 12" {class: node; left: 13; top: 65}
+forty_one: "41 / 7" {class: [node; focus]; left: 208; top: 65}
+thirty: "30 / 5" {class: [node; focus]; left: 139; top: 130}
+forty_seven: "47 / 1" {class: node; left: 276; top: 130}
+twenty_eight: "28 / 1" {class: node; left: 72; top: 195}
+thirty_eight: "38 / 3" {class: [node; focus]; left: 209; top: 195}
+thirty_five: "35 / 1" {class: node; left: 147; top: 260}
+thirty_nine: "39 / 1" {class: node; left: 276; top: 260}
+root -- left_tree
+root -- forty_one: {class: branch}
+forty_one -- thirty: {class: branch}
+forty_one -- forty_seven
+thirty -- twenty_eight
+thirty -- thirty_eight: {class: branch}
+thirty_eight -- thirty_five
+thirty_eight -- thirty_nine

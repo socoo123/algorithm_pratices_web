@@ -87,7 +87,7 @@ export function SolutionPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+    <main className="article-shell">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold text-dracula-fg">
           #{problem.number} {problem.title}

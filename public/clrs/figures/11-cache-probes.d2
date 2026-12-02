@@ -1,0 +1,17 @@
+# 插入同一个键，三次线性探测只访问块 A；三次双重散列探测跨三个块。
+...@reading-style
+grid-columns: 1
+vertical-gap: 8
+classes: {probe: {width: 98; height: 66; style: {font-size: 21; stroke-width: 1}}}
+linear_title: "线性探测：1 个缓存块" {class: heading}
+linear: {
+  class: [group; strip]
+  *.class: probe
+  p1: "槽 1\n块 A"; p2: "槽 2\n块 A"; p3: "槽 3\n块 A"
+}
+double_title: "双重散列：3 个缓存块" {class: heading}
+double: {
+  class: [group; strip]
+  *.class: probe
+  p1: "槽 1\n块 A"; p2: "槽 5\n块 B"; p3: "槽 9\n块 C"
+}

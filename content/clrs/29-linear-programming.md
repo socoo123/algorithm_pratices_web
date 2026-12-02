@@ -1,436 +1,214 @@
-# 第 29 章：线性规划（Linear Programming）——深度版
+# 第 29 章：线性规划
 
-## 一、开篇定位
+花 3.3 万美元可以达到三个地区的竞选目标，这说明预算**够用**，却没说明有没有更便宜的方案。本章把这两个问题分开：先用**线性规划**（linear programming，LP）描述哪些选择合法、怎样比较好坏；再构造一个**对偶问题**，用另一组可核查的数证明任何合法方案都不可能更好。第四版讲的是建模与证明，不要求手算单纯形表。
 
-本章回答一个问题：**目标是线性函数、限制也是线性不等式时，怎么建模，以及怎么证明「这组解已经不能更好」？**排班、选址、广告预算、网络里同时运多种货——决策变量一多，试错立刻失效。写成线性规划（LP）之后，有多项式时间算法（椭球法、内点法），实践里用得最多的是单纯形法：最坏指数，通常很快。
+## 从预算问题读出变量、约束和目标
 
-第四版相对第三版的关键改动：**删掉了单纯形法的完整表格推演**（前言原话：math heavy without really conveying many algorithmic ideas）。本章要带走的不是「手推 tableau」，而是两件事：
+书中的选区分城市、郊区、农村，分别有 10 万、20 万、5 万名登记选民，各区都要争取至少一半。可决定的是四种广告各花多少钱，而不是各区给多少票。令 `x₁,…,x₄` 为各广告的支出，单位是**千美元**；表中数字是多花一千美元带来的**千票净变化**，负号表示失票（原书图 29.1）。
 
-1. **建模**：决策变量、线性约束、线性目标——认出来就能丢给求解器；
-2. **对偶**：每个最大化问题自带一个最小化问题，可行值互相夹逼，相等就是最优证书。最大流 = 最小割是它最著名的特例。
+| 广告 | 城市 | 郊区 | 农村 |
+|---|---:|---:|---:|
+| 僵尸末日预案 x₁ | −2 | 5 | 3 |
+| 给鲨鱼装激光 x₂ | 8 | 2 | −5 |
+| 飞行汽车公路 x₃ | 0 | 0 | 10 |
+| 海豚投票权 x₄ | 10 | 0 | −2 |
 
-与前后章节的关系：
+按地区分别写下门槛，不能只要求三地总票数达标：
 
-- **第 28 章**解的是等式 `Ax=b`；本章是不等式 `Ax≤ b`。超定最小二乘是「等式凑不齐时改平方」，LP 是「资源不够时改不等式」；
-- **第 22.4 节差分约束**是本章的特例：每条约束只有一个 `+1` 和一个 `-1`，Bellman-Ford 就能判可行；
-- **第 24 章最大流最小割**是对偶性的图论版：流值 ≤ 任何割，相等 ⇒ 两边都最优；
-- **第 25.3 节匈牙利算法**是原始-对偶方法：一边长匹配，一边降标号，直到两边目标碰上；
-- **第 34 章**：变量必须取整数 → 整数线性规划（ILP），连可行性都是 NP-hard；
-- **第 35.4 节**用 LP 做近似：先解松弛，再随机舍入。
+- 城市：`−2x₁ + 8x₂ + 10x₄ ≥ 50`；
+- 郊区：`5x₁ + 2x₂ ≥ 100`；
+- 农村：`3x₁ − 5x₂ + 10x₃ − 2x₄ ≥ 25`；
+- 支出非负：每个 `xⱼ ≥ 0`。在这些方案中**最小化** `x₁ + x₂ + x₃ + x₄`。
 
-做题定位：LeetCode **不考手写单纯形**。能直接练的是「建成图再跑专用算法」——最短路（743、787）、二分图匹配（1820、1349）。本章真正要带走的三句话：**能写成多项式规模的 LP，就有多项式算法**；**对偶给出上界/下界证书，不必先证明最优**；**加一行「x 必须是整数」，问题从 P 掉进 NP-hard。**
+试投 `(20,0,4,9)`，三地分别得到 `(50,100,82)` 千票，支出 33 千美元。这是**可行解**，不是最优性证明。农村甚至比登记人数还多：线性估计假设每一千美元总有同样的边际效果，不会自动饱和。可以另加各区得票上限 `(100,200,50)`。29.3 会给出费用为 `3100/111 ≈ 27.93` 的方案，并证明即使不加这三条上限，也没有更便宜的方案。
 
-**本章主线**：标准型与改写 → 可行域是凸多面体、最优在顶点 → 单纯形 / 内点法直觉 → 最短路、最大流、最小费用流、多商品流的 LP 写法 → 弱对偶 / 强对偶 / 互补松弛 → Java + Python（两阶段单纯形）→ 速查 / 易混 → 题单与习题。
+## 29.1 线性规划的形式与算法
 
-```mermaid
-flowchart TD
-    q["线性目标 +<br/>线性约束"] --> m["工具：对偶"]
-    q --> a["29.1 标准型<br/>几何 / 算法"]
-    q --> b["29.2 建模<br/>图问题写成 LP"]
-    q --> c["29.3 对偶<br/>最优证书"]
-    m --> m1["弱对偶夹逼<br/>相等即最优"]
-    a --> a1["最优在顶点<br/>单纯形沿棱走"]
-    b --> b1["最短路 / 流 / 多商品"]
-    c --> c1["max c转置 x<br/>= min b转置 y"]
+**线性**指每个变量只乘给定的常数，再把各项相加。成本 `a·f` 在单价 `a` 已知、流量 `f` 待定时是线性的；若两者都待定，就不是。LP 用有限个线性等式或非严格不等式作约束，变量取实数。允许 `≤`、`≥`、`=`，不用严格不等式：例如 `max x`、`0 ≤ x < 1` 的上确界是 1，却没有点能取到 1。
 
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef prob fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef algo fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class q start
-    class m,a,b,c prob
-    class m1,a1,b1,c1 algo
-```
+### 标准型：先统一记号，再谈算法
 
----
+本书约定的标准型是 **max cᵀx，满足 Ax ≤ b、x ≥ 0**。A 有 m 行 n 列：每行是一项资源限制，每列对应一种决策；b 是 m 个限额，c 是 n 个目标系数，向量不等式逐分量比较。可行域是满足**全部**约束的点集；在其中取得最好目标值的点叫最优解。最优**值**只有一个，最优**解**可能有很多。
 
-## 二、核心思想：可行域是凸的，最优在顶点
+| 原模型中的写法 | 等价改写 | 为什么不改答案 |
+|---|---|---|
+| 最小化 cᵀx | 最大化 −cᵀx | 最优解相同，目标值取相反数 |
+| aᵀx ≥ b | −aᵀx ≤ −b | 两边同乘 −1 要反向 |
+| aᵀx = b | aᵀx ≤ b 且 −aᵀx ≤ −b | 同时不大于且不小于才是等于 |
+| xⱼ 可正可负 | xⱼ = u − v，u,v ≥ 0 | 每个实数都能写成两个非负数之差 |
+| xⱼ ≤ 0 | 以 −u 替代 xⱼ，u ≥ 0 | 改记号而非删掉负解 |
 
-大白话：每个线性不等式切掉半个空间，剩下的交集叫**可行域**。线性不等式的交集一定是**凸**的——两点可行，线段上每个点都可行。线性函数在凸集上的最大值，不可能藏在肚子里：沿梯度方向一直推，最后一定顶在边界的某个**顶点**（或整条棱，两端仍是顶点）。
+反过来，要用等式写 `aᵀx ≤ b`，引入**松弛变量** `s = b − aᵀx ≥ 0`，即 `aᵀx + s = b`；s 是还没用掉的额度。一次引入的约束或变量数至多与原模型规模成正比。
 
-所以求解 LP 不必检查无穷多个点，只要在有限个顶点里找。单纯形法就是：**从一个顶点走到目标不减的邻点，直到所有邻点都更差**。凸 + 线性 ⇒ 局部最大就是全局最大。
+### 先问有没有点，再问目标能不能一直改善
 
-```mermaid
-flowchart TD
-    cons["线性不等式"] --> half["每个约束<br/>切掉半空间"]
-    half --> poly["交集 = 凸多面体"]
-    poly --> vert["最优一定在<br/>某个顶点"]
-    vert --> walk["单纯形：沿棱走到<br/>更好的邻点"]
-    walk --> loc{"邻点都更差?"}
-    loc -->|"是"| opt["局部最大 = 全局最大"]
-    loc -->|"否"| walk
+标准型 LP 恰有三种结局（定理 29.5）。下面三例的变量都非负：
 
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class cons start
-    class half,poly,vert,walk,loc judge
-    class opt good
-```
+| 结局 | 例子 | 可直接核查的理由 |
+|---|---|---|
+| 不可行 | 同时要求 x₁+x₂ ≤ 2、−2x₁−2x₂ ≤ −10 | 第二条要求和至少为 5，没有任何可行点 |
+| 可行，目标无界 | 最大化 x₁−x₂，约束 −2x₁+x₂ ≤ −1、−x₁−2x₂ ≤ −2 | `(2+t,0)` 对所有 t ≥ 0 都可行，目标 2+t 可任意大 |
+| 可行，有有限最优 | 只要求 x₁,x₂ ≥ 0，最大化 −x₁ | 整个第一象限都可行，但目标至多 0；`(0,t)` 处均达到 0 |
 
-三种结局（基本定理，29.5）：
+后两例的**可行域都无界**。判最大化问题的目标无界，需要能往**改善目标**的方向无限走，而不只是坐标可以很大。一般地，给出可行点 x 和方向 r，若 `Ar ≤ 0、r ≥ 0、cᵀr > 0`，则 `x + tr` 对所有 `t ≥ 0` 都可行，且目标无限增大。这是一份无界证书；没有起始可行点，单给 r 不够。
 
-| 结局 | 含义 | 怎么认 |
-|------|------|--------|
-| 有限最优 | 可行域非空且目标有界 | 对偶也可行，两边目标相等 |
-| 不可行 | 约束自相矛盾 | 对偶无界（或两边都不可行） |
-| 无界 | 可行域朝目标方向伸到无穷 | 对偶不可行 |
+### 二维例子：为什么只看边界就够了？
 
-LP **不允许严格不等式**（`<` / `>`）。开半空间可能没有顶点，最大值可能逼近边界却取不到。
+原书图 29.2 最大化 `z = x₁+x₂`，约束为 `4x₁−x₂ ≤ 8`、`2x₁+x₂ ≤ 10`、`5x₁−2x₂ ≥ −2`、`x₁,x₂ ≥ 0`。每条不等式保留直线的一侧，取交集得到一个五边形。这个交集是**凸**的：两点都满足线性约束，它们的加权平均也满足同一约束。
 
----
+![二维可行五边形；圆内数字是目标值，等值线 x₁+x₂=8 只在 (2,6) 接触五边形](/clrs/figures/29-feasible-polygon.svg)
 
-## 三、标准型与改写
+图 1　横坐标是 x₁，纵坐标是 x₂。实线围住的是连续区域（不只允许整数点）。把目标等值线平行地从 `z=0` 推向 `z=4` 再到 `z=8`；超过虚线就再也碰不到可行域。
 
-### 3.1 标准型（第四版）
+| 沿边界依次读顶点 | 哪两条边界相交 | z |
+|---|---|---:|
+| (0,0) | x₁=0，x₂=0 | 0 |
+| (2,0) | 4x₁−x₂=8，x₂=0 | 2 |
+| (3,4) | 4x₁−x₂=8，2x₁+x₂=10 | 7 |
+| **(2,6)** | 2x₁+x₂=10，5x₁−2x₂=−2 | **8** |
+| (0,1) | x₁=0，5x₁−2x₂=−2 | 1 |
 
-约定：最大化、小于等于、变量非负。
+最后相接的是一点，故本例最优解唯一。若目标改成 `2x₁+x₂`，连接 `(3,4)` 与 `(2,6)` 的整条边都达到 10。一般地，标准型可行且有有限最优值时，**至少有一个最优顶点**，不等于每个最优解都是顶点。高维半空间的交集叫**凸多面体**；不要把任意可行多面体都当成几何学的单纯形（三角形、四面体等）。
 
+### 三类求解方法，保证各不相同
 
-```
-maximize cᵀ x
-subject to Ax ≤ b
-x ≥ 0
-```
+| 方法 | 怎么利用几何结构 | 时间与使用场景 |
+|---|---|---|
+| 单纯形法 | 从一个可行基出发，换入、换出变量；非退化时沿一条棱走到更好的顶点 | 某些选主元规则在精心构造的输入上要走指数步，实践中常很快 |
+| 椭球法 | 用椭球包住候选区域；中心违反某条约束时，按该约束切掉一侧再缩小椭球 | Khachiyan（1979）给出首个多项式时间 LP 算法；理论意义突出 |
+| 内点法 | 不必逐个访问顶点，利用约束边界构造障碍或同时缩小原、对偶间隙 | 有多项式时间算法，大规模问题上可与单纯形竞争 |
 
+这里“多项式”针对**有理输入的二进制编码长度**，包括系数占多少位；不是保证单纯形多项式步，也不是声称强多项式。Dantzig 的单纯形法在图 1 上可以走 `0 → 2 → 7 → 8`。线性目标若还有更好的可行点，向它走一小段就能改善，因此一个真正的局部最优也是全局最优。实现中还须处理无界射线与退化：有时换了基却没换顶点，不能因某一步没有增益就停。Bland 规则在精确算术下通过固定进出基的平局次序避免循环。
 
-`A` 是 `m× n`，`x,c` 是 `n` 维，`b` 是 `m` 维。`cᵀ x` 叫**目标函数**，`x≥ 0` 叫**非负约束**。
+这两个评价并不矛盾：Klee–Minty 的构造可让特定规则在变形的 n 维立方体上走 `2ⁿ−1` 步；Spielman–Teng 的平滑分析考察输入受到小随机扰动后，某些单纯形变体的期望表现。后者帮助解释实际表现，并没有抹掉前者的最坏例。
 
-术语：满足全部约束的 `¯()x` 是**可行解**，目标最大的可行解是**最优解**。没有可行解 → **不可行**；可行但目标能随便大 → **无界**。可行域无界 ≠ 问题无界（习题 29.1-5：`max -x₁`，约束 `x≥ 0`，可行域无界，最优值 0）。
+若规定变量必须为整数，就成了**整数线性规划**（ILP）。一般 ILP 连判可行性都是 NP 难的；LP 得到的分数解也不能随手四舍五入。例如 `max x`、`2x ≤ 1、x ≥ 0` 的实数最优是 1/2，整数最优是 0。反过来，在二分图匹配等有特殊结构的问题上，LP 确实存在整数最优解，理由是约束结构而不是“目标是线性的”。
 
-### 3.2 任意 LP 都能改成标准型
+## 29.2 把图问题写成线性规划
 
-| 原来 | 改法 |
-|------|------|
-| 最小化 `cᵀ x` | 最大化 `-cᵀ x`，最优解相同，目标差一个负号 |
-| 等式 `aᵢᵀ x = bᵢ` | 拆成 `aᵢᵀ x ≤ bᵢ` 且 `-aᵢᵀ x ≤ -bᵢ` |
-| `≥` 约束 | 两边乘 `-1`，方向翻成 `≤` |
-| 要把 `≤` 变成等式 | 加**松弛变量** `s≥ 0`：`aᵢᵀ x + s = bᵢ` |
-| 自由变量 `x_j` | 拆成 `x_j = x_j⁺ - x_j⁻`，`x_j⁺,x_j⁻≥ 0` |
-| `x_j ≤ 0` | 令 `x_j' = -x_j`，变成非负 |
+建模时问三件事：**变量描述谁？每条局部约束为什么必要？满足它们是否已经足够？** 用多项式时间构造出多项式编码长度的 LP，就有一个多项式时间的解法；这不表示它比 Dijkstra 或专用流算法更快。
 
-规模只增加多项式：每个等式变 2 条不等式，每个自由变量变 2 个非负变量。
+### 最短路：为什么“最短”反而要最大化？
 
-### 3.3 开篇政治问题（Figure 29.1）
+给定有向边权 `w(u,v)` 和端点 s、t。每个顶点一个可正可负的标号 `dᵥ`，钉住 `dₛ=0`，对每条边设 `dᵥ − dᵤ ≤ w(u,v)`，目标是 **max dₜ**。共 |V| 个变量、|E|+1 条约束。先考虑每点从 s 可达且无负环的情形。
 
-四种广告（单位：千美元），三种选民（单位：千票）。花 1,000 买一种政策，赢得（或失去）的千票数：
+1. 沿任意 s 到 t 的路径把边约束相加，中间标号抵消，得到 `dₜ ≤ 路径长度`。故任何可行标号的 dₜ 都不超过最短距离。
+2. 把每个标号设为真实最短距离，三角不等式保证可行，而且 dₜ 恰好取到最短距离。因此要把下方的标号**向上推**。若只有边 `s→t`、权 3，模型给 `dₜ ≤ 3`；改成最小化，允许负标号时根本没有下界。
+3. 只最大化 dₜ 不要求无关顶点也取到它们的最大值。例如原书图 22.2 按 `(s,t,x,y,z)` 排列，最大化 dₓ 时 `(0,3,9,5,2)` 已经最优，但 z 的真实距离是 11。若要**所有**可达顶点的距离，最大化 `Σᵥ dᵥ`：每一项都有相应真实距离作上界，且这些上界能同时达到，于是解为 `(0,3,9,5,11)`。
 
-| 政策 | 城市 | 郊区 | 农村 |
-|------|------|------|------|
-| 僵尸末日预案 `x₁` | `-2` | `5` | `3` |
-| 给鲨鱼装激光 `x₂` | `8` | `2` | `-5` |
-| 飞行汽车公路 `x₃` | `0` | `0` | `10` |
-| 海豚投票权 `x₄` | `10` | `0` | `-2` |
+两种异常恰好不同。沿一个**负权环**求和会得到 `0 ≤ 负数`，所以若把整图的边都列入 LP，图中任何负环都会令它**不可行**，并非目标无界。只关心 s 出发的路径时，可先取从 s 可达的子图；单对问题还可剔除不能到达 t 的顶点。若全图无负环但 t 从 s **不可达**，可将所有不可达点的可行标号同时上调：没有从可达点指向该集合的边，出集合的约束只会更松，故 max dₜ **无界**。负边本身则不构成矛盾：单边 `s→t` 权 −3 时最优 dₜ 是 −3，这就是不能默认标号非负的原因。第 22.4 节的差分约束正是这类不等式。
 
-目标：城市 / 郊区 / 农村至少赢得 `50/100/25` 千票，广告费最少。`xᵢ≥ 0`（没有负成本广告）。
+### 最大流：流量放在边上，守恒写在点上
 
+设 `out(v)`、`in(v)` 分别是沿实际出边、入边的流量之和。对每条边 e 建实变量 `fₑ`：容量约束 `0 ≤ fₑ ≤ cₑ`；每个非源非汇顶点 v 的守恒约束 `out(v) − in(v) = 0`；最大化 **out(s) − in(s)**。缺了守恒就能在中途凭空造流；只数出流、不扣回流，又可能高估真正运走的量。各点净流出之和恒为 0，所以源的净流出也等于汇的净流入。
 
-```
-minimize x₁+x₂+x₃+x₄
-subject to -2x₁+8x₂+10x₄ ≥ 50
-5x₁+2x₂ ≥ 100
-3x₁-5x₂+10x₃-2x₄ ≥ 25
-x ≥ 0
-```
+原书为记号统一，给所有有序顶点对设变量，非边容量为 0，有 |V|² 个变量与 `2|V|²+|V|−2` 条约束。只为实际边设变量后，变量数 |E|，含非负约束在内共 `2|E|+|V|−2` 条。图 24.1(a) 的最大流值是 23；取源侧 `{s,v₁,v₂,v₄}`，离开它的三条边容量为 `12、7、4`，所以该割也给出上界 23。
 
+还有一种合法的路径模型：每条简单 s 到 t 路径 P 一个非负变量 xₚ，最大化其和；对每条边限制“经过它的路径流量之和不超过容量”。流可分解为路径和不改变净流量的环，故最大值相同。但简单路径数可随图规模指数增长，**能写成 LP，不等于已经写成多项式规模 LP**。
 
-原书试了一组 `(20,0,4,9)`，花费 `33`，得票 `(50,100,82)`。第七节的单纯形给出最优
+### 最小费用流：送多少是约束，花多少才是目标
 
+边 e 另有单位费用 aₑ，要求恰好运送 d 单位。在相同的容量与中间点守恒约束上，加入 `out(s) − in(s) = d`，改为**最小化 `Σₑ aₑ fₑ`**。若只写费用目标而不写需求，在所有费用都为正时零流会“赢”。
 
-```
-x* = ⟨ 2050/111, 425/111, 0, 625/111⟩ ≈ ⟨ 18.47, 3.83, 0, 5.63⟩,
-```
+![从 s 到 t 运送四单位的可行流：经 x、y 各发两单位，边上标流量/容量](/clrs/figures/29-min-cost-flow.svg)
 
+图 2　原书图 29.3 的网络，边上两数依次为**流量/容量**，不是流量/费用。x 收 2、送出 1+1；y 收 2+1、送出 3；t 共收 4。
 
-花费 `3100/111≈ 27.93`，三条得票约束**全部取等**（飞行汽车广告 `x₃=0`，农村票刚好 25，不必多买）。可行解可以「赢得比登记选民还多的票」（模型不管登记人数），但最优解不会：多赢的票对目标没有好处，还可能更贵（习题 29.1-8）。
+| 边 | s→x | s→y | x→y | x→t | y→t |
+|---|---:|---:|---:|---:|---:|
+| 容量 | 5 | 2 | 1 | 2 | 4 |
+| 单位费用 | 2 | 5 | 3 | 7 | 1 |
+| 图中流量 | 2 | 2 | 1 | 1 | 3 |
 
----
+总费用 `2×2 + 5×2 + 3×1 + 7×1 + 1×3 = 27`。为什么不能再便宜？网络无环，只有三类路径：`s→y→t` 和 `s→x→y→t` 每单位都花 6，分别受容量 2 和 1 限制；剩下的 `s→x→t` 每单位花 9。故 4 单位至少花 `3×6+9=27`，与图中方案恰好相等。
 
-## 四、二维几何与单纯形直觉（29.1）
+### 多商品流：容量合起来算，需求和守恒分开算
 
-### 4.1 两个变量：把约束画出来
+第 i 种货有自己的 `(sᵢ,tᵢ,dᵢ)`。一条边 e 要有 k 个非负变量 `fᵢ,ₑ`，而不是一个无法辨认货主的总数：
 
-原书例子：
+- **共用容量**：每条边只有一个限额 `Σᵢ fᵢ,ₑ ≤ cₑ`，不能让每种货都独占 cₑ。
+- **逐货守恒**：第 i 种货在普通顶点净流出 0，在 sᵢ 净流出 dᵢ，在 tᵢ 净流出 −dᵢ（最后一条由其余等式推出）。不能用一种货补另一种的缺口。
+- **只问能否运到**：目标写常数 0；可行即找到安排，无须最大化总量。若另问最小费用，再改成 `min Σₑ aₑ Σᵢ fᵢ,ₑ`。
 
+例如两种货各需 1 单位且都必须经过同一条边，容量 1 时各自单运都可行，合运却不可行；容量 2 时可以同时各送 1。这一 LP 允许分流，规模为 `k|E|` 个流量变量与多项式条约束；若每种货必须选单一路径，就换了问题。
 
-```
-maximize x₁ + x₂
-subject to 4x₁ - x₂ ≤ 8
-2x₁ + x₂ ≤ 10
-5x₁ - 2x₂ ≥ -2
-x₁,x₂ ≥ 0
-```
+## 29.3 对偶：怎样证明“已经不能再好”？
 
+### 从一张不太紧的上界出发
 
-可行域是五边形，顶点与目标 `z=x₁+x₂`：
+原书式（29.37）–（29.41）最大化 `3x₁+x₂+4x₃`，变量非负：
 
-| 顶点 | 紧约束 | `z` |
-|------|--------|-----|
-| `(0,0)` | `x₁=0, x₂=0` | `0` |
-| `(2,0)` | `4x₁-x₂=8, x₂=0` | `2` |
-| `(3,4)` | `4x₁-x₂=8, 2x₁+x₂=10` | `7` |
-| **`(2,6)`** | `2x₁+x₂=10, 5x₁-2x₂=-2` | **`8`** |
-| `(0,1)` | `x₁=0, 5x₁-2x₂=-2` | `1` |
+| 资源 | 原约束 | 乘数 |
+|---|---|---|
+| 1 | x₁+x₂+3x₃ ≤ 30 | y₁ |
+| 2 | 2x₁+2x₂+5x₃ ≤ 24 | y₂ |
+| 3 | 4x₁+x₂+2x₃ ≤ 36 | y₃ |
 
-把 `x₁+x₂=z` 看成斜率为 `-1` 的平行线族，从原点往外推，最后贴住的顶点就是 `(2,6)`。若某条边与目标线平行，整条边都最优，两端仍是顶点——**总存在一个最优顶点**。
+把前两行相加，得 `3x₁+3x₂+8x₃ ≤ 54`。因各 xⱼ 非负，新左端逐项盖过目标，所以 54 是**所有**可行 x 的上界。这里用的是乘数 `y=(1,1,0)`。换别的 y 会怎样？
 
-```mermaid
-flowchart LR
-    a["(0,0)<br/>z=0"] --> b["(2,0)<br/>z=2"]
-    b --> c["(3,4)<br/>z=7"]
-    c --> d["(2,6)<br/>z=8 最优"]
-    d --> e["(0,1)<br/>z=1"]
-    e --> a
+1. 为保持不等式方向，每个 yᵢ 必须非负。
+2. 为使加权后的左端盖过目标，三个**列**系数要分别满足 `y₁+2y₂+4y₃ ≥ 3`、`y₁+2y₂+y₃ ≥ 1`、`3y₁+5y₂+2y₃ ≥ 4`。
+3. 每组这样的 y 都给上界 `30y₁+24y₂+36y₃`。在其中寻找**最小**的上界，就是原问题（primal）的**对偶**（dual）。
 
-    classDef mid fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class a start
-    class b,c,e mid
-    class d good
-```
+也可以把 yᵢ 看成给第 i 项资源定的**单价**：每种活动消耗的资源按这些价格计费，必须足以盖过其单位收益；于是资源总价是收益上界。对偶最优乘数常称**影子价格**。若只把第 i 项资源的上限放宽 Δ，沿用原来的最优 y，新的最优收益最多增加 `Δyᵢ`；只有这组价格在新问题中仍最优时，增量才恰好等于这个数。
 
-高维同样：每个约束是半空间，交集叫单纯形（simplex，这里是「凸多面体」的习惯叫法，不必是正单纯形）。目标变成超平面，最优仍在顶点。
+| | 原问题 | 对偶问题 |
+|---|---|---|
+| 变量 | n 个决策 x ≥ 0 | m 个约束乘数 y ≥ 0 |
+| 目标 | max cᵀx | min bᵀy |
+| 约束 | Ax ≤ b | Aᵀy ≥ c |
 
-### 4.2 单纯形法在做什么
+A 的一行对应一个 yᵢ，一列对应一个对偶约束；对偶再取对偶会回到原问题。若直接从非标准的最大化问题取对偶，原约束 `≤、≥、=` 分别对应乘数 `≥0、≤0、自由`；原变量 `≥0、≤0、自由` 分别对应对偶约束 `≥、≤、=`。记不住时先改标准型：例如一个自由变量拆成两项，两列恰好给出相反的不等式，合起来就是等式。
 
-从一个顶点出发，每次沿一条棱走到目标不减的邻点。邻点全部更差就停。凸性保证这就是全局最优。对偶（第六节）给出「停下来确实最优」的证书，不必再扫其余顶点。
+### 弱对偶与一份可以手算的最优证书
 
-**Bland 规则**（教学实现用）：有多个可进基变量时选下标最小的，有多个可出基时也选下标最小的——避免循环（cycling）。
+**弱对偶（引理 29.1）**：取任意**原可行** x 和**对偶可行** y，就有
 
-最坏情况可以走指数个顶点（Klee–Minty 立方体，`2ⁿ-1` 步）。实践中通常很快；Spielman–Teng 的**平滑分析**给了「微扰之后期望多项式」的理论解释。网络单纯形是它在流问题上的特化，最短路 / 最大流 / 最小费用流都有多项式变种。
+**cᵀx ≤ (Aᵀy)ᵀx = yᵀ(Ax) ≤ bᵀy**。
 
-### 4.3 三类算法对照
+第一步把 `c ≤ Aᵀy` 逐项乘以非负的 x；第二个不等号把 `Ax ≤ b` 逐项乘以非负的 y。原可行目标给最优值的下界，对偶可行目标给上界。如果两端相等，两边都不可能改进，因而**两者都最优**（推论 29.2）。无需知道这一对向量是从哪个求解器来的；反过来，只报告两个相等的数字而不验可行性，不是证书。
 
-```mermaid
-flowchart LR
-    S["单纯形<br/>────────<br/>沿多面体外壳走<br/>每步都是顶点<br/>最坏指数，实践快"]
-    I["内点法<br/>────────<br/>从内部穿过去<br/>中间点不是顶点<br/>多项式，大规模常更快"]
-    E["椭球法<br/>────────<br/>第一个多项式算法<br/>Khachiyan 1979<br/>实践慢，理论上好用"]
-    S ~~~ I
-    I ~~~ E
+| 检查上述三变量例子 | 代入结果 | 要求 |
+|---|---|---|
+| x = (33/4, 0, 3/2) ≥ 0 | Ax = (51/4, 24, 36) | ≤ (30,24,36) |
+| y = (0, 5/8, 7/16) ≥ 0 | Aᵀy = (3, 27/16, 4) | ≥ (3,1,4) |
+| 比较目标 | cᵀx = 3×33/4 + 4×3/2；bᵀy = 24×5/8 + 36×7/16 | 都是 123/4 = 30.75 |
 
-    classDef a fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef c fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef p fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    class S a
-    class I c
-    class E p
-```
+![同一问题的对偶可行乘数把上界压到 123/4，原可行点也达到 123/4](/clrs/figures/29-duality-certificate.svg)
 
-原书不给这三类的伪代码。能用求解器就用求解器；下面第七节给的两阶段单纯形是为了把「顶点行走 + 不可行 / 无界检测」跑通，不是工业实现（数值稳定性、稀疏、预处理都没做）。
+图 3　原先的上界 54 并不够紧；新的非负乘数把上界压到现有可行解的值。检验上表的两组不等式和最后的等式，就完成了最优性证明。
 
-### 4.4 整数线性规划：加一行就变难
+**回到预算例。** 此时原问题是最小化，因此要找**下界**。设 B 的三行是城市、郊区、农村的广告系数，需求 `b=(50,100,25)`。令 `p=(25,46,14)/222 ≥ 0`，把三条“至少”约束分别乘权后相加。每花一千美元，四类广告的加权票数分别是 `Bᵀp=(1,1,140/222,1)`，均不超过 1。因此任何达标方案的成本都至少为 `bᵀp=(50×25+100×46+25×14)/222=3100/111`。而 `x=(2050,425,0,625)/111` 恰好赢得 `(50,100,25)` 千票，成本正是 `3100/111`。三项 p 全为正，第三种广告的加权票数严格小于 1；要达到下界，三个门槛都必须恰好够、且 x₃ 必须为 0。可见本例的最优解不会超过登记人数，但这不是任何成本最小化模型都会自动保证的事。
 
-要求 `x` 取整数 → **ILP**。习题 34.5-3：连「有没有可行整数解」都是 NP-hard。一般 LP 在 P 里，ILP 不在（除非 P = NP）。弱对偶对 ILP 仍成立（整数解也是实数解）；强对偶**不**成立——原、对偶的整数最优之间可以夹着一段间隙（思考题 29-3：`IP ≤ P = D ≤ ID`）。
+### 强对偶、不可行证书与互补松弛
 
-LeetCode 标注：背包 / 划分（416、698、473）本质是 0-1 ILP，规模小才可枚举；不要幻想「写成 LP 再要求整数」会变容易。
+弱对偶说**若碰上了**就最优；**强对偶（定理 29.4）**说，对于可行且目标有界的原、对偶 LP，**一定能碰上**：存在最优 x 与 y 使 `cᵀx=bᵀy`。事实上，双方各有一个可行点就已因弱对偶互相限制了目标；可行域本身不必有界。
 
----
+证明的关键是 **Farkas 引理（29.3）**：对于线性不等式 `Mv ≤ g`（这里 v 可正可负），恰有一种情形成立：有解 v；或者存在 `w ≥ 0` 满足 `wᵀM=0、wᵀg<0`。后一种 w 是不可行证书：若 v 也存在，加权求和就会得到 `0 = wᵀMv ≤ wᵀg < 0`。引理的力量在于：不只有“证书推出无解”，**无解必有证书**。
 
-## 五、把图问题建成 LP（29.2）
+用这个引理来看为什么对偶最优值 β 不会比原最优值高一点：
 
-专用算法（Dijkstra、Edmonds-Karp）几乎总比通用 LP 快。LP 的价值是：**变种没有现成算法时，写成多项式规模的 LP 就等于给出了多项式算法**。多商品流至今没有比「建成 LP 再内点法」更好的多项式算法。
+1. 取最优对偶值 β，在原约束上加 `cᵀx ≥ β`。若有解，弱对偶立刻夹出等号。为把所有约束都写入引理，同时保留 `Ax ≤ b`、`−x ≤ 0`、`−cᵀx ≤ −β`。
+2. 假设无解，Farkas 给三组非负乘数 u、v、α，使 `Aᵀu−v=αc` 且 `bᵀu < αβ`。若 `α=0`，任取原可行 x 就有 `bᵀu ≥ uᵀAx = vᵀx ≥ 0`，与 `bᵀu<0` 冲突。
+3. 若 `α>0`，则 `u/α` 是对偶可行解，因为 `Aᵀ(u/α)=c+v/α ≥ c`；但其目标 `bᵀu/α < β`，又与 β 最优冲突。因此新增约束后一定有解，等号可达。
 
-变量改下标：最短路距离写成 `d_v` 而不是 `v.d`，边上的流写成 `f_uv` 而不是 `(u,v).f`。输入仍用 `w(u,v)`、`c(u,v)`。
+两问题的状态也受限：原无界则对偶不可行，对偶无界则原不可行；**不可行的反面推论不成立**，双方也可能都不可行。例如 `max x`、`0x ≤ −1、x ≥ 0` 的对偶是 `min −y`、`0y ≥ 1、y ≥ 0`，两套约束各自矛盾。
 
-```mermaid
-flowchart TD
-    p["要建模的问题"] --> sp["最短路"]
-    p --> mf["最大流"]
-    p --> mc["最小费用流"]
-    p --> mm["多商品流"]
-    sp --> sp1["max dt<br/>三角不等式"]
-    mf --> mf1["max 源点净流出<br/>容量 + 守恒"]
-    mc --> mc1["min 成本<br/>流量必须 = d"]
-    mm --> mm1["可行性 LP<br/>共用容量"]
+**互补松弛（思考题 29-2）**来自同一条证明链。对可行 x、y，对偶间隙 `bᵀy − cᵀx = yᵀ(b−Ax) + xᵀ(Aᵀy−c)` 是两组非负乘积之和。总和为 0 当且仅当每项都为 0：`yᵢ > 0` 要求原约束 i 取等，`xⱼ > 0` 要求对偶约束 j 取等。反向的“取等就一定有正乘数”并不成立。上表第一项原资源只用了 `51/4 < 30`，故 y₁=0；第二项对偶约束有余量 `27/16−1`，故 x₂=0。检验这些条件之前仍要先验双方可行。
 
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef prob fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef algo fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class p start
-    class sp,mf,mc,mm prob
-    class sp1,mf1,mc1,mm1 algo
-```
+最大流最小割给出了直观的对照：**任何流值 ≤ 任何割容量**，找到与流等值的割就足够了。给每个顶点一个实数势 p，固定 `pₛ=1、pₜ=0`，可写出对偶 `min Σₑ cₑ zₑ`，其中 `zᵤᵥ ≥ pᵤ−pᵥ、zᵤᵥ ≥ 0`。对任意割，取源侧的点势为 1、其余为 0，离开源侧的边正好被计费。有一个对偶最优解能这样取成割，不表示每个最优解中的点势都是 0 或 1。
 
-### 5.1 最短路
+## 动手：两阶段单纯形与证书核验
 
-单对 `srightsquigarrow t`：变量 `d_v`（每个顶点一个），最大化 `dₜ`，约束是三角不等式加上源点钉死：
+下面是教学实现，不是第四版提供的伪代码。正文的 x₁ 对应数组下标 0。接口允许 `≤、=、≥` 行和最大化／最小化，**变量都非负**；一般最短路的自由标号需要先作变量替换。输入是小型、稠密、量级适中的数据，不把浮点容差判断当作精确证明；上面的分数证书无需任何容差。
 
+1. 先让右端非负，必要时整行乘 −1 并交换 `≤、≥`。`≤` 行加一个松弛量；`≥` 行减一个剩余量再加一个人工变量；等式行也加人工变量。于是可以用非负右端作初始基变量值。
+2. **阶段 I** 最大化“人工变量之和的负数”。人工变量非负，目标最多为 0。若最优值仍为负，原约束不可行；若到 0，所有人工变量都为 0。零值人工变量若还在基里，可用本行非零的非人工列换出；若没有这样的列，这行对真实变量只是冗余的 `0=0`。
+3. **阶段 II** 禁止人工列进基，换回原目标并消去目标行的基变量系数。目标行用负检验数表示可改善，按 Bland 规则取下标最小的可进列。为保持基解非负，在正列系数中取最小的“右端/列系数”，并列选基变量下标最小的行；没有这样的行表示能一直改善，即目标无界。没有可进列才读出最优值。
 
-```
-maximize dₜ
-subject to d_v ≤ d_u + w(u,v) ∀ (u,v)∈ E
-dₛ = 0
-```
+设添加辅助量后一共有 N 列、m 行，一次稠密枢轴需 `O(mN)` 次算术运算，表占 `O(mN)` 空间；枢轴总数最坏可能是指数级。程序给浮点迭代设置了上限，超过上限是计算失败，不是“不存在最优解”。
 
-
-**必须最大化**。非负权下把所有 `d_v` 设成 0 永远可行；最小化会得到这组废话。最大化把每条 `d_v` 往上推，直到被所有入边不等式卡住——卡住的值就是最短路。
-
-陷阱：只最大化 `dₜ` 时，**只有 `dₜ` 保证等于 `δ(s,t)`**。其他 `d_v` 可以偏小（只要不挡住 `dₜ`）。Figure 22.2 上 `srightsquigarrow x` 的单对 LP 会给出 `dₓ=9`，但 `d_z` 可能是 `2` 而不是真正的 `11`。单源版本把目标改成 `maxΣ_v d_v`，跑出来就是 `(dₛ,dₜ,dₓ,d_y,d_z)=(0,3,9,5,11)`（习题 29.2-2）。
-
-`|V|` 个变量，`|E|+1` 条约束。有负权环时可行域无界（`d` 可以 `-∞`），和 Bellman-Ford 的「无定义」一致。
-
-LeetCode 标注：743 / 787 用 Dijkstra 或 Bellman-Ford，不要真的丢给单纯形。
-
-### 5.2 最大流
-
-
-```
-maximize Σ_v f_sv - Σ_v f_vs
-subject to f_uv ≤ c(u,v) ∀ u,v
-Σ_v f_uv = Σ_v f_vu ∀ u∉{s,t}
-f_uv ≥ 0
-```
-
-
-原书为了记号对每个顶点对都设了变量（不在 `E` 里的容量当 0），约束 `2|V|²+|V|-2` 条。习题 29.2-4：只给真正的边设变量，约束变成 `O(V+E)`——求解器友好得多。Figure 24.1(a) 的最优值是 `23`，与 Edmonds-Karp 一致。
-
-路径形式（习题 29.2-6）：每条 `srightsquigarrow t` 简单路径一个变量 `x_P`，目标 `maxΣ x_P`，每条边的路径之和 ≤ 容量。`p` 可以是指数条（`≤ |V|!`），所以这是合法 LP，但不是多项式规模——不能拿它当「多项式算法」。
-
-### 5.3 最小费用流
-
-每条边额外有成本 `a(u,v)`，要求恰好运送需求 `d`，最小化 `Σ a(u,v),f_uv`。约束 = 最大流的容量 + 守恒，再加「源点净流出 `= d`」。
-
-Figure 29.3：要送 `4` 个单位。边（容量，成本）为
-
-| 边 | `c` | `a` | 最优流 |
-|----|-----|-----|--------|
-| `s→ x` | `5` | `2` | `2` |
-| `s→ y` | `2` | `5` | `2` |
-| `x→ y` | `1` | `3` | `1` |
-| `x→ t` | `2` | `7` | `1` |
-| `y→ t` | `4` | `1` | `3` |
-
-成本 `2· 2 + 5· 2 + 3· 1 + 7· 1 + 1· 3 = 27`。存在专用多项式算法（原书不讲）；写成 LP 立刻能解。
-
-### 5.4 多商品流
-
-`k` 种货物，第 `i` 种从 `sᵢ` 运 `dᵢ` 到 `tᵢ`，共用边容量：`Σᵢ f_i,uv≤ c(u,v)`。没有目标（可行性问题），目标函数写 `0`。**已知的多项式算法就是「建成 LP + 多项式 LP 求解器」**。再加成本就变成最小费用多商品流（习题 29.2-7）。
-
-### 5.5 差分约束（回指 22.4）
-
-`x_j - xᵢ ≤ bₖ` 是 LP 的特例。可行 ⇔ 约束图没有负环，Bellman-Ford 比通用单纯形合适得多。
-
----
-
-## 六、对偶：最优值的证书（29.3）
-
-### 6.1 机械规则
-
-标准型原问题（primal）和对偶（dual）：
-
-| | 原问题 | 对偶 |
-|--|--------|------|
-| 目标 | `max cᵀ x` | `min bᵀ y` |
-| 约束 | `Ax ≤ b` | `Aᵀ y ≥ c` |
-| 符号 | `x≥ 0` | `y≥ 0` |
-
-操作口诀：最大化改最小化；右边 `b` 与目标 `c` 互换；`A` 转置；`≤` 翻成 `≥`。原问题第 `i` 条约束 ↔ 对偶变量 `yᵢ`；对偶第 `j` 条约束 ↔ 原变量 `x_j`。
-
-原书例子（29.37）–（29.41）：
-
-
-```
-max 3x₁ + x₂ + 4x₃
-s.t. x₁+x₂+3x₃ ≤ 30
-2x₁+2x₂+5x₃ ≤ 24
-4x₁+x₂+2x₃ ≤ 36
-x≥ 0
- longrightarrow 
-min 30y₁+24y₂+36y₃
-s.t. y₁+2y₂+4y₃ ≥ 3
-y₁+2y₂+y₃ ≥ 1
-3y₁+5y₂+2y₃ ≥ 4
-y≥ 0
-```
-
-
-两边最优值都是 `30.75`，`x*=⟨ 8.25,0,1.5⟩`，`y*=⟨ 0,0.625,0.4375⟩`。
-
-非标准型可以先改标准型再取对偶，也可以直接查表（习题 29.3-2）：
-
-| 原问题（max） | 对偶（min） |
-|---------------|-------------|
-| `x_j≥ 0` | 约束 `j` 为 `≥` |
-| `x_j≤ 0` | 约束 `j` 为 `≤` |
-| `x_j` 自由 | 约束 `j` 为 `=` |
-| 约束 `i` 为 `≤` | `yᵢ≥ 0` |
-| 约束 `i` 为 `≥` | `yᵢ≤ 0` |
-| 约束 `i` 为 `=` | `yᵢ` 自由 |
-
-对偶的对偶是原问题（29.3-5）。
-
-### 6.2 直觉：用约束的非负组合做上界
-
-把原问题三条不等式分别乘 `y₁,y₂,y₃≥ 0` 再加起来。只要每个 `x_j` 的组合系数 `≥ c_j`，左边就 ≥ 目标，右边 `30y₁+24y₂+36y₃` 就是目标的上界。找**最紧的上界** = 对偶。`yᵢ` 是「第 `i` 条资源的影子价格」：城市选票再松 `1` 千票，最优广告费大概变 `y_城市`。
-
-```mermaid
-flowchart TD
-    pr["原问题可行 x<br/>目标 c转置 x"] --> ineq["非负组合约束<br/>A转置 y ≥ c"]
-    ineq --> ub["上界 b转置 y"]
-    du["对偶可行 y"] --> ub
-    ub --> weak["弱对偶：c转置 x<br/>≤ b转置 y"]
-    weak --> eq{"相等?"}
-    eq -->|"是"| cert["两边都最优"]
-    eq -->|"否"| gap["还有改进空间"]
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef bad fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2
-    class pr,du start
-    class ineq,ub,weak,eq judge
-    class cert good
-    class gap bad
-```
-
-### 6.3 弱对偶与强对偶
-
-**弱对偶**：原可行 `¯()x`、对偶可行 `¯()y` ⇒ `cᵀ¯()x ≤ bᵀ¯()y`。证明就是「先用 `Aᵀ y≥ c` 再用 `Ax≤ b`」两行（引理 29.1）。推论：两边目标一旦碰上，两边都最优——**这就是证书，不必再证明找不到更好的**。
-
-最大流的弱对偶就是「任意流 ≤ 任意割」（习题 29.3-6，第 24 章）。找到流值 = 割容量的一对，两边同时最优。
-
-**强对偶**：原、对偶都可行且有界 ⇒ 最优值相等（定理 29.4）。原书用 Farkas 引理证明（思考题 29-4）；按数学克制只留结论。直观：最紧上界能贴到目标上，中间没有缝。
-
-**基本定理**（29.5）：标准型 LP 三者必居其一——有限最优 / 不可行 / 无界。原无界 ⇒ 对偶不可行；对偶无界 ⇒ 原不可行；两边都不可行也有可能（习题 29.3-7）。
-
-### 6.4 互补松弛（思考题 29-2）
-
-原可行 `¯()x`、对偶可行 `¯()y` 同时最优，当且仅当：
-
-- 原变量 `¯()x_j>0` ⇒ 对偶第 `j` 条约束取等；
-- 对偶变量 `¯()yᵢ>0` ⇒ 原第 `i` 条约束取等。
-
-「松的约束对偶变量为 0，正的变量对应紧约束」。上面 `30.75` 的例子：第一条原约束松（`12.75<30`）所以 `y₁=0`；`x₂=0` 所以对偶第二条可以松（`1.6875>1`）。匈牙利算法每一步保持互补松弛，最后原对偶目标碰上。
-
-### 6.5 最大流对偶 = 最小割
-
-对最大流 LP 取对偶，变量可以读成「顶点是否在 `s` 侧 / 边是否跨过割」。最优对偶解对应一个最小割（习题 29.3-3）。这就是为什么「最大流最小割」看起来像图论定理，其实是 LP 对偶在网络上的投影。
-
----
-
-## 七、代码实现（Java + Python）
-
-约定：伪代码按 CLRS 1-indexed 的书写习惯；实战代码统一 **0-indexed**。第四版没有单纯形伪代码，下面的两阶段单纯形是教学实现：阶段 I 用人工变量找可行顶点，阶段 II 按 Bland 规则优化；返回最优 / 不可行 / 无界。标准型对偶由 `dualStandard` 机械生成。
-
-以下代码已实际编译运行：Figure 29.2 最优 `(2,6)`、目标 `8`；政治问题最优值 `3100/111`；习题 29.1-3 / 29.1-4 分别判不可行 / 无界；（29.37）原对偶目标都是 `30.75` 且满足互补松弛；Figure 24.1 最大流 LP = Edmonds-Karp = `23`；Figure 29.3 最小费用 `27`；Figure 22.2 单源最短路 LP 给出 `(0,3,9,5,11)`。另做随机对拍：80 组正系数 LP 的原对偶目标差 `<10⁻⁴`；40 张随机网络的最大流 LP 与 EK 一致。
-
-### 7.1 两阶段单纯形（教学伪代码）
-
-```
-TWO-PHASE-SIMPLEX(c, A, senses, b, maximize)
-1  改成等式形式：≤ 加松弛，≥ 加剩余+人工，= 加人工；负右边先整行乘 −1
-2  阶段 I：最大化 −(人工变量之和)，Bland 规则选进出基
-3  若最优值 < 0：return INFEASIBLE
-4  把人工列禁止进基，把目标行换成原来的 c
-5  阶段 II：继续 Bland 枢轴
-6  若某步没有离开变量：return UNBOUNDED
-7  读出基变量的值，return OPTIMAL
-```
-
-枢轴：进基 = 目标行系数为负的最小下标；出基 = 最小比值，并列取基变量下标最小。
-
-### 7.2 Java
+### Java：求解后分别核验两边约束
 
 ```java
 import java.util.*;
@@ -453,83 +231,63 @@ public class LinearProgramming {
 
     static Result simplex(double[] c, double[][] A, int[] sense, double[] b, boolean maximize) {
         int m = A.length, n = c.length;
-        double[] cc = Arrays.copyOf(c, n);
-        if (!maximize) for (int j = 0; j < n; j++) cc[j] = -cc[j];
-
-        double[][] rows = new double[m][n];
-        double[] rhs = new double[m];
+        // 只保存规范化后的行方向；建表时再复制系数，不改写输入。
         int[] sn = new int[m];
         int nSlack = 0, nArt = 0;
         for (int i = 0; i < m; i++) {
-            System.arraycopy(A[i], 0, rows[i], 0, n);
-            rhs[i] = b[i];
             sn[i] = sense[i];
-            if (Math.abs(rhs[i]) < EPS) rhs[i] = 0;
-            if (rhs[i] < 0) {
-                for (int j = 0; j < n; j++) rows[i][j] = -rows[i][j];
-                rhs[i] = -rhs[i];
-                if (sn[i] == LE) sn[i] = GE;
-                else if (sn[i] == GE) sn[i] = LE;
+            if (b[i] < 0) {
+                sn[i] = -sn[i]; // LE 和 GE 互换，EQ 不变。
             }
             if (sn[i] != EQ) nSlack++;
             if (sn[i] != LE) nArt++;
         }
 
         int nTot = n + nSlack + nArt;
-        double[][] M = new double[m][nTot];
-        int[] basis = new int[m];
-        int slackIdx = n, artIdx = n + nSlack;
-        List<Integer> artCols = new ArrayList<>();
-        for (int i = 0; i < m; i++) {
-            System.arraycopy(rows[i], 0, M[i], 0, n);
-            if (sn[i] == LE) {
-                M[i][slackIdx] = 1;
-                basis[i] = slackIdx++;
-            } else if (sn[i] == GE) {
-                M[i][slackIdx++] = -1;
-                M[i][artIdx] = 1;
-                basis[i] = artIdx;
-                artCols.add(artIdx++);
-            } else {
-                M[i][artIdx] = 1;
-                basis[i] = artIdx;
-                artCols.add(artIdx++);
-            }
-        }
-        Set<Integer> artSet = new HashSet<>(artCols);
         int width = nTot + 1;
         double[][] tab = new double[m + 1][width];
+        int[] basis = new int[m];
+        int slackIdx = n, artIdx = n + nSlack;
+        int artificial = artIdx; // 人工列连续存放在末尾。
         for (int i = 0; i < m; i++) {
-            System.arraycopy(M[i], 0, tab[i], 0, nTot);
-            tab[i][nTot] = rhs[i];
+            double sign = b[i] < 0 ? -1 : 1;
+            for (int j = 0; j < n; j++) tab[i][j] = sign * A[i][j];
+            tab[i][nTot] = Math.abs(b[i]);
+            if (sn[i] == LE) {
+                tab[i][slackIdx] = 1;
+                basis[i] = slackIdx++;
+            } else {
+                if (sn[i] == GE) tab[i][slackIdx++] = -1;
+                tab[i][artIdx] = 1;
+                basis[i] = artIdx++;
+            }
         }
-        for (int ac : artCols) tab[m][ac] = 1;
+        for (int ac = artificial; ac < nTot; ac++) tab[m][ac] = 1;
         for (int i = 0; i < m; i++)
-            if (artSet.contains(basis[i]))
+            if (basis[i] >= artificial)
                 for (int j = 0; j < width; j++) tab[m][j] -= tab[i][j];
 
-        int st = solveTableau(tab, basis, null);
-        if (st != OPT) return new Result(st, null, Double.NaN);
-        if (tab[m][nTot] < -1e-7) return new Result(INFEAS, null, Double.NaN);
+        int st = solveTableau(tab, basis, nTot);
+        if (st != OPT) throw new ArithmeticException("phase I objective cannot be unbounded");
+        if (tab[m][nTot] < -EPS) return new Result(INFEAS, null, Double.NaN);
 
         for (int i = 0; i < m; i++) {
-            if (!artSet.contains(basis[i])) continue;
-            for (int j = 0; j < n + nSlack; j++) {
+            if (basis[i] < artificial) continue;
+            for (int j = 0; j < artificial; j++) {
                 if (Math.abs(tab[i][j]) > EPS) { pivot(tab, basis, i, j); break; }
             }
         }
 
         Arrays.fill(tab[m], 0);
-        for (int j = 0; j < n; j++) tab[m][j] = -cc[j];
+        for (int j = 0; j < n; j++) tab[m][j] = maximize ? -c[j] : c[j];
         for (int i = 0; i < m; i++) {
             int bj = basis[i];
-            if (bj < n && Math.abs(tab[m][bj]) > EPS) {
+            if (bj < n && tab[m][bj] != 0) {
                 double coef = tab[m][bj];
                 for (int j = 0; j < width; j++) tab[m][j] -= coef * tab[i][j];
             }
         }
-        Set<Integer> banned = new HashSet<>(artCols);
-        st = solveTableau(tab, basis, banned);
+        st = solveTableau(tab, basis, artificial);
         if (st == UNBDD) return new Result(UNBDD, null, Double.NaN);
 
         double[] x = new double[n];
@@ -539,12 +297,11 @@ public class LinearProgramming {
         return new Result(OPT, x, obj);
     }
 
-    static int solveTableau(double[][] tab, int[] basis, Set<Integer> banned) {
+    static int solveTableau(double[][] tab, int[] basis, int allowed) {
         int m = tab.length - 1, width = tab[0].length;
         for (int guard = 0; guard < 10000; guard++) {
             int ent = -1;
-            for (int j = 0; j < width - 1; j++) {
-                if (banned != null && banned.contains(j)) continue;
+            for (int j = 0; j < allowed; j++) {
                 if (tab[m][j] < -EPS) { ent = j; break; }
             }
             if (ent < 0) return OPT;
@@ -573,647 +330,196 @@ public class LinearProgramming {
         for (int i = 0; i < tab.length; i++) {
             if (i == pr) continue;
             double fac = tab[i][pc];
-            if (Math.abs(fac) < EPS) continue;
+            if (fac == 0) continue;
             for (int j = 0; j < width; j++) tab[i][j] -= fac * tab[pr][j];
+            tab[i][pc] = 0;
         }
         basis[pr] = pc;
     }
 
     /** 标准型 primal max c x, A x <= b, x>=0 的对偶：min b y, A^T y >= c, y>=0 */
-    static Object[] dualStandard(double[] c, double[][] A, double[] b) {
+    static Result dualStandard(double[] c, double[][] A, double[] b) {
         int m = A.length, n = c.length;
         double[][] AT = new double[n][m];
         for (int i = 0; i < m; i++)
             for (int j = 0; j < n; j++) AT[j][i] = A[i][j];
         int[] sense = new int[n];
         Arrays.fill(sense, GE);
-        return new Object[] { b, AT, sense, c };
+        return simplex(b, AT, sense, c, false);
     }
 
-    static boolean close(double a, double b) { return Math.abs(a - b) <= 1e-5; }
-    static boolean closeArr(double[] a, double[] b) {
-        if (a.length != b.length) return false;
-        for (int i = 0; i < a.length; i++) if (!close(a[i], b[i])) return false;
-        return true;
+    // 证书检验不读取求解器的目标行，而从原数据重算 Ax、Aᵀy 和目标值。
+    static boolean certifies(double[] c, double[][] A, double[] b, double[] x, double[] y) {
+        double lower = 0, upper = 0;
+        for (int i = 0; i < b.length; i++) {
+            double used = 0;
+            for (int j = 0; j < c.length; j++) used += A[i][j] * x[j];
+            if (!(used <= b[i] + EPS && y[i] >= -EPS)) return false;
+            upper += b[i] * y[i];
+        }
+        for (int j = 0; j < c.length; j++) {
+            double covered = 0;
+            for (int i = 0; i < b.length; i++) covered += A[i][j] * y[i];
+            if (!(covered >= c[j] - EPS && x[j] >= -EPS)) return false;
+            lower += c[j] * x[j];
+        }
+        return Math.abs(lower - upper) <= EPS;
     }
 
-    static int ek(int n, int s, int t, int[][] cap) {
-        int[][] r = new int[n][n];
-        for (int i = 0; i < n; i++) r[i] = Arrays.copyOf(cap[i], n);
-        int flow = 0;
-        while (true) {
-            int[] par = new int[n];
-            Arrays.fill(par, -1);
-            par[s] = s;
-            ArrayDeque<Integer> q = new ArrayDeque<>();
-            q.add(s);
-            while (!q.isEmpty() && par[t] < 0) {
-                int u = q.poll();
-                for (int v = 0; v < n; v++) if (par[v] < 0 && r[u][v] > 0) {
-                    par[v] = u; q.add(v);
-                }
-            }
-            if (par[t] < 0) break;
-            int btl = Integer.MAX_VALUE;
-            for (int v = t; v != s; v = par[v]) btl = Math.min(btl, r[par[v]][v]);
-            for (int v = t; v != s; v = par[v]) { r[par[v]][v] -= btl; r[v][par[v]] += btl; }
-            flow += btl;
-        }
-        return flow;
-    }
-
-    static Result maxFlowLP(int n, int s, int t, List<int[]> edges) {
-        int E = edges.size();
-        double[] c = new double[E];
-        for (int k = 0; k < E; k++) {
-            int[] e = edges.get(k);
-            if (e[0] == s) c[k] += 1;
-            if (e[1] == s) c[k] -= 1;
-        }
-        List<double[]> As = new ArrayList<>();
-        List<Integer> ss = new ArrayList<>();
-        List<Double> bs = new ArrayList<>();
-        for (int k = 0; k < E; k++) {
-            double[] row = new double[E];
-            row[k] = 1;
-            As.add(row); ss.add(LE); bs.add((double) edges.get(k)[2]);
-        }
-        for (int u = 0; u < n; u++) {
-            if (u == s || u == t) continue;
-            double[] row = new double[E];
-            for (int k = 0; k < E; k++) {
-                if (edges.get(k)[0] == u) row[k] += 1;
-                if (edges.get(k)[1] == u) row[k] -= 1;
-            }
-            As.add(row); ss.add(EQ); bs.add(0.0);
-        }
-        return simplex(c, As.toArray(new double[0][]),
-                ss.stream().mapToInt(i -> i).toArray(),
-                bs.stream().mapToDouble(d -> d).toArray(), true);
+    static void require(boolean condition) {
+        if (!condition) throw new AssertionError();
     }
 
     public static void main(String[] args) {
         Result r = simplex(new double[] {1, 1},
                 new double[][] {{4, -1}, {2, 1}, {5, -2}},
                 new int[] {LE, LE, GE}, new double[] {8, 10, -2}, true);
-        if (r.status != OPT || !closeArr(r.x, new double[] {2, 6}) || !close(r.obj, 8))
-            throw new AssertionError("2var " + Arrays.toString(r.x) + " " + r.obj);
-
-        r = simplex(new double[] {1, 1, 1, 1},
-                new double[][] {{-2, 8, 0, 10}, {5, 2, 0, 0}, {3, -5, 10, -2}},
-                new int[] {GE, GE, GE}, new double[] {50, 100, 25}, false);
-        if (r.status != OPT || !close(r.obj, 3100.0 / 111))
-            throw new AssertionError("political " + r.obj + " " + Arrays.toString(r.x));
-        double urb = -2 * r.x[0] + 8 * r.x[1] + 10 * r.x[3];
-        double sub = 5 * r.x[0] + 2 * r.x[1];
-        double rur = 3 * r.x[0] - 5 * r.x[1] + 10 * r.x[2] - 2 * r.x[3];
-        if (urb < 50 - 1e-6 || sub < 100 - 1e-6 || rur < 25 - 1e-6)
-            throw new AssertionError("votes");
-
-        r = simplex(new double[] {3, -2}, new double[][] {{1, 1}, {-2, -2}},
-                new int[] {LE, LE}, new double[] {2, -10}, true);
-        if (r.status != INFEAS) throw new AssertionError("infeas");
-
-        r = simplex(new double[] {1, -1}, new double[][] {{-2, 1}, {-1, -2}},
-                new int[] {LE, LE}, new double[] {-1, -2}, true);
-        if (r.status != UNBDD) throw new AssertionError("unbdd");
-
-        double[] c37 = {3, 1, 4};
-        double[][] A37 = {{1, 1, 3}, {2, 2, 5}, {4, 1, 2}};
-        double[] b37 = {30, 24, 36};
-        r = simplex(c37, A37, new int[] {LE, LE, LE}, b37, true);
-        if (r.status != OPT || !close(r.obj, 30.75)) throw new AssertionError("29.37 " + r.obj);
-        Object[] d = dualStandard(c37, A37, b37);
-        Result rd = simplex((double[]) d[0], (double[][]) d[1], (int[]) d[2], (double[]) d[3], false);
-        if (rd.status != OPT || !close(r.obj, rd.obj)) throw new AssertionError("dual");
-        // 互补松弛
-        double[] x = r.x, y = rd.x;
-        if (Math.abs(x[0] + x[1] + 3 * x[2] - 30) > 1e-5 && y[0] > 1e-6)
-            throw new AssertionError("cs1");
-        if (Math.abs(2 * x[0] + 2 * x[1] + 5 * x[2] - 24) > 1e-5 && y[1] > 1e-6)
-            throw new AssertionError("cs2");
-        if (Math.abs(4 * x[0] + x[1] + 2 * x[2] - 36) > 1e-5 && y[2] > 1e-6)
-            throw new AssertionError("cs3");
-
-        List<int[]> mf = Arrays.asList(
-                new int[] {0, 1, 16}, new int[] {0, 2, 13}, new int[] {1, 3, 12},
-                new int[] {2, 1, 4}, new int[] {2, 4, 14}, new int[] {3, 2, 9},
-                new int[] {4, 3, 7}, new int[] {3, 5, 20}, new int[] {4, 5, 4});
-        int[][] cap = new int[6][6];
-        for (int[] e : mf) cap[e[0]][e[1]] = e[2];
-        r = maxFlowLP(6, 0, 5, mf);
-        if (r.status != OPT || !close(r.obj, 23) || ek(6, 0, 5, cap) != 23)
-            throw new AssertionError("maxflow " + r.obj);
-
-        // 最小费用流 Figure 29.3：边序 s-x, s-y, x-y, x-t, y-t
-        double[] cm = {2, 5, 3, 7, 1};
-        double[][] Am = {
-                {1, 0, 0, 0, 0}, {0, 1, 0, 0, 0}, {0, 0, 1, 0, 0}, {0, 0, 0, 1, 0}, {0, 0, 0, 0, 1},
-                {1, 0, -1, -1, 0},
-                {0, 1, 1, 0, -1},
-                {1, 1, 0, 0, 0}
-        };
-        r = simplex(cm, Am, new int[] {LE, LE, LE, LE, LE, EQ, EQ, EQ},
-                new double[] {5, 2, 1, 2, 4, 0, 0, 4}, false);
-        if (r.status != OPT || !close(r.obj, 27) || !closeArr(r.x, new double[] {2, 2, 1, 1, 3}))
-            throw new AssertionError("mincost " + r.obj + " " + Arrays.toString(r.x));
-
-        // 单源最短路 LP：max Σ d，Figure 22.2
-        int[][] sp = {{0, 1, 3}, {0, 3, 5}, {1, 2, 6}, {1, 3, 2}, {3, 1, 1},
-                {3, 2, 4}, {3, 4, 6}, {2, 4, 2}, {4, 2, 7}, {4, 0, 3}};
-        double[][] Asp = new double[11][5];
-        int[] ssp = new int[11];
-        double[] bsp = new double[11];
-        for (int k = 0; k < 10; k++) {
-            Asp[k][sp[k][1]] = 1;
-            Asp[k][sp[k][0]] = -1;
-            ssp[k] = LE;
-            bsp[k] = sp[k][2];
-        }
-        Asp[10][0] = 1; ssp[10] = EQ; bsp[10] = 0;
-        r = simplex(new double[] {1, 1, 1, 1, 1}, Asp, ssp, bsp, true);
-        if (r.status != OPT || !closeArr(r.x, new double[] {0, 3, 9, 5, 11}))
-            throw new AssertionError("sp " + Arrays.toString(r.x));
-
-        Random rng = new Random(29);
-        for (int trial = 0; trial < 80; trial++) {
-            int nn = 2 + rng.nextInt(4), mm = nn + rng.nextInt(4);
-            double[][] AA = new double[mm][nn];
-            double[] bb = new double[mm];
-            double[] cc = new double[nn];
-            int[] se = new int[mm];
-            for (int i = 0; i < mm; i++) {
-                se[i] = LE;
-                bb[i] = 1 + rng.nextDouble() * 5;
-                for (int j = 0; j < nn; j++) AA[i][j] = rng.nextDouble() + 0.1;
-            }
-            for (int j = 0; j < nn; j++) cc[j] = rng.nextDouble() * 4 - 1;
-            Result rp = simplex(cc, AA, se, bb, true);
-            if (rp.status != OPT) throw new AssertionError("rand primal " + trial);
-            Object[] dd = dualStandard(cc, AA, bb);
-            Result rdu = simplex((double[]) dd[0], (double[][]) dd[1], (int[]) dd[2], (double[]) dd[3], false);
-            if (rdu.status != OPT) throw new AssertionError("rand dual " + trial);
-            if (Math.abs(rp.obj - rdu.obj) > 1e-4)
-                throw new AssertionError("gap " + trial + " " + rp.obj + " " + rdu.obj);
-            if (rp.obj < -1e-6) throw new AssertionError("weak at 0");
-        }
-        for (int trial = 0; trial < 40; trial++) {
-            int n = 4 + rng.nextInt(3), s = 0, t = n - 1;
-            int[][] cp = new int[n][n];
-            List<int[]> es = new ArrayList<>();
-            for (int u = 0; u < n; u++)
-                for (int v = 0; v < n; v++) if (u != v && rng.nextDouble() < 0.35) {
-                    int ccap = 1 + rng.nextInt(8);
-                    cp[u][v] = ccap;
-                    es.add(new int[] {u, v, ccap});
-                }
-            if (es.isEmpty()) continue;
-            int ff = ek(n, s, t, cp);
-            Result lp = maxFlowLP(n, s, t, es);
-            if (lp.status != OPT || Math.abs(lp.obj - ff) > 1e-4)
-                throw new AssertionError("flow " + trial + " " + lp.obj + " " + ff);
-        }
-        System.out.println("all tests passed");
+        require(r.status == OPT && Math.abs(r.x[0] - 2) <= EPS
+                && Math.abs(r.x[1] - 6) <= EPS && Math.abs(r.obj - 8) <= EPS);
+        double[] c = {3, 1, 4}, b = {30, 24, 36};
+        double[][] A = {{1, 1, 3}, {2, 2, 5}, {4, 1, 2}};
+        Result p = simplex(c, A, new int[] {LE, LE, LE}, b, true);
+        Result d = dualStandard(c, A, b);
+        require(p.status == OPT && d.status == OPT && certifies(c, A, b, p.x, d.x));
+        require(Math.abs(p.obj - 30.75) <= EPS && Math.abs(d.obj - 30.75) <= EPS);
+        System.out.printf(Locale.ROOT, "polygon %.0f; primal %.2f; dual %.2f%n", r.obj, p.obj, d.obj);
     }
 }
 ```
 
-### 7.3 Python
+### Python：用有理数保留精确证书
+
+这版用 Python 3.10+ 的标准库 `Fraction`，输入整数或有理数，不把浮点近似转成“精确数据”。两种语言的阶段、符号、进出基规则相同；有理数版不需容差与迭代保护，但分子、分母可能变长，不能把一次分数运算当成常数时间。
 
 ```python
-#!/usr/bin/env python3
-"""两阶段单纯形 + 标准型对偶。0-indexed。sense: '<=' / '=' / '>='。"""
-import random
-from collections import deque
-
-EPS = 1e-9
-OPT, INFEAS, UNBDD = "optimal", "infeasible", "unbounded"
+from fractions import Fraction as F
 
 
 def simplex(c, A, senses, b, maximize=True):
-    m, n = len(A), len(c)
-    cc = list(c) if maximize else [-v for v in c]
-    rows, rhs, sn = [], [], []
-    n_slack = n_art = 0
-    for i in range(m):
-        row, bi, s = list(A[i]), b[i], senses[i]
-        if abs(bi) < EPS:
-            bi = 0.0
-        if bi < 0:
-            row = [-v for v in row]
-            bi = -bi
-            s = ">=" if s == "<=" else ("<=" if s == ">=" else s)
-        rows.append(row)
-        rhs.append(bi)
-        sn.append(s)
+    """变量非负。返回 (状态, 原变量值, 原目标值)。"""
+    n, m = len(c), len(b)
+    flip = {"<=": ">=", ">=": "<=", "=": "="}
+    sn = [flip[s] if bi < 0 else s for s, bi in zip(senses, b, strict=True)]
+    artificial = n + sum(s != "=" for s in sn)
+    width = artificial + sum(s != "<=" for s in sn) + 1  # 最后一列是右端
+    tab = [[F(0)] * width for _ in range(m + 1)]
+    basis = []
+    slack, art = n, artificial
+    for i, (row, s, bi) in enumerate(zip(A, sn, b, strict=True)):
+        tab[i][:n] = [F(-v if bi < 0 else v) for v in row]
+        tab[i][-1] = F(abs(bi))
         if s != "=":
-            n_slack += 1
-        if s != "<=":
-            n_art += 1
-
-    n_tot = n + n_slack + n_art
-    M = [[0.0] * n_tot for _ in range(m)]
-    basis = [0] * m
-    slack_idx, art_idx = n, n + n_slack
-    art_cols = []
-    for i in range(m):
-        for j in range(n):
-            M[i][j] = rows[i][j]
-        if sn[i] == "<=":
-            M[i][slack_idx] = 1.0
-            basis[i] = slack_idx
-            slack_idx += 1
-        elif sn[i] == ">=":
-            M[i][slack_idx] = -1.0
-            slack_idx += 1
-            M[i][art_idx] = 1.0
-            basis[i] = art_idx
-            art_cols.append(art_idx)
-            art_idx += 1
+            tab[i][slack] = F(1 if s == "<=" else -1)
+            slack += 1
+        if s == "<=":
+            basis.append(slack - 1)
         else:
-            M[i][art_idx] = 1.0
-            basis[i] = art_idx
-            art_cols.append(art_idx)
-            art_idx += 1
-    art_set = set(art_cols)
-    width = n_tot + 1
-    tab = [M[i][:] + [rhs[i]] for i in range(m)]
-    obj = [0.0] * width
-    for ac in art_cols:
-        obj[ac] = 1.0
-    tab.append(obj)
-    for i in range(m):
-        if basis[i] in art_set:
+            tab[i][art] = F(1)
+            basis.append(art)
+            art += 1
+
+    def subtract(row, factor, base):
+        if factor:
             for j in range(width):
-                tab[-1][j] -= tab[i][j]
+                row[j] -= factor * base[j]
 
-    def pivot(pr, pc):
-        piv = tab[pr][pc]
-        for j in range(width):
-            tab[pr][j] /= piv
-        for i in range(len(tab)):
-            if i == pr:
-                continue
-            fac = tab[i][pc]
-            if abs(fac) < EPS:
-                continue
-            for j in range(width):
-                tab[i][j] -= fac * tab[pr][j]
-        basis[pr] = pc
+    def pivot(i, j):
+        p = tab[i][j]
+        tab[i] = [v / p for v in tab[i]]
+        for k, row in enumerate(tab):
+            if k != i:
+                subtract(row, row[j], tab[i])
+        basis[i] = j
 
-    def solve_tab(banned=None):
-        banned = banned or set()
-        for _ in range(10000):
-            ent = next((j for j in range(width - 1) if j not in banned and tab[-1][j] < -EPS), -1)
-            if ent < 0:
-                return OPT
-            leave, best, best_var = -1, float("inf"), 10**9
-            for i in range(m):
-                if tab[i][ent] <= EPS:
-                    continue
-                ratio = tab[i][-1] / tab[i][ent]
-                if ratio < best - EPS or (abs(ratio - best) <= EPS and basis[i] < best_var):
-                    best, leave, best_var = ratio, i, basis[i]
-            if leave < 0:
-                return UNBDD
-            pivot(leave, ent)
-        raise RuntimeError("iteration limit")
+    def optimize(allowed):
+        # 保持基列为单位列，目标行在所有基列上的系数均为零。
+        for i, j in enumerate(basis):
+            subtract(tab[-1], tab[-1][j], tab[i])
+        while True:
+            j = next((j for j in range(allowed) if tab[-1][j] < 0), None)
+            if j is None:
+                return True
+            choice = min(((tab[i][-1] / tab[i][j], basis[i], i)
+                          for i in range(m) if tab[i][j] > 0), default=None)
+            if choice is None:
+                return False
+            pivot(choice[2], j)
 
-    if solve_tab() != OPT:
-        return UNBDD, None, None
-    if tab[-1][-1] < -1e-7:
-        return INFEAS, None, None
-    for i in range(m):
-        if basis[i] not in art_set:
-            continue
-        for j in range(n + n_slack):
-            if abs(tab[i][j]) > EPS:
+    for j in range(artificial, width - 1):
+        tab[-1][j] = F(1)
+    if not optimize(width - 1):  # 辅助目标始终 ≤ 0
+        raise ArithmeticError("phase I objective cannot be unbounded")
+    if tab[-1][-1] < 0:
+        return "infeasible", None, None
+    for i, bj in enumerate(basis):
+        if bj >= artificial:
+            j = next((j for j in range(artificial) if tab[i][j]), None)
+            if j is not None:
                 pivot(i, j)
-                break
 
-    tab[-1] = [0.0] * width
-    for j in range(n):
-        tab[-1][j] = -cc[j]
-    for i in range(m):
-        bj = basis[i]
-        if bj < n and abs(tab[-1][bj]) > EPS:
-            coef = tab[-1][bj]
-            for j in range(width):
-                tab[-1][j] -= coef * tab[i][j]
-    if solve_tab(set(art_cols)) == UNBDD:
-        return UNBDD, None, None
-    x = [0.0] * n
-    for i in range(m):
-        if basis[i] < n:
-            x[basis[i]] = tab[i][-1]
-    objv = tab[-1][-1]
-    if not maximize:
-        objv = -objv
-    return OPT, x, objv
+    tab[-1] = [F(0)] * width
+    tab[-1][:n] = [F(-v if maximize else v) for v in c]
+    if not optimize(artificial):
+        return "unbounded", None, None
+    x = [F(0)] * n
+    for i, j in enumerate(basis):
+        if j < n:
+            x[j] = tab[i][-1]
+    return "optimal", x, tab[-1][-1] if maximize else -tab[-1][-1]
 
 
 def dual_standard(c, A, b):
-    m, n = len(A), len(c)
-    AT = [[A[i][j] for i in range(m)] for j in range(n)]
-    return list(b), AT, [">="] * n, list(c)
+    AT = [[row[j] for row in A] for j in range(len(c))]
+    return simplex(b, AT, [">="] * len(c), c, maximize=False)
 
 
-def ek(n, s, t, cap):
-    r = [row[:] for row in cap]
-    flow = 0
-    while True:
-        par = [-1] * n
-        par[s] = s
-        q = deque([s])
-        while q and par[t] < 0:
-            u = q.popleft()
-            for v in range(n):
-                if par[v] < 0 and r[u][v] > 0:
-                    par[v] = u
-                    q.append(v)
-        if par[t] < 0:
-            break
-        btl, v = 10**9, t
-        while v != s:
-            btl = min(btl, r[par[v]][v])
-            v = par[v]
-        v = t
-        while v != s:
-            r[par[v]][v] -= btl
-            r[v][par[v]] += btl
-            v = par[v]
-        flow += btl
-    return flow
+def dot(u, v):
+    return sum(a * b for a, b in zip(u, v, strict=True))
 
 
-def max_flow_lp(n, s, t, edges):
-    E = len(edges)
-    c = [0.0] * E
-    for k, (u, v, cap) in enumerate(edges):
-        if u == s:
-            c[k] += 1
-        if v == s:
-            c[k] -= 1
-    A, senses, bb = [], [], []
-    for k, (u, v, cap) in enumerate(edges):
-        row = [0.0] * E
-        row[k] = 1
-        A.append(row)
-        senses.append("<=")
-        bb.append(float(cap))
-    for u in range(n):
-        if u in (s, t):
-            continue
-        row = [0.0] * E
-        for k, (uu, vv, cap) in enumerate(edges):
-            if uu == u:
-                row[k] += 1
-            if vv == u:
-                row[k] -= 1
-        A.append(row)
-        senses.append("=")
-        bb.append(0.0)
-    return simplex(c, A, senses, bb, True)
-
-
-def close(a, b, tol=1e-5):
-    return abs(a - b) <= tol
-
-
-def close_arr(a, b, tol=1e-5):
-    return all(close(x, y, tol) for x, y in zip(a, b))
-
-
-def main():
-    st, x, z = simplex([1, 1], [[4, -1], [2, 1], [5, -2]], ["<=", "<=", ">="], [8, 10, -2], True)
-    assert st == OPT and close_arr(x, [2, 6]) and close(z, 8)
-
-    st, x, z = simplex(
-        [1, 1, 1, 1],
-        [[-2, 8, 0, 10], [5, 2, 0, 0], [3, -5, 10, -2]],
-        [">=", ">=", ">="],
-        [50, 100, 25],
-        False,
-    )
-    assert st == OPT and close(z, 3100 / 111)
-    urb = -2 * x[0] + 8 * x[1] + 10 * x[3]
-    sub = 5 * x[0] + 2 * x[1]
-    rur = 3 * x[0] - 5 * x[1] + 10 * x[2] - 2 * x[3]
-    assert urb >= 50 - 1e-6 and sub >= 100 - 1e-6 and rur >= 25 - 1e-6
-
-    st, _, _ = simplex([3, -2], [[1, 1], [-2, -2]], ["<=", "<="], [2, -10], True)
-    assert st == INFEAS
-    st, _, _ = simplex([1, -1], [[-2, 1], [-1, -2]], ["<=", "<="], [-1, -2], True)
-    assert st == UNBDD
-
-    c37, A37, b37 = [3, 1, 4], [[1, 1, 3], [2, 2, 5], [4, 1, 2]], [30, 24, 36]
-    st, x, z = simplex(c37, A37, ["<=", "<=", "<="], b37, True)
-    assert st == OPT and close(z, 30.75)
-    dc, dA, ds, db = dual_standard(c37, A37, b37)
-    st2, y, zd = simplex(dc, dA, ds, db, False)
-    assert st2 == OPT and close(z, zd)
-    if abs(x[0] + x[1] + 3 * x[2] - 30) > 1e-5:
-        assert y[0] <= 1e-6
-    if abs(2 * x[0] + 2 * x[1] + 5 * x[2] - 24) > 1e-5:
-        assert y[1] <= 1e-6
-    if abs(4 * x[0] + x[1] + 2 * x[2] - 36) > 1e-5:
-        assert y[2] <= 1e-6
-
-    mf = [(0, 1, 16), (0, 2, 13), (1, 3, 12), (2, 1, 4), (2, 4, 14), (3, 2, 9), (4, 3, 7), (3, 5, 20), (4, 5, 4)]
-    cap = [[0] * 6 for _ in range(6)]
-    for u, v, w in mf:
-        cap[u][v] = w
-    st, _, val = max_flow_lp(6, 0, 5, mf)
-    assert st == OPT and close(val, 23) and ek(6, 0, 5, cap) == 23
-
-    cm = [2, 5, 3, 7, 1]
-    Am = [
-        [1, 0, 0, 0, 0], [0, 1, 0, 0, 0], [0, 0, 1, 0, 0], [0, 0, 0, 1, 0], [0, 0, 0, 0, 1],
-        [1, 0, -1, -1, 0], [0, 1, 1, 0, -1], [1, 1, 0, 0, 0],
-    ]
-    st, x, cost = simplex(cm, Am, ["<=", "<=", "<=", "<=", "<=", "=", "=", "="], [5, 2, 1, 2, 4, 0, 0, 4], False)
-    assert st == OPT and close(cost, 27) and close_arr(x, [2, 2, 1, 1, 3])
-
-    sp = [(0, 1, 3), (0, 3, 5), (1, 2, 6), (1, 3, 2), (3, 1, 1), (3, 2, 4), (3, 4, 6), (2, 4, 2), (4, 2, 7), (4, 0, 3)]
-    Asp, senses, bsp = [], [], []
-    for u, v, w in sp:
-        row = [0.0] * 5
-        row[v], row[u] = 1, -1
-        Asp.append(row)
-        senses.append("<=")
-        bsp.append(float(w))
-    row = [0.0] * 5
-    row[0] = 1
-    Asp.append(row)
-    senses.append("=")
-    bsp.append(0.0)
-    st, d, _ = simplex([1, 1, 1, 1, 1], Asp, senses, bsp, True)
-    assert st == OPT and close_arr(d, [0, 3, 9, 5, 11])
-
-    rng = random.Random(29)
-    for trial in range(80):
-        nn, mm = rng.randint(2, 5), rng.randint(3, 8)
-        AA = [[rng.random() + 0.1 for _ in range(nn)] for _ in range(mm)]
-        bb = [1 + rng.random() * 5 for _ in range(mm)]
-        cc = [rng.random() * 4 - 1 for _ in range(nn)]
-        st, _, zp = simplex(cc, AA, ["<="] * mm, bb, True)
-        assert st == OPT, trial
-        dc, dA, ds, db = dual_standard(cc, AA, bb)
-        st, _, zd = simplex(dc, dA, ds, db, False)
-        assert st == OPT and abs(zp - zd) < 1e-4, (trial, zp, zd)
-        assert zp >= -1e-6
-    for trial in range(40):
-        n = rng.randint(4, 6)
-        s, t = 0, n - 1
-        cap = [[0] * n for _ in range(n)]
-        edges = []
-        for u in range(n):
-            for v in range(n):
-                if u != v and rng.random() < 0.35:
-                    w = rng.randint(1, 8)
-                    cap[u][v] = w
-                    edges.append((u, v, w))
-        if not edges:
-            continue
-        ff = ek(n, s, t, cap)
-        st, _, val = max_flow_lp(n, s, t, edges)
-        assert st == OPT and abs(val - ff) < 1e-4, (trial, val, ff)
-    print("all tests passed")
+def certifies(c, A, b, x, y):
+    return (all(v >= 0 for v in x) and all(v >= 0 for v in y)
+            and all(dot(row, x) <= bi for row, bi in zip(A, b, strict=True))
+            and all(sum(row[j] * yi for row, yi in zip(A, y, strict=True)) >= cj
+                    for j, cj in enumerate(c))
+            and dot(c, x) == dot(b, y))
 
 
 if __name__ == "__main__":
-    main()
+    status, x, z = simplex([1, 1], [[4, -1], [2, 1], [5, -2]],
+                           ["<=", "<=", ">="], [8, 10, -2])
+    assert (status, x, z) == ("optimal", [2, 6], 8)
+    c, A, b = [3, 1, 4], [[1, 1, 3], [2, 2, 5], [4, 1, 2]], [30, 24, 36]
+    st, x, lo = simplex(c, A, ["<="] * 3, b)
+    dt, y, hi = dual_standard(c, A, b)
+    assert st == dt == "optimal" and lo == hi == F(123, 4)
+    assert certifies(c, A, b, x, y)
+    print(f"polygon {z}; primal {lo}; dual {hi}")
 ```
 
-Java / Python 对拍约定：同一组 Figure 数据上最优值必须一致（二维例 `8`、政治问题 `3100/111`、最大流 `23`、最小费用 `27`、单源最短路向量 `(0,3,9,5,11)`）；随机正系数 LP 的原对偶间隙 `<10⁻⁴`；随机网络最大流 LP 与 Edmonds-Karp 一致。
+图 1 上的运行结果是 `(2,6)`、值 8。对图 3 的同一份证书，Java 显示 `primal 30.75; dual 30.75`，Python 显示 `primal 123/4; dual 123/4`。无需换一个求解器才能核验：可直接把表中的 x、y 交给 `certifies`。若把二者都改成零向量，两边目标仍相等，但对偶可行性检查会拒绝这份伪证书。
 
----
+## 章末练习：怎样把这套方法迁移出去？
 
-## 八、复杂度速查 + 易混点对比
+| 习题 | 推导线索 |
+|---|---|
+| 29.1-1、29.1-2 | 先消去等式。第一题 x₂=7−x₁，0≤x₁≤6，取 x₁=0、3、6，目标依次 21、6、−9。第二题 x₃=x₁−7≤0，取 (7,3,0)、(7,10,0)、(6,6,−1)，目标依次 35、84、53。 |
+| 29.1-3 至 29.1-8 | 分别写出矛盾、不停改善的射线、以及无界可行域中的有限最优；再试等式与松弛变量的转换、目标取负、给广告模型加登记人数上限。正文的例子逐一对应。 |
+| 29.2-1 至 29.2-4 | 把边表逐行翻译成约束。在图 22.2 比较 max dₓ 与 max Σᵥ dᵥ；在图 24.1 比较用全部顶点对与仅用边的两种最大流模型。 |
+| 29.2-5 | 二分图每条边设 xₑ ≥ 0，每个点的关联边之和 ≤ 1，最大化 Σₑ xₑ。二分图关联矩阵全幺模，右端是整数，故最优顶点为整数；多个最优匹配的平均值仍可能是分数最优解。 |
+| 29.2-6、29.2-7 | 路径变量版最大流最多有 O((n−2)!) 个简单路径变量：固定 s、t 后，选若干中间点排列。多商品流则给每种货保留一套流守恒，费用按每条边的合计流量收取。 |
+| 29.3-1 至 29.3-3、29.3-5、29.3-6 | 由每区最低得票数导出预算下界；由每条约束的方向导出乘数符号；由顶点势导出割容量；再取一次对偶还原最初的模型。 |
+| 29.3-4 | 最小费用流的对偶也有点势 p，但容量上限还需乘数 λₑ≥0。对 e=(u,v)，`pᵤ−pᵥ−λₑ ≤ aₑ`，最大化 `d(pₛ−pₜ)−Σₑ cₑλₑ`。有正流则该不等式紧，λₑ>0 则边饱和；若正流且未饱和，两者合起来给出 aₑ=pᵤ−pᵥ。 |
+| 29.3-7、29.3-8 | 原 `max tx, rx ≤ s, x ≥ 0` 可行当且仅当 `r<0 或 s≥0`；对偶 `min sy, ry ≥ t, y ≥ 0` 可行当且仅当 `r>0 或 t≤0`。组合这两个真假值就得到双方有限最优、仅原可行（原无界）、仅对偶可行（对偶无界）、双方都不可行四种情形。 |
 
-### 8.1 速查表
+**再验图 2。** 在上一表的费用流对偶中，给 `(s,x,y,t)` 取点势 `(9,7,1,0)`，给两条饱和边 `s→y、x→y` 各取 λ=3，其余 λ=0。按图中五条边的表序计算 `pᵤ−pᵥ−λₑ`，依次为 `(2,5,3,7,1)`，正是单位费用。因此对偶可行，目标为 `4×(9−0)−2×3−1×3=27`，也证明了图中费用为 27 的流最优。
 
-| 问题 / 算法 | 时间 | 备注 |
-|-------------|------|------|
-| 一般 LP | 多项式 | 椭球法 / 内点法 |
-| 单纯形 | 最坏指数，实践快 | Klee–Minty 立方体；平滑分析下期望多项式 |
-| 改成标准型 | 多项式规模 | 等式→两条不等式；自由变量→一正一负 |
-| 最短路建成 LP | `‖V‖` 变量，`‖E‖+1` 约束 | 仍应走 Dijkstra / Bellman-Ford |
-| 最大流建成 LP | `O(E)` 变量，`O(V+E)` 约束 | 习题 29.2-4；对照 Edmonds-Karp `O(VE²)` |
-| 多商品流 | 多项式（经 LP） | 没有更好的组合算法 |
-| ILP 可行性 | NP-hard | 习题 34.5-3 |
-| 差分约束 | `O(VE)` | 第 22.4 节，不要走通用单纯形 |
-| 对偶构造 | `O(mn)` | 转置 + 换方向，机械 |
+**思考题 29-1：会解可行性问题，如何做优化？** 用 LP 求解器判可行性，只需将目标置 0。反过来，先判原约束是否可行；若可行，再把原与对偶的可行约束放在同一个系统里，加 `cᵀx = bᵀy`。若可行性例程返回一个可行点，就直接拿到一对最优证书；若只返回是／否，此步只能判别状态，不能从一个“是”读出向量。联合系统无解而原问题可行时，由强对偶及基本定理知原目标无界。联合系统只有 n+m 个变量，不必对实数目标作无穷逼近。
 
-### 8.2 易混点对比
+**思考题 29-2 至 29-4：证书何时失效？** 互补松弛要求两边可行；Farkas 是针对实变量线性不等式的择一引理。若双方都再加整数约束、且整数问题均可行有界，最优值只保证 `IP ≤ P = D ≤ ID`：最大化端限制可行域只会变差，最小化端则只会变贵。前面的 `2x ≤ 1` 例中整数原最优 0，整数对偶 `min y, 2y ≥ 1, y ≥ 0` 最优 1，实数两端都等于 1/2。
 
-| 易混点 | 辨析 |
-|-------|------|
-| 最短路 LP 用 minimize | 全 0 永远最优。必须 **maximize** `dₜ`（或 `Σ d_v`） |
-| 只 max `dₜ` ⇒ 所有 `d_v` 都是最短路 | 只有 `dₜ` 保证对。单源请 max `Σ d_v` |
-| 可行域无界 ⇒ 问题无界 | 否。`max -x₁`、`x≥ 0` 可行域无界，最优值 `0` |
-| 弱对偶 = 强对偶 | 弱：任何一对可行解 `cᵀx ≤ bᵀy`。强：两边都有界时最优值相等 |
-| LP 对偶对 ILP 也相等 | 弱对偶仍成立，强对偶可以有整数间隙 `IP ≤ P = D ≤ ID` |
-| 写成 LP 就比专用算法快 | 几乎从不。Dijkstra / EK 的常数和结构信息更强。LP 的意义是「没有专用算法时仍有多项式」 |
-| 路径形式最大流是多项式 LP | 变量数可以指数。多项式算法要求 **规模** 也是多项式 |
-| 单纯形每步都可行 | 阶段 I 的点对原问题可能不可行（人工变量 `>0`）。阶段 II 才一直保持可行顶点 |
-| 严格不等式 | LP 不允许 `<`。开集可能取不到最优 |
-| 最大流对偶 | 就是最小割，不是「再解一次最大流」 |
-| 松弛变量 vs 剩余变量 vs 人工变量 | `≤` 加松弛；`≥` 加剩余（系数为 `-1`）+ 人工；`=` 只加人工。阶段 I 赶人工到 `0` |
+**思考题 29-5：没有源汇也能表示最大流吗？** 最小费用环流要求每个点都守恒，最小化 `Σₑ aₑ fₑ`；若费用全正，零流唯一最优。把原网络费用设成 0，加一条从 t 返回 s 的边（必要时借一新点），容量取源的出边容量之和、单位费用 −1。回送多少就必须有多少净流先从 s 到 t，故最低费用的相反数就是最大流值。类似地，若各点从 s 可达且无负环，可把原边费用设成边权、容量设为 n−1；增加汇集点 h，从每个 v≠s 向 h 接一条容量 1、费用 −M 的边，h→s 的容量 n−1、费用 0，其中 `M > (n−1)·maxₑ |wₑ|`。向每个点各沿最短路送一份不超原边容量，每份加上回送边都可降低总费用。按路径与环分解，原图的环无负费用，各份费用又不可能低于相应最短距离减 M，所以最优时每个点都收到一份沿最短路送来的流。
 
-```mermaid
-flowchart TD
-    q["拿到一个 LP"] --> s{"要证明最优?"}
-    s -->|"是"| dual["写对偶，找目标相等的<br/>可行 y"]
-    s -->|"只要一个解"| alg{"有专用组合算法?"}
-    alg -->|"最短路 / 流 / 差分约束"| spec["走第 22–24 章"]
-    alg -->|"没有 / 多商品 / 排班"| lp["丢给求解器"]
-    s -->|"必须整数"| ilp["ILP：NP-hard<br/>小规模枚举或近似"]
+**延伸练习：** [743 · 网络延迟时间](https://leetcode.cn/problems/network-delay-time/) 用实际的单源最短路算法核对距离；[1820 · 最多邀请的个数](https://leetcode.cn/problems/maximum-number-of-accepted-invitations/) 对照二分图匹配的边变量与顶点容量；[1601 · 最多可达成的换楼请求数目](https://leetcode.cn/problems/maximum-number-of-achievable-transfer-requests/) 练习把每栋楼的净变化写成守恒等式。这些题不要求手写通用 LP 求解器。
 
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef bad fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2
-    class q start
-    class s,alg judge
-    class dual,spec,lp good
-    class ilp bad
-```
-
----
-
-## 九、LeetCode 题单 + 习题快问快答
-
-### 9.1 LeetCode 题单
-
-定位语：**不考手写单纯形**。力扣能练的是「同一问题的图算法落地」，以及认出来「这是 ILP、规模一超就爆」。
-
-| 题号 | 题目 | 难度 | 考点 |
-|-----|------|------|------|
-| 743 | 网络延迟时间 | 中 | 单源最短路；对照 5.1 的 LP，实战走 Dijkstra |
-| 787 | K 站中转内最便宜的航班 | 中 | Bellman-Ford 限轮；最短路 LP 没有「边数上限」这一条 |
-| 1631 | 最小体力消耗路径 | 中 | 瓶颈最短路，仍是图不是单纯形 |
-| 1820 | 最大邀请数 | 中 | 二分图匹配 = 0-1 LP，实战匈牙利 / 最大流 |
-| 1349 | 参加考试的最大学生数 | 难 | 二分图匹配；冲突当约束 |
-| 1601 | 最多可达成的换楼请求 | 难 | 小规模 ILP / 枚举子集 |
-| 473 | 火柴拼正方形 | 中 | 划分 = 0-1 ILP |
-| 698 | 划分为 k 个相等子集 | 中 | 同上 |
-| 416 | 分割等和子集 | 中 | 背包 DP，ILP 松弛没有整数保证 |
-| 1235 | 规划兼职工作 | 难 | 加权区间；可用 DP，对应列生成 / LP 松弛的影子 |
-
-竞赛向：差分约束判可行性、最小费用最大流、分数规划（0-1 分数规划转 LP / 二分 + 最短路）。把问题建成多项式 LP 只是「存在多项式算法」的证明，评测里仍然要写专用实现。
-
-### 9.2 习题快问快答（第四版编号）
-
-- **29.1-1** `x₂=7-x₁`，`x₁-2x₂≤ 4` ⇒ `x₁≤ 6`，再加 `x₁≥ 0`。三组可行解：`(0,7)` 目标 `21`；`(3,4)` 目标 `6`；`(6,1)` 目标 `-9`。
-- **29.1-2** `x₃=x₁-7≤ 0` ⇒ `x₁≤ 7`；`3x₁+x₂≥ 24`，`x₂≥ 0`。三组：`(7,3,0)` 目标 `35`；`(7,10,0)` 目标 `84`；`(6,6,-1)` 目标 `53`。
-- **29.1-3** 第二条是 `x₁+x₂≥ 5`，与第一条 `x₁+x₂≤ 2` 矛盾。
-- **29.1-4** `x₂=0`、`x₁→∞` 可行（第一条 `x₁≥ 1/2`，第二条 `x₁≥ 2`），目标 `x₁→∞`。
-- **29.1-5** `max -x₁` s.t. `x₁,x₂≥ 0`。可行域无界，最优值 `0`（在 `x₁=0` 的整条射线上）。
-- **29.1-6** (a) `aᵀx=b` ⇔ `aᵀx≤ b` 且 `-aᵀx≤ -b`。(b) `aᵀx≤ b` ⇔ `aᵀx+s=b`、`s≥ 0`（`s` 松弛变量）。
-- **29.1-7** `min cᵀx` 改 `max -cᵀx`，约束不动。可行域相同，最优解相同，目标互为相反数。
-- **29.1-8** 加上限：城市 `≤ 100`、郊区 `≤ 200`、农村 `≤ 50`（千票）。不加也可以：目标只最小化花费，多赢的票不会让最优解变好——多买广告要么更贵，要么被更便宜的紧约束方案替代。本节最优解三条得票约束全部取等，城市 50、郊区 100、农村 25，都没超登记人数。
-- **29.2-1** 最大化 `dₓ`；`dₛ=0`；Figure 22.2 的十条边各写一条 `d_v≤ d_u+w(u,v)`。最优 `dₓ=9`。
-- **29.2-2** 目标改成 `maxΣ_v d_v`，约束同上。Figure 22.2 的解是 `(dₛ,dₜ,dₓ,d_y,d_z)=(0,3,9,5,11)`。
-- **29.2-3** Figure 24.1(a)：九条边九个 `f_uv`，容量约束 + `{v₁,v₂,v₃,v₄}` 守恒，最大化 `f_s,v₁+f_s,v₂`。最优值 `23`。
-- **29.2-4** 变量只为 `E` 中的边而设：容量 `|E|` 条、守恒 `|V|-2` 条、非负 `|E|` 条，共 `O(V+E)`。
-- **29.2-5** 二分图 `G=(L∪ R,E)`：变量 `x_uv∈[0,1]`（或只写 `≤ 1`、`≥ 0`），`maxΣ x_uv`，`Σ_vx_uv≤ 1`（`u∈ L`），`Σ_ux_uv≤ 1`（`v∈ R`）。二分图的关联矩阵全幺模，LP 最优顶点自动是整数。
-- **29.2-6** `maxΣᵢ xᵢ`，对每条边 `e`：`Σ_Pᵢ∋ exᵢ≤ c(e)`，`xᵢ≥ 0`。`p≤ Σ_k=0^(‖V‖-2)P(‖V‖-2,k)≤ (‖V‖-2)!· e`，指数。
-- **29.2-7** 在多商品流约束上加目标 `minΣ_u,va(u,v)Σᵢ f_i,uv`。
-- **29.3-1** 政治问题是 `min 1ᵀx`、`Ax≥ b`、`x≥ 0`，对偶为 `max bᵀy`、`Aᵀy≤ 1`、`y≥ 0`，即 `max 50y₁+100y₂+25y₃`，约束 `-2y₁+5y₂+3y₃≤ 1`、`8y₁+2y₂-5y₃≤ 1`、`10y₃≤ 1`、`10y₁-2y₃≤ 1`，`y≥ 0`。最优值同样是 `3100/111`。
-- **29.3-2** 见第六节对照表：变量符号 ↔ 对偶约束类型，约束类型 ↔ 对偶变量符号。
-- **29.3-3** 最大流对偶的最优解对应 `s`-`t` 最小割：对偶变量给出每个顶点「是否在源侧」以及跨割边的 0-1 指示。
-- **29.3-4** 最小费用流的对偶是顶点势 + 边的缩减成本非负；最优时沿正流边缩减成本为 0（互补松弛），即「势差解释成本」。
-- **29.3-5** 对偶再对偶：min 变 max，`b` 与 `c` 换回去，`A^(TT)=A`，标准型还原。
-- **29.3-6** 第 24 章：任意流的值 ≤ 任意割的容量。
-- **29.3-7** 一变量 `max tx` s.t. `rx≤ s`、`x≥ 0`。对偶 `min sy` s.t. `ry≥ t`、`y≥ 0`。① 两边有限最优：`s≥ 0` 且（`t≤ 0` 或 `r>0`）。② 原可行而对偶不可行：`t>0` 且 `r≤ 0`，并且原可行（`r<0`，或 `r=0` 且 `s≥ 0`）——此时原无界。③ 对偶可行而原不可行：`s<0` 且 `r>0`（或 `r=0` 且 `t≤ 0`）。④ 两边都不可行：`r=0`、`s<0`、`t>0`。
-- **29.3-8** 可行且有界 ⇒ 强对偶给出有限最优。不可行、无界是另外两格。弱对偶禁止「原无界且对偶可行」同时成立，故三格互斥（「两边都不可行」仍算原问题不可行）。
-
-### 9.3 思考题选
-
-- **29-1 线性不等式可行性**：可行性是「随便写个目标的 LP」。反过来，最优 LP 可以二分目标值 `z`，每次问 `cᵀx≥ z`、`Ax≤ b`、`x≥ 0` 是否可行（目标有界时二分范围来自弱对偶的任意对偶可行解）。规模对 `n,m` 都是多项式。
-- **29-2 互补松弛**：(a) 本节 `(8.25,0,1.5)` 与 `(0,0.625,0.4375)` 逐条验证见 6.4。(b) 弱对偶的证明链在最优时全部取等，拆开就是互补松弛。(c) 有对偶可行 `y` 满足紧约束条件 ⇔ 目标碰上 ⇔ `x` 最优。
-- **29-3 整数 LP**：弱对偶对整数解仍成立。强对偶不必：例如 `max x₁` s.t. `2x₁≤ 1`、`x₁≥ 0` 的实数最优 `1/2`，整数最优 `0`，于是 `IP < P = D`。一般链 `IP≤ P=D≤ ID`。
-- **29-4 Farkas 引理**：二选一——要么 `Mv≤ g` 有解，要么存在 `w≥ 0`、`wᵀM=0`、`wᵀg<0`。几何：`g` 要么在 `M` 的列锥里，要么有分离超平面。原书用它撬强对偶。
-- **29-5 最小费用环流**：没有源汇、没有需求，守恒必须在**每个**顶点成立，最小化 `Σ a f`。(a) 直接写成 LP。(b) 所有 `a>0` 时最优是零流。(c) 加一条 `t→ s` 容量 `∞`、成本 `-1` 的返回边，最小费用环流会尽量把 `-1` 走满 = 最大流。(d) 最短路：单位需求、边成本 = 边权的最小费用流（或环流变种）。
-
-### 9.4 章末注记
-
-线性规划是一整门课。教材：Chvátal、Gass、Karloff、Schrijver、Vanderbei；兼及 Papadimitriou–Steiglitz、Ahuja–Magnanti–Orlin。本章叙述靠近 Chvátal。
-
-单纯形由 Dantzig 1947 年发明，随后大量实际问题被建成 LP。Klee–Minty 给出指数最坏例子。Borgwardt 等在随机输入下得到期望多项式；Spielman–Teng 提出平滑分析并应用到单纯形。网络单纯形是流问题的特化，最短路 / 最大流 / 最小费用流都有多项式变种（Orlin 等）。
-
-第一个多项式算法是 Khachiyan 1979 的椭球法，基于 Shor / Judin / Nemirovskii。实践不敌单纯形，但 Grötschel–Lovász–Schrijver 用它证明大批组合优化问题在 P 中。Karmarkar 1984 给出第一个内点法，之后内点法在大规模问题上经常更快。
-
----
-
-## 参考资料
-
-- Cormen, T. H., Leiserson, C. E., Rivest, R. L., & Stein, C. (2022). *Introduction to Algorithms* (4th ed.). MIT Press. Chapter 29: Linear Programming, pp. 850–876.
-- Dantzig, G. B. (1947/1963). *Linear Programming and Extensions*.
-- Khachiyan, L. G. (1979). A polynomial algorithm in linear programming.
-- Karmarkar, N. (1984). A new polynomial-time algorithm for linear programming.
-- Spielman, D. A., & Teng, S.-H. Smoothed analysis of algorithms.
-- Chvátal, V. *Linear Programming*.
-- Schrijver, A. *Theory of Linear and Integer Programming*.
-- Ahuja, R. K., Magnanti, T. L., & Orlin, J. B. *Network Flows*.
+**阅读出处：** CLRS 第四版第 29 章，印刷页 850–876；椭球法、内点法、单纯形最坏例与平滑分析的历史线索见本章末注。

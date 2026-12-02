@@ -1,0 +1,20 @@
+# 较长段中位数 5 前各有两个元素，所以输出的第 5 格是它独占的落点。
+...@reading-style
+grid-columns: 1
+vertical-gap: 6
+classes: {slot: {width: 36; height: 36}}
+left_title: "A[1..5]：中位数是 5" {class: heading}
+long_run: {
+  class: [group; strip]
+  a: 1 {class: [cell; slot]}; b: 3 {class: [cell; slot]}; c: 5 {class: [cell; slot; focus]}; d: 7 {class: [cell; slot]}; e: 9 {class: [cell; slot]}
+}
+right_title: "A[6..9]：在 6 前切开" {class: heading}
+short_run: {
+  class: [group; strip]
+  a: 2 {class: [cell; slot]}; b: 4 {class: [cell; slot]}; c: 6 {class: [cell; slot; outline]}; d: 8 {class: [cell; slot; outline]}
+}
+out_title: "B[1..9]：左右各归并 4 项" {class: heading}
+out: {
+  class: [group; strip]
+  a: 1 {class: [cell; slot]}; b: 2 {class: [cell; slot]}; c: 3 {class: [cell; slot]}; d: 4 {class: [cell; slot]}; e: 5 {class: [cell; slot; focus]}; f: 6 {class: [cell; slot; outline]}; g: 7 {class: [cell; slot; outline]}; h: 8 {class: [cell; slot; outline]}; i: 9 {class: [cell; slot; outline]}
+}

@@ -1,0 +1,22 @@
+# 任意输入的统一上界，和每个规模的一个慢输入，一起夹住最坏时间。
+...@reading-style
+grid-columns: 1
+vertical-gap: 12
+
+# Separate the quantifiers: one witness per size is sufficient only for the lower bound.
+proofs: {
+  class: [group; strip]
+  upper: {
+    class: group; grid-columns: 1; grid-gap: 4
+    bound: "上界   O(n²)" {class: heading}
+    reason: "任意输入第 i 轮\n右移 ≤ i−1 次" {class: note}
+  }
+  gap: {class: spacer; width: 12}
+  lower: {
+    class: group; grid-columns: 1; grid-gap: 4
+    bound: "下界   Ω(n²)" {class: heading}
+    reason: "每个 n ≥ 6\n可令右移 ≥ n²/36 次" {class: note}
+  }
+}
+sandwich: "c₁n² ≤ W(n) ≤ c₂n²" {class: bound_range}
+tight: "最坏时间  W(n) = Θ(n²)" {class: conclusion}

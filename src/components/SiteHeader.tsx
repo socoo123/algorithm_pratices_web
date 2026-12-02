@@ -1,5 +1,5 @@
-import { ChevronRight, Download, Moon, Sun, Upload } from 'lucide-react';
-import { Link, useLocation, useMatch } from 'react-router-dom';
+import { ChevronRight, Download, Github, Upload } from 'lucide-react';
+import { Link, NavLink, useLocation, useMatch } from 'react-router-dom';
 import { countDirtyKeys, downloadProgress, parseImportedProgress } from '../lib/progress-store';
 import { useProgress } from '../hooks/useProgress';
 import { useTheme } from '../hooks/useTheme';
@@ -7,6 +7,7 @@ import { useRef, useState } from 'react';
 import { getBankFile } from '../lib/banks';
 import { getClrsChapter, getClrsIndex } from '../lib/clrs';
 import { getEssay, getEssayIndex } from '../lib/essays';
+import type { ThemeId } from '../lib/theme';
 
 type Crumb = { label: string; to?: string };
 
@@ -165,7 +166,7 @@ function GithubTokenPanel({
   );
 }
 
-export function SiteHeader({ subtitle }: { subtitle?: string }) {
+export function SiteHeader() {
   const {
     progress,
     bundled,
@@ -177,6 +178,8 @@ export function SiteHeader({ subtitle }: { subtitle?: string }) {
     disconnectGithub,
   } = useProgress();
   const { theme, setTheme } = useTheme();
+  const { pathname, hash } = useLocation();
+  const inPractice = pathname.startsWith('/bank/') || (pathname === '/' && hash === '#practice');
   const dirty = countDirtyKeys(bundled, progress);
   const fileRef = useRef<HTMLInputElement>(null);
   const crumbs = useBreadcrumbs();
@@ -195,26 +198,21 @@ export function SiteHeader({ subtitle }: { subtitle?: string }) {
 
   return (
     <>
-    <header className="sticky top-0 z-50 border-b border-dracula-current/80 bg-dracula-bg/85 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <Link
-            to="/"
-            className="bg-gradient-to-r from-dracula-purple to-dracula-cyan bg-clip-text text-lg font-semibold tracking-tight text-transparent sm:text-xl"
-          >
-            算法刷题进行时
-          </Link>
-          {subtitle && (
-            <>
-              <span className="text-dracula-comment">·</span>
-              <span className="truncate text-sm text-dracula-comment">{subtitle}</span>
-            </>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
+    <header className="site-header">
+      <div className="site-bar">
+        <Link to="/" className="site-brand">
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="32" height="32" alt="" />
+          算法刷题进行时
+        </Link>
+        <nav className="site-nav" aria-label="主导航">
+          <Link to="/#practice" aria-current={inPractice ? 'location' : undefined}>题库</Link>
+          <NavLink to="/clrs">算法导论</NavLink>
+          <NavLink to="/essays">算法随笔</NavLink>
+        </nav>
+        <div className="site-tools">
           {!pages && dirty > 0 && (
             <span
-              className="hidden text-xs text-dracula-orange sm:inline"
+              className="hidden text-xs text-dracula-orange xl:inline"
               title="浏览器进度与仓库里的 progress.json 不一致。用 npm run dev 勾选会自动写回文件，然后 git commit 该文件即可。"
             >
               有 {dirty} 题进度未写入 progress.json
@@ -222,7 +220,7 @@ export function SiteHeader({ subtitle }: { subtitle?: string }) {
           )}
           {pages && githubConnected && pagesStatus && (
             <span
-              className={`max-w-[11rem] truncate text-xs sm:max-w-none ${
+              className={`hidden max-w-[12rem] truncate text-xs xl:inline ${
                 githubPhase === 'error' || dirty > 0 || githubPhase === 'pending'
                   ? 'text-dracula-orange'
                   : 'text-dracula-comment'
@@ -238,60 +236,42 @@ export function SiteHeader({ subtitle }: { subtitle?: string }) {
               type="button"
               aria-expanded={tokenOpen}
               onClick={() => setTokenOpen((open) => !open)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-dracula-current bg-dracula-bg-dark px-3 py-1.5 text-xs text-dracula-fg transition hover:border-dracula-purple/50 hover:bg-dracula-current/40"
+              className="site-tool"
+              title={githubConnected ? 'GitHub 已连接' : '连接 GitHub'}
             >
-              {githubConnected ? 'GitHub 已连接' : '连接 GitHub'}
+              <Github size={17} aria-hidden />
+              <span>{githubConnected ? 'GitHub 已连接' : '连接 GitHub'}</span>
             </button>
           )}
-          <div
-            className="inline-flex items-center rounded-lg border border-dracula-current bg-dracula-bg-dark p-0.5"
-            role="group"
-            aria-label="主题切换"
+          <select
+            className="site-theme-picker"
+            aria-label="配色主题"
+            value={theme}
+            onChange={(event) => setTheme(event.currentTarget.value as ThemeId)}
           >
-            <button
-              type="button"
-              title="护眼米色"
-              aria-pressed={theme === 'parchment'}
-              onClick={() => setTheme('parchment')}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition ${
-                theme === 'parchment'
-                  ? 'bg-dracula-purple/20 text-dracula-purple'
-                  : 'text-dracula-comment hover:text-dracula-fg'
-              }`}
-            >
-              <Sun className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">护眼</span>
-            </button>
-            <button
-              type="button"
-              title="德古拉深色"
-              aria-pressed={theme === 'dracula'}
-              onClick={() => setTheme('dracula')}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition ${
-                theme === 'dracula'
-                  ? 'bg-dracula-purple/25 text-dracula-purple'
-                  : 'text-dracula-comment hover:text-dracula-fg'
-              }`}
-            >
-              <Moon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">德古拉</span>
-            </button>
-          </div>
+            <option value="light">浅色</option>
+            <option value="parchment">纸色</option>
+            <option value="dracula">深色</option>
+          </select>
           <button
             type="button"
             onClick={() => downloadProgress(progress)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-dracula-current bg-dracula-bg-dark px-3 py-1.5 text-xs text-dracula-fg transition hover:border-dracula-purple/50 hover:bg-dracula-current/40"
+            className="site-tool"
+            title="导出进度"
+            aria-label="导出进度"
           >
-            <Download className="h-3.5 w-3.5" />
-            导出进度
+            <Download size={17} aria-hidden />
+            <span>导出</span>
           </button>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-dracula-current bg-dracula-bg-dark px-3 py-1.5 text-xs text-dracula-fg transition hover:border-dracula-purple/50 hover:bg-dracula-current/40"
+            className="site-tool"
+            title="导入进度"
+            aria-label="导入进度"
           >
-            <Upload className="h-3.5 w-3.5" />
-            导入进度
+            <Upload size={17} aria-hidden />
+            <span>导入</span>
           </button>
           <input
             ref={fileRef}
@@ -315,7 +295,7 @@ export function SiteHeader({ subtitle }: { subtitle?: string }) {
       {crumbs.length > 0 && (
         <nav
           aria-label="面包屑"
-          className="mx-auto max-w-[1600px] px-4 pb-2.5 sm:px-6"
+          className="site-crumbs"
         >
           <ol className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1 text-xs">
             {crumbs.map((crumb, i) => {

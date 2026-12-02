@@ -1,0 +1,15 @@
+# 同样配满，一旦 Karen 和 Davis 都更想换到对方，这个匹配就不稳定。
+...@reading-style
+vars: {d2-config: {layout-engine: dagre}}
+direction: right
+classes: {
+  person: {width: 86; height: 43; style: {font-size: 21; stroke-width: 1; border-radius: 5}}
+  interested: {width: 86; height: 43; style: {font-size: 21; bold: true; stroke-width: 3; border-radius: 5}}
+}
+karen: Karen {class: interested}
+oscar: Oscar {class: person}
+emma: Emma {class: person}
+davis: Davis {class: interested}
+karen -- oscar: 配对
+emma -- davis: 配对
+karen <-> davis: 彼此更喜欢 {style: {stroke-width: 3; stroke-dash: 5; bold: true}}

@@ -1,0 +1,25 @@
+# 只有从 s 能进入、又能继续到达终点的负环，才把该终点的距离降为 −∞。
+...@reading-style
+grid-rows: 3
+grid-columns: 3
+horizontal-gap: 82
+vertical-gap: 46
+classes: {
+  vertex: {shape: circle; width: 56; height: 56; style.font-size: 22}
+  weight: {style: {font-size: 21; italic: false}}
+}
+s: s {class: vertex; style.double-border: true}
+a: a {class: vertex}
+b: b {class: vertex}
+e: e {class: vertex}
+f: f {class: vertex}
+g: g {class: vertex}
+h: h {class: vertex; style.stroke-dash: 3}
+i: i {class: vertex; style.stroke-dash: 3}
+blank: {class: spacer}
+s -> a: 3 {class: weight}
+a -> b: −4 {class: weight}
+s -> e: 2 {class: weight}
+e <-> f: {class: weight; source-arrowhead: −6; target-arrowhead: 3}
+f -> g: 4 {class: weight}
+h <-> i: {class: weight; source-arrowhead: −3; target-arrowhead: 2}

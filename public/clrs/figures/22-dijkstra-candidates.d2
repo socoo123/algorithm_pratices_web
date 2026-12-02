@@ -1,0 +1,14 @@
+# 同一终点 x 的三条入边依次给出 14、13、9；进入已确定集合前都只是上界。
+...@reading-style
+direction: right
+classes: {
+  vertex: {shape: circle; width: 64; height: 64; style: {font-size: 22; bold: true}}
+  option: {style: {font-size: 22; italic: false; stroke-dash: 4}}
+}
+y: "y\n5" {class: vertex}
+z: "z\n7" {class: vertex}
+t: "t\n8" {class: vertex}
+x: "x\n9" {class: vertex}
+y -> x: "5 + 9 = 14" {class: option}
+z -> x: "7 + 6 = 13" {class: option}
+t -> x: "8 + 1 = 9" {class: distance}

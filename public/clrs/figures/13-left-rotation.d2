@@ -1,0 +1,30 @@
+# In the rotation at 2 the entire subtree rooted at 5 stays between 2 and 7.
+...@reading-style
+vars: {d2-config: {layout-engine: tala}}
+*.label.near: center-center
+classes: {
+  title: {shape: text; width: 152; height: 24; style: {font-size: 21; bold: true}}
+  node: {width: 39; height: 33; style: {font-size: 22; border-radius: 8}}
+  beta: {width: 39; height: 33; style: {font-size: 22; bold: true; stroke-width: 3; border-radius: 8}}
+}
+before: 左旋前 {class: title; left: 6; top: 0}
+b_two: 2 {class: node; left: 64; top: 39}
+b_one: 1 {class: node; left: 16; top: 99}
+b_seven: 7 {class: node; left: 110; top: 99}
+b_five: 5 {class: beta; left: 78; top: 159}
+b_eight: 8 {class: node; left: 144; top: 159}
+b_two -- b_one
+b_two -- b_seven
+b_seven -- b_five: {style.stroke-width: 3}
+b_seven -- b_eight
+
+after: 在 2 处左旋后 {class: title; left: 218; top: 0}
+a_seven: 7 {class: node; left: 275; top: 39}
+a_two: 2 {class: node; left: 230; top: 99}
+a_eight: 8 {class: node; left: 321; top: 99}
+a_one: 1 {class: node; left: 197; top: 159}
+a_five: 5 {class: beta; left: 265; top: 159}
+a_seven -- a_two
+a_seven -- a_eight
+a_two -- a_one
+a_two -- a_five: {style.stroke-width: 3}

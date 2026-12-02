@@ -1,0 +1,19 @@
+# 删除 b 时，只需让 c.next 和 a.prev 跨过它；链首和链尾仍然接在同一哨兵上。
+...@reading-style
+grid-columns: 1
+vertical-gap: 4
+classes: {
+  link: {width: 30; height: 42; style: {fill: transparent; stroke-width: 0; font-size: 26}}
+}
+before: "删除 b 之前" {class: heading}
+old: {
+  class: [group; strip]
+  front: nil {class: [cell; outline]}; e1: ↔ {class: link}; c: c {class: cell}; e2: ↔ {class: link}
+  b: b {class: [cell; focus]}; e3: ↔ {class: link}; a: a {class: cell}; e4: ↔ {class: link}; back: nil {class: [cell; outline]}
+}
+after: "删除 b 之后" {class: heading}
+new: {
+  class: [group; strip]
+  front: nil {class: [cell; outline]}; e1: ↔ {class: link}; c: c {class: cell}; e2: ↔ {class: link}
+  a: a {class: cell}; e3: ↔ {class: link}; back: nil {class: [cell; outline]}
+}

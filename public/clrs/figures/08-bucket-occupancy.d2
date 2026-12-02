@@ -1,0 +1,20 @@
+# 十个桶按区间递增排列；桶内排序后逐行串联，不必再做跨桶比较。
+...@reading-style
+grid-columns: 1
+vertical-gap: 4
+header: "桶号 i　│　桶内升序" {class: heading}
+vars: {row: {class: [group; strip]}}
+b0: { ...${row}; idx: 0; a: "—" }
+b1: { ...${row}; idx: 1; a: 0.12; b: 0.17 }
+b2: { ...${row}; idx: 2; a: 0.21; b: 0.23; c: 0.26 }
+b3: { ...${row}; idx: 3; a: 0.39 }
+b4: { ...${row}; idx: 4; a: "—" }
+b5: { ...${row}; idx: 5; a: "—" }
+b6: { ...${row}; idx: 6; a: 0.68 }
+b7: { ...${row}; idx: 7; a: 0.72; b: 0.78 }
+b8: { ...${row}; idx: 8; a: "—" }
+b9: { ...${row}; idx: 9; a: 0.94 }
+b*.*.class: [cell; outline]
+b*.*.width: 72
+b*.idx.class: [cell; focus]
+b*.idx.width: 54

@@ -1,0 +1,18 @@
+# 查 R 只读 P 的右子页 TX 和 TX 的最左叶页 QRS。
+...@reading-style
+vars: {d2-config: {layout-engine: tala}}
+classes: {
+  page: {height: 35; label.near: center-center; style: {font-size: 22; border-radius: 4; stroke-width: 1}}
+  visit: {style: {stroke-width: 3; stroke-dash: 4}}
+}
+root: P {class: [page; focus]; width: 42; left: 142; top: 0}
+low_page: C G M {class: page; width: 82; left: 0; top: 68}
+high_page: T X {class: [page; focus]; width: 63; left: 171; top: 68}
+hit: Q R S {class: [page; focus]; width: 79; left: 73; top: 136}
+uv: U V {class: page; width: 60; left: 173; top: 136}
+yz: Y Z {class: page; width: 60; left: 253; top: 136}
+root -- low_page
+root -- high_page: {class: visit}
+high_page -- hit: {class: visit}
+high_page -- uv
+high_page -- yz

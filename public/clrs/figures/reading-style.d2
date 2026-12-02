@@ -1,0 +1,37 @@
+# Shared by the six reading figures. Use theme slots, not per-shape hex colors:
+# D2 emits both palettes in the same SVG and the embedding page selects one.
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-id: 4
+    dark-theme-id: 201
+    theme-overrides: {
+      N1: "#18273a"; N2: "#34465a"; N3: "#526275"; N7: "#ffffff"
+      B1: "#336a9e"; B2: "#155bb5"; B4: "#dceafb"; B5: "#eaf3ff"; B6: "#f5f8fc"
+    }
+    dark-theme-overrides: {
+      N1: "#e7eff8"; N2: "#d5e0ed"; N3: "#afc0d3"; N7: "#142336"
+      B1: "#89b6e4"; B2: "#a8ceff"; B4: "#27425f"; B5: "#213a56"; B6: "#182d44"
+    }
+    pad: 12
+    center: true
+  }
+}
+style.fill: transparent
+
+classes: {
+  group: {label: ""; style: {fill: transparent; stroke-width: 0}}
+  strip: {grid-rows: 1; grid-gap: 0}
+  heading: {shape: text; label.near: center-left; style: {font-size: 23; bold: true}}
+  note: {shape: text; label.near: center-left; style: {font-size: 21; bold: false}}
+  math: {shape: text; style: {font-size: 26; bold: true}}
+  operator: {width: 26; height: 84; style: {fill: transparent; stroke-width: 0; font-size: 26; bold: true}}
+  bound_range: {height: 52; style: {font-size: 28; bold: true; border-radius: 5}}
+  conclusion: {width: 1; height: 34; style: {fill: transparent; stroke-width: 0; font-size: 26; bold: true}}
+  cell: {width: 46; height: 42; style: {font-size: 24; bold: false; stroke-width: 1}}
+  outline: {style.fill: transparent}
+  focus: {style: {bold: true; stroke-width: 3}}
+  stop: {shape: circle; width: 64; height: 64; style: {font-size: 28; bold: true; stroke-width: 2}}
+  distance: {style: {font-size: 24; bold: true; italic: false; stroke-width: 3}}
+  spacer: {label: ""; width: 1; height: 1; style.opacity: 0}
+}

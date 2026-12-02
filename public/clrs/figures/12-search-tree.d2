@@ -1,0 +1,28 @@
+# 搜索 5 只经过 8、3、6、4、5；虚线以外的子树不用访问。
+...@reading-style
+vars: {d2-config: {layout-engine: tala}}
+classes: {
+  node: {shape: circle; width: 42; height: 42; label.near: center-center; style: {font-size: 23; stroke-width: 1}}
+  path_edge: {style: {stroke-width: 3; stroke-dash: 4}}
+}
+
+root: "8" {class: [node; focus]; left: 150; top: 0}
+three: "3" {class: [node; focus]; left: 60; top: 72}
+ten: "10" {class: node; left: 218; top: 72}
+one: "1" {class: node; left: 0; top: 144}
+six: "6" {class: [node; focus]; left: 108; top: 144}
+fourteen: "14" {class: node; left: 266; top: 144}
+four: "4" {class: [node; focus]; left: 59; top: 216}
+seven: "7" {class: node; left: 156; top: 216}
+thirteen: "13" {class: node; left: 218; top: 216}
+five: "5" {class: [node; focus]; left: 104; top: 288}
+
+root -- three: {class: path_edge}
+root -- ten
+three -- one
+three -- six: {class: path_edge}
+ten -- fourteen
+six -- four: {class: path_edge}
+six -- seven
+fourteen -- thirteen
+four -- five: {class: path_edge}

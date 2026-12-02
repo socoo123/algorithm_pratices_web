@@ -1,0 +1,25 @@
+# Case 3 makes 7 (the current parent, not the previous parent 2) the black root.
+...@reading-style
+vars: {d2-config: {layout-engine: tala}}
+*.label.near: center-center
+classes: {
+  black: {width: 57; height: 37; style: {font-size: 22; bold: true; border-radius: 9; stroke-width: 2}}
+  red: {width: 57; height: 37; style: {font-size: 22; border-radius: 9; stroke-dash: 4; fill: transparent}}
+}
+r: 7B {class: black; left: 119; top: 0}
+a: 2R {class: red; left: 49; top: 60}
+b: 11R {class: red; left: 189; top: 60}
+c: 1B {class: black; left: 8; top: 120}
+d: 5B {class: black; left: 88; top: 120}
+e: 8B {class: black; left: 152; top: 120}
+f: 14B {class: black; left: 231; top: 120}
+g: 4R {class: red; left: 52; top: 180}
+h: 15R {class: red; left: 266; top: 180}
+r -- a
+r -- b
+a -- c
+a -- d
+b -- e
+b -- f
+d -- g
+f -- h

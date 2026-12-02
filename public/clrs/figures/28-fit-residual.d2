@@ -1,0 +1,32 @@
+# 拟合后五个误差都非零；分别对常数、x、x² 列求加权和，结果却都为零。
+...@reading-style
+grid-columns: 1
+vertical-gap: 8
+title: "三行分别是 1、x、x² 的取值" {class: heading}
+product: {
+  class: [group; strip]; horizontal-gap: 5
+  basis: {
+    class: group; grid-columns: 1; grid-gap: 0
+    gap_top: {class: spacer; height: 42}
+    values: {
+      class: group; grid-rows: 3; grid-gap: 0
+      c11: 1 {class: cell}; c12: 1 {class: cell}; c13: 1 {class: cell}; c14: 1 {class: cell}; c15: 1 {class: cell}
+      c21: −1 {class: cell}; c22: 1 {class: cell}; c23: 2 {class: cell}; c24: 3 {class: cell}; c25: 5 {class: cell}
+      c31: 1 {class: cell}; c32: 1 {class: cell}; c33: 4 {class: cell}; c34: 9 {class: cell}; c35: 25 {class: cell}
+    }
+    gap_bottom: {class: spacer; height: 42}
+  }
+  times: "×" {class: operator}
+  residual: {
+    class: group; grid-columns: 1; grid-gap: 0
+    r1: 6 {class: cell}; r2: −12 {class: cell}; r3: −16 {class: cell}; r4: 30 {class: cell}; r5: −8 {class: cell}
+  }
+  equals: "=" {class: operator}
+  zero: {
+    class: group; grid-columns: 1; grid-gap: 0
+    gap_top: {class: spacer; height: 42}
+    r1: 0 {class: [cell; focus]}; r2: 0 {class: [cell; focus]}; r3: 0 {class: [cell; focus]}
+    gap_bottom: {class: spacer; height: 42}
+  }
+}
+scale: "中间一列是 35r；缩放不影响正交性" {class: note}

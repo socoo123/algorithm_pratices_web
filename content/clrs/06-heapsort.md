@@ -1,480 +1,166 @@
-# 第六章：堆排序
+# 第六章：堆排序（Heapsort）
 
-> **本章定位**：插入排序「原地」但 O(n²)；归并排序 O(n log n) 但要 O(n) 额外空间。**堆排序把两者的优点合二为一**——既 O(n log n)，又原地排序（只用 O(1) 额外空间），且**最坏情况也是 O(n log n)**（不像快排会退化到 O(n²)）。
->
-> 更重要的是，堆排序引入了一个新的算法设计思路：**用一个数据结构（堆）来管理信息**。堆不止用于排序，还能高效实现**优先队列**，并在后续许多章节（Dijkstra、Prim 等）中反复出现。
+要把最大值放到数组末尾，扫一遍就够了。可是拿走最大值之后，难道还要从头再扫一遍才能找到第二大？**二叉堆**保留了足够多的比较结果：最大值在根，移走它以后，只需修复一条从根向下的路径。堆排序就靠这条路径，把最坏时间控制在 `O(n lg n)`，又不需要归并排序那样的辅助数组。
 
-> ⚠️ **术语澄清**：「堆」这个词最早就是在堆排序里提出的。后来 Java/Python 把「垃圾回收的存储区」也叫 heap。**本书的「堆」一律指数据结构，不是垃圾回收存储**。
+按原书 §6.1–6.5（第 161–178 页），先看数组如何表示堆，再学会修一棵子树、建整个堆、用堆排序，最后把同一套操作用于优先队列。这里的「堆」指数据结构，不是程序分配内存的堆区。`lg` 表示以 2 为底的对数。
 
-> 📌 **索引约定**：CLRS 伪代码用 **1-indexed**（`PARENT(i)=⌊i/2⌋, LEFT(i)=2i, RIGHT(i)=2i+1`）；本章 Java/Python 代码用实战惯用的 **0-indexed**（`left=2i+1, right=2i+2, parent=(i-1)/2`）。
+## 6.1 堆：一个数组，两种读法
 
----
+把数组从左到右的元素逐层放进二叉树，先填满上一层，再从左到右填下一层。得到的是**完全二叉树**：只有最后一层可以不满，且中间没有空位。这只规定了**形状**，还没规定**键的大小关系**。
 
-## 一、二叉堆：一种用数组存的完全二叉树
+原书用从 1 开始的下标，`A[1..n]` 是整个数组；另记 `m = A.heap-size`，**只有 `A[1..m]` 属于当前堆**，`0 ≤ m ≤ n`。`m = 0` 时没有根。后面的排序不缩短数组，只缩小 m；优先队列也可以预留 n 格，只放 m 个元素。
 
-### 1.1 定义
+| 问题 | 原书：活动区 `A[1..m]`，含两端 | Java / Python：活动区 `a[0..m)`，不含 m |
+|---|---|---|
+| 根在哪 | `1`（若非空） | `0`（若非空） |
+| 非根 i 的父亲 | `PARENT(i) = ⌊i/2⌋` | `⌊(i−1)/2⌋` |
+| 左、右孩子的候选下标 | `LEFT(i) = 2i`，`RIGHT(i) = 2i+1` | `2i+1`，`2i+2` |
+| 怎样判断孩子存在 | 候选下标 `≤ m` | 候选下标 `< m` |
 
-**（二叉）堆**是一个数组，可以看作一棵**近似完全二叉树**：
-- 树是**完全二叉树**——除最后一层外每层都填满，最后一层**从左到右**依次填充；
-- 树的第 i 个节点就对应数组下标 i（1-indexed）。
+**最大堆**要求每一条父子边都满足「父键 ≥ 子键」。从任一节点沿父链回到根，键只会增大或保持不变，因此根是最大值；同理，每棵子树的根都是该子树的最大值。**最小堆**把不等号反过来，最小值在根。两种堆都没有规定兄弟之间谁大，不能把数组当成有序表做二分查找。
 
-数组带一个属性 `A.heap-size`，表示当前堆里有效元素的个数（`0 ≤ heap-size ≤ n`）。`heap-size = 0` 即堆空。
+![最大堆的四层树；每个方框中的方括号是从 1 开始的下标，后面是键值，最后一层只有下标 8、9、10](/clrs/figures/06-heap-tree.svg)
 
-**索引计算（1-indexed，可用位运算 O(1) 实现）：**
-
-```
-PARENT(i)   return ⌊i/2⌋        // i >> 1
-LEFT(i)     return 2i           // i << 1
-RIGHT(i)    return 2i + 1       // (i << 1) + 1
-```
-
-### 1.2 堆性质与高度
-
-两种堆，都满足各自的**堆性质**：
-
-| 类型 | 堆性质 | 最大/小元素在哪 |
-|------|--------|----------------|
-| **最大堆** max-heap | 除根外每个节点 i：`A[PARENT(i)] ≥ A[i]`（父 ≥ 子） | 根节点 |
-| **最小堆** min-heap | 除根外每个节点 i：`A[PARENT(i)] ≤ A[i]`（父 ≤ 子） | 根节点 |
-
-- 堆排序用**最大堆**；优先队列常用**最小堆**。
-- **节点的高度** = 该节点到叶子最长简单路径的边数；**堆的高度** = 根的高度。
-- n 个元素的堆，高度 = **⌊lg n⌋**（由完全二叉树性质决定，习题 6.1-2）。
-- 后续所有基本操作的耗时都正比于树高，故都是 **O(lg n)**。
-
-> 💡 **快问快答（来自习题）**：
-> - 高度为 h 的堆，元素个数在 **[2^h, 2^(h+1) − 1]** 之间（习题 6.1-1）——「高度 ⌊lg n⌋」正是用这上下界夹出来的。
-> - 元素互异时，**最小元素必在某个叶子上**（习题 6.1-4：若它是非叶，它比自己的孩子还小，违反最大堆性质）。
-> - 一个**已升序数组本身就是最小堆**（习题 6.1-6：父下标小 ⇒ 父值小）。注意堆有序 ≠ 数组有序，堆是「比排序弱得多」的偏序。
-
-### 图 A：最大堆的「树 ↔ 数组」对照
-
-一棵 10 个节点的最大堆。树中圆圈里的数字是**值**，圆圈外的数字是**数组下标**：
-
-```mermaid
-graph TD
-    n1["1<br/>16"] --> n2["2<br/>14"]
-    n1 --> n3["3<br/>10"]
-    n2 --> n4["4<br/>8"]
-    n2 --> n5["5<br/>7"]
-    n3 --> n6["6<br/>9"]
-    n3 --> n7["7<br/>3"]
-    n4 --> n8["8<br/>2"]
-    n4 --> n9["9<br/>4"]
-    n5 --> n10["10<br/>1"]
-
-    style n1 fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    style n2 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style n3 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style n4 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style n5 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style n6 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style n7 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style n8 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style n9 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style n10 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-```
-
-对应的数组（树的高度为 3；下标 4 的节点高度为 1）：
+图中每个框写的是「[下标] 键」。按层读下来，就是原书图 6.1 的数组：
 
 | 下标 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
-|------|---|---|---|---|---|---|---|---|---|----|
-| 值   | 16 | 14 | 10 | 8 | 7 | 9 | 3 | 2 | 4 | 1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 键 | 16 | 14 | 10 | 8 | 7 | 9 | 3 | 2 | 4 | 1 |
 
-> 💡 **关键直觉**：父节点下标 `⌊i/2⌋`、子节点下标 `2i / 2i+1`——这套算术让「完全二叉树的父子关系」直接编码进数组下标，**不需要任何指针**。这就是堆能用数组高效存储的根本原因。
+例如 `A[5] = 7` 只有左孩子 `A[10] = 1`，没有右孩子。`A[6] = 9` 虽然排在 7 后面，却比它大；这不违反堆性质，因为 7 不是 9 的祖先。反过来，任何非降序数组天然是最小堆，因为父下标总在子下标之前。
 
----
+**高度按边数，不按节点数。** 叶子高度为 0；非空堆的高度 H 是根到最远叶子的边数。末层至少有 1 个节点、至多全满，故 `2ᴴ ≤ m ≤ 2ᴴ⁺¹ − 1`，也就是 `H = ⌊lg m⌋`。上图根的高度为 3，下标 4 的高度为 1。一个节点有孩子当且仅当 `2i ≤ m`，所以 `⌊m/2⌋+1` 到 m 全是叶子。若最大堆中键互异，最小键必在某片叶子上，但不保证在末格。
 
-## 二、维护堆性质：MAX-HEAPIFY（下沉）
+## 6.2 维护堆性质：为什么下沉只需走一条路？
 
-### 2.1 直觉
-
-`MAX-HEAPIFY(A, i)` 的**前提**：节点 i 的左右子树都已经是最大堆，只有 `A[i]` **可能**比自己的子节点小。
-
-做法：让 `A[i]` 的值**「下沉（float down）」**——在它和两个子节点中找出最大的；
-- 若最大者就是 `A[i]`，子树已是最大堆，结束；
-- 否则把 `A[i]` 和最大子节点交换。交换后，**被换下去的那个节点**值变小了，可能又违反堆性质 → **对它递归调用 MAX-HEAPIFY**。
-
-> 🔑 **易混点**：MAX-HEAPIFY 是**下沉（下滤 / sift-down / percolate-down）**操作。「上浮」是 INCREASE-KEY 和 INSERT 才用的（见第五节），不要混为一谈。
-
-### 2.2 伪代码（1-indexed）
+`MAX-HEAPIFY(A, i)` **不是对任意数组一键建堆**。它要求 i 是活动区内的节点，且它的左右子树已经分别是最大堆；唯有 `A[i]` 可能比孩子小。目标也只是在返回时让**以 i 为根的子树**成为最大堆。
 
 ```
 MAX-HEAPIFY(A, i)
-1  l = LEFT(i)
-2  r = RIGHT(i)
-3  if l ≤ A.heap-size and A[l] > A[i]
-4      largest = l
-5  else largest = i
-6  if r ≤ A.heap-size and A[r] > A[largest]
-7      largest = r
-8  if largest ≠ i
-9      exchange A[i] with A[largest]
-10     MAX-HEAPIFY(A, largest)     // 对换下去的子节点递归
+    l = LEFT(i)
+    r = RIGHT(i)
+    largest = i
+    if l ≤ A.heap-size and A[l] > A[largest]
+        largest = l
+    if r ≤ A.heap-size and A[r] > A[largest]
+        largest = r
+    if largest ≠ i
+        exchange A[i] with A[largest]
+        MAX-HEAPIFY(A, largest)
 ```
 
-### 图 B：MAX-HEAPIFY(A, 2) 的下沉过程
+若当前根已不小于两个孩子，由子树的堆性质，它也不小于所有后代，直接返回。否则必须挑**较大的孩子**上来：这个孩子原是一个子树的最大值，现在也压得住另一棵子树。交换后，唯一可能出错的是刚接到较小键的那个孩子与其下一层的关系，另一支不必访问。
 
-输入数组 `A = [16, 4, 10, 14, 7, 9, 3, 2, 8, 1]`（heap-size=10），调用 `MAX-HEAPIFY(A, 2)`。粉边框为当前违反 / 正在下沉的节点：
+原书图 6.2：在 `A = [16,4,10,14,7,9,3,2,8,1]` 中，调用 `MAX-HEAPIFY(A, 2)`，`m = 10`。跟踪的始终是同一个键 4：
 
-```mermaid
-graph TD
-    subgraph S1["(a) 下沉前：A[2]=4 违反"]
-      a1["1<br/>16"] --> a2["2<br/>4"]
-      a1 --> a3["3<br/>10"]
-      a2 --> a4["4<br/>14"]
-      a2 --> a5["5<br/>7"]
-      a3 --> a6["6<br/>9"]
-      a3 --> a7["7<br/>3"]
-      a4 --> a8["8<br/>2"]
-      a4 --> a9["9<br/>8"]
-      a5 --> a10["10<br/>1"]
-    end
-    subgraph S2["(c) 下沉后：4 沿 2→4→9"]
-      b1["1<br/>16"] --> b2["2<br/>14"]
-      b1 --> b3["3<br/>10"]
-      b2 --> b4["4<br/>8"]
-      b2 --> b5["5<br/>7"]
-      b3 --> b6["6<br/>9"]
-      b3 --> b7["7<br/>3"]
-      b4 --> b8["8<br/>2"]
-      b4 --> b9["9<br/>4"]
-      b5 --> b10["10<br/>1"]
-    end
+| 4 现在在哪 | 活动区内的孩子 | 结果 |
+|---|---|---|
+| 下标 2 | 下标 4 的 14、下标 5 的 7 | 提 14，不提 7；4 降至下标 4 |
+| 下标 4 | 下标 8 的 2、下标 9 的 8 | 4 已经大于 2，但小于 8；提 8，4 降至下标 9 |
+| 下标 9 | 无 | 停止，数组恰为 §6.1 图中的最大堆 |
 
-    style a1 fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    style b1 fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    style a2 fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    style a4 fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    style a9 fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    style b2 fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    style b4 fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    style b9 fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    style a3 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style a5 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style a6 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style a7 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style a8 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style a10 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style b3 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style b5 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style b6 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style b7 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style b8 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style b10 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style S1 fill:#161722,stroke:#8be9fd,color:#f8f8f2
-    style S2 fill:#161722,stroke:#50fa7b,color:#f8f8f2
-```
+每层最多比较两个孩子的键，离开一层后不会回来。对高度 h 的节点，最多下降 h 层，连同首次检查用时 `O(1+h)`；根本来就合格时只需 `Θ(1)`。最坏情况下，把一个小于所有后代的键放在满树根上，能让它一路下沉，用时 `Θ(lg m)`。原书也按子树规模写作 `T(m) ≤ T(2m/3) + Θ(1)`：即使底层不满，较大的孩子子树也至多占 `2m/3`（习题 6.2-2），连续缩小常数比例只需对数层。伪代码是尾递归，后面的实现用循环沿同一路径走，不占递归栈。
 
-**中间一步（b）**：先交换 `A[2]↔A[4]`（值 4 与 14 交换）→ 此时**节点 4（值 4）**又比两个子节点的值 2、8 小，递归 `MAX-HEAPIFY(A, 4)`；再交换 `A[4]↔A[9]`（值 4 与 8 交换）→ 节点 9 是叶子，结束。最终得到图 (c) 的标准最大堆。
+## 6.3 建堆：从最后一个父亲出发
 
-### 2.3 复杂度
-
-- 每次递归下降一层，树高 ⌊lg n⌋，故 **O(lg n)**。
-- 严格递推：根的一棵子树规模最多 `2n/3`（习题 6.2-2），故 `T(n) ≤ T(2n/3) + O(1)`，由主定理 case 2 得 **T(n) = O(lg n)**。
-- 等价地，对高度为 h 的节点，代价 **O(h)**。
-- 最坏情况确实是 **Ω(lg n)**（习题 6.2-7），所以是 Θ(lg n)。
-- 两个边界情形（习题 6.2-4 / 6.2-5）：`A[i]` 已不小于孩子时调用 → 直接返回；`i > heap-size/2` 时调用 → i 本就是叶子，无效果。
-- 第 10 行的递归是**尾递归**，容易改成迭代（习题 6.2-6）——第六节的 Java 代码就是迭代版。
-
----
-
-## 三、建堆：BUILD-MAX-HEAP（线性时间）
-
-### 3.1 思路：自底向上对非叶子节点逐个下沉
-
-叶子节点天然是「1 元素的最大堆」。习题 6.1-8 指出：**下标 ⌊n/2⌋+1 … n 的节点全是叶子**。所以只需对**非叶子节点**（下标 ⌊n/2⌋ … 1）**从后往前**逐个调用 MAX-HEAPIFY。
+任意数组本来就有正确的树形；叶子又天然是单元素堆。于是不用逐个插入，也不用从根猜哪里出了错：从最后一个非叶节点向前扫，每一步都能找到一棵**恰好满足下沉前提**的子树。
 
 ```
 BUILD-MAX-HEAP(A, n)
-1  A.heap-size = n
-2  for i = ⌊n/2⌋ downto 1
-3      MAX-HEAPIFY(A, i)
+    A.heap-size = n
+    for i = ⌊n/2⌋ downto 1
+        MAX-HEAPIFY(A, i)
 ```
 
-**循环不变量**（证明正确性）：在第 2 行 for 循环每轮开始时，节点 `i+1, i+2, …, n` 都各自是某个最大堆的根。
-- **初始化**（i=⌊n/2⌋）：⌊n/2⌋+1…n 都是叶子，天然是最大堆根。
-- **保持**：节点 i 的子节点编号都大于 i，由不变量它们都是最大堆根——这恰好满足 MAX-HEAPIFY 的前提；调用后 i 也成为最大堆根，且不破坏后面的节点。
-- **终止**（i=0）：节点 1…n 都最大堆根，特别地根节点 1 是，建堆完成。
+**循环不变式**：处理 i 之前，所有下标大于 i 的节点，都已经是各自子树的最大堆根。起初它们都是叶子；因为孩子下标严格大于父下标，轮到 i 时两个孩子子树已经修好。下沉完毕，整棵 i 子树是堆，内部每棵子树当然仍是堆，外部也没变。处理完 1，根子树就是全堆。倒序不是为了尽快找到最大值，而是为了让每次调用的前提成立；从根正序走就没有这个保证。
 
-**为什么倒序（从 ⌊n/2⌋ 到 1）？** 这样能保证「调用 MAX-HEAPIFY(A, i) 时，i 的两棵子树都已经是最大堆」——正序就不成立了（习题 6.3-3）。
+用原书图 6.3 的同一个输入，先只做建堆。表中「路径」是本轮原先在 i 的键依次到达的下标，单个下标表示未移动。
 
-### 图 C：建堆流程 + 数组 trace
+| 处理的 i | 路径（从 1 编号） | 本轮结束后的数组 |
+|---|---|---|
+| 输入 | — | `4 1 3 2 16 9 10 14 8 7` |
+| 5 | 5 | `4 1 3 2 16 9 10 14 8 7` |
+| 4 | 4 → 8 | `4 1 3 14 16 9 10 2 8 7` |
+| 3 | 3 → 7 | `4 1 10 14 16 9 3 2 8 7` |
+| 2 | 2 → 5 → 10 | `4 16 10 14 7 9 3 2 8 1` |
+| 1 | 1 → 2 → 4 → 9 | `16 14 10 8 7 9 3 2 4 1` |
 
-```mermaid
-flowchart LR
-    A["输入数组<br/>任意顺序"] --> B["i = floor(n/2) … 1<br/>依次 MAX-HEAPIFY"]
-    B --> C["最大堆"]
+### 一次下沉最坏是对数时间，为什么合起来是线性时间？
 
-    style A fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    style B fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style C fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-```
+直接乘 `⌊n/2⌋ × O(lg n)` 得到的是上界，但它好像给每个父节点都分配了一棵整树的高度。上例中，5 次调用对应的节点高度是 **1、1、1、2、3**。即使各自走到底，总共也只有 8 次下降，不是 `5 × 3` 次。
 
-对 `A = [4, 1, 3, 2, 16, 9, 10, 14, 8, 7]`（n=10，⌊n/2⌋=5）建堆的完整轨迹。每行**加粗**的格子 = 本轮 heapify 的根节点 i（已就位为子树最大值），括号内是本轮值下滤经过的下标路径：
+可以把账单倒过来：**有多少节点有资格下降第 k 层？** 从下标 i 连走 k 次左孩子得到 `2ᵏi`，它是该深度最靠左的后代。由于树按层从左到右填满，这个下标不超过 n 当且仅当 i 的高度至少是 k。因此有资格下降第 1 层的有 `⌊n/2⌋` 个，第 2 层有 `⌊n/4⌋` 个，第 3 层有 `⌊n/8⌋` 个，依此类推。十个节点的例子正好是 `5 + 2 + 1 = 8`。一般地，所有调用的下降总次数至多
 
-| 步骤 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
-|------|---|---|---|---|---|---|---|---|---|----|
-| 初始（输入） | 4 | 1 | 3 | 2 | 16 | 9 | 10 | 14 | 8 | 7 |
-| heapify(5)（不移动） | 4 | 1 | 3 | 2 | **16** | 9 | 10 | 14 | 8 | 7 |
-| heapify(4)（A[4]→A[8]） | 4 | 1 | 3 | **14** | 16 | 9 | 10 | 2 | 8 | 7 |
-| heapify(3)（A[3]→A[7]） | 4 | 1 | **10** | 14 | 16 | 9 | 3 | 2 | 8 | 7 |
-| heapify(2)（A[2]→A[5]→A[10]） | 4 | **16** | 10 | 14 | 7 | 9 | 3 | 2 | 8 | 1 |
-| heapify(1)（A[1]→A[2]→A[4]→A[9]） | **16** | 14 | 10 | 8 | 7 | 9 | 3 | 2 | 4 | 1 |
+`⌊n/2⌋ + ⌊n/4⌋ + ⌊n/8⌋ + ⋯ < n`（`n ≥ 1`）。
 
-最终得到第一节那个标准最大堆 `[16,14,10,8,7,9,3,2,4,1]`。
+原书第 169 页按**恰好**为 h 的高度计费，得出同一结论。该高度的节点至多 `⌈n / 2^(h+1)⌉` 个（习题 6.3-4）；对 `1 ≤ h ≤ ⌊lg n⌋`，有 `n / 2^(h+1) ≥ 1/2`，所以取上整后仍至多是 `n / 2ʰ`。各非叶高度的工作量加起来至多是 `cn · Σ(h≥1) h/2ʰ = 2cn`。两种数法都保留了短子树多、长子树少这个事实。
 
-### 3.2 复杂度：为什么是 O(n) 而不是 O(n log n)？
+再加上每次调用的常数开销，总时间是 `O(n)`；即使数组本来就是堆，循环仍检查 `⌊n/2⌋` 个父节点，故此算法用时 **`Θ(n)`**。换成逐个插入可就不同：递增输入中，第 j 个键要从新叶一路升到根；光是后半数插入每次就要 `Θ(lg n)`，最坏共 `Θ(n lg n)`。而且堆形的键排列并不唯一：输入 `[1,2,3]` 自底向上得 `[3,2,1]`，依次插入得 `[3,1,2]`（思考题 6-1）。
 
-粗看：n 次 MAX-HEAPIFY × 每次 O(lg n) = O(n log n)。这个上界**对但不紧**。
-
-**关键观察**：MAX-HEAPIFY 的代价正比于**节点高度 h**，而**大多数节点高度很小**（叶子高度 0，占一半）。精确按高度求和（高度为 h 的节点数 ≤ ⌈n/2^(h+1)⌉，见习题 6.3-4）：
-
-**按高度求和的证明表**：
-
-| 高度 h | 该高度的节点数 ≤ | 每节点代价 | 该高度总代价 ≤ |
-|--------|------------------|-----------|----------------|
-| 0（叶子） | ⌈n/2⌉ | 0 | 0 |
-| 1 | ⌈n/4⌉ | c·1 | n/4 · c |
-| 2 | ⌈n/8⌉ | c·2 | 2n/8 · c |
-| … | … | … | … |
-| h | ⌈n / 2^(h+1)⌉ | c·h | c · h · n / 2^(h+1) |
-| **求和** | | | **见下** |
-
-总代价上界（放缩 `⌈n/2^(h+1)⌉ ≤ n/2^h` 成立是因为 `n/2^(h+1) ≥ 1/2`（习题 6.3-2），且 `x ≥ 1/2` 时 `⌈x⌉ ≤ 2x`）：
-
-```
-Σ_{h=0}^{⌊lg n⌋}  c · h · n / 2^h
-  ≤ cn · Σ_{h=0}^∞ (h / 2^h)
-  = cn · 2
-  = O(n)
-```
-
-> 最后一步用了恒等式 `Σ_{h≥0} h/2^h = 2`（即 `Σ h x^h = x/(1-x)²` 在 `x=1/2` 处取值）。
->
-> **结论：建最大堆只需线性时间 O(n)。**（建最小堆同理，把 MAX-HEAPIFY 换成 MIN-HEAPIFY。）
-
----
-
-## 四、堆排序：HEAPSORT
-
-### 4.1 算法
+## 6.4 堆排序：堆在缩短，数组没有缩短
 
 ```
 HEAPSORT(A, n)
-1  BUILD-MAX-HEAP(A, n)           // 先建最大堆，O(n)
-2  for i = n downto 2
-3      exchange A[1] with A[i]    // 把当前最大值（根）换到末尾归位
-4      A.heap-size = A.heap-size − 1  // 缩小堆，把 A[i] 排除在外
-5      MAX-HEAPIFY(A, 1)          // 对新根下沉，恢复最大堆
+    BUILD-MAX-HEAP(A, n)
+    for i = n downto 2
+        exchange A[1] with A[i]
+        A.heap-size = A.heap-size − 1
+        MAX-HEAPIFY(A, 1)
 ```
 
-**直觉**：最大堆的根永远是当前最大值。每轮把它换到数组末尾、缩小堆、再下沉堆顶——末尾就长出一个**升序的已排序区**，堆区逐渐缩小。
+仍从刚建好的十元素堆出发。第一轮把 16 和末格的 1 交换；**必须先把堆大小改成 9，再下沉 1**。16 虽然还在数组里，已经不是 `A[5]` 的孩子了！离开堆的是末叶，所以根的两棵子树仍分别是堆；需要修复的只有新根。
 
-**循环不变量**（习题 6.4-2）：每轮开始时，`A[1..i]` 是含 i 个最小元素的最大堆，`A[i+1..n]` 是已排序的 n−i 个最大元素。
+![建堆、交换并缩堆、第一次下沉、第二次下沉的十格数组；粗框是退出堆的有序后缀，先是 16，再是 14、16](/clrs/figures/06-active-prefix.svg)
 
-### 图 D：堆排序流程
+图中每行都是同一个数组，粗框是已归位的后缀。下表给出原书图 6.4 的完整轨迹；读一行时，先找 m，再看哪些格子允许被下一次下沉访问。
 
-```mermaid
-flowchart TD
-    A["最大堆 根=当前最大<br/>[16 14 10 8 7 9 3 2 4 1]"] -->|"① 交换 根 ↔ 末尾"| B["[1 …] ｜ [16]"]
-    B -->|"② heap-size-1，HEAPIFY 根"| C["堆区恢复最大堆 ｜ 有序尾"]
-    C -->|"重复 n-1 次"| D["全部有序<br/>[1 2 3 4 7 8 9 10 14 16]"]
+| m | 活动最大堆 `A[1..m]` | 已归位的 `A[m+1..n]`（升序） |
+|---|---|---|
+| 10 | `16 14 10 8 7 9 3 2 4 1` | 空 |
+| 9 | `14 8 10 4 7 9 3 2 1` | `16` |
+| 8 | `10 8 9 4 7 1 3 2` | `14 16` |
+| 7 | `9 8 3 4 7 1 2` | `10 14 16` |
+| 6 | `8 7 3 4 2 1` | `9 10 14 16` |
+| 5 | `7 4 3 1 2` | `8 9 10 14 16` |
+| 4 | `4 2 3 1` | `7 8 9 10 14 16` |
+| 3 | `3 2 1` | `4 7 8 9 10 14 16` |
+| 2 | `2 1` | `3 4 7 8 9 10 14 16` |
+| 1 | `1` | `2 3 4 7 8 9 10 14 16` |
 
-    style A fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    style B fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style C fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style D fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-```
+**为什么最后是升序？** 每轮开始时，`m = i`。前缀是含有 i 个最小键的最大堆；后缀包含其余 `n−i` 个键，已经升序，且每个后缀键都不小于任何前缀键（相等的键按出现次数计）。
 
-完整轨迹。**加粗** = 已排序区，可见它从右向左逐渐占满整个数组：
+- **初始化**：建堆后前缀是全数组，后缀为空。
+- **保持**：根是前缀的最大键，放在旧后缀左边，既不小于剩余前缀，又不大于旧后缀任一键。缩堆并下沉只重新排列剩余前缀，不动新后缀。
+- **终止**：m 每轮减 1，等于 1 时仅剩的最小键也已就位。空数组或单元素数组根本不进入交换循环，已经有序。
 
-| 步骤 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
-|------|---|---|---|---|---|---|---|---|---|----|
-| 初态（建堆后） | 16 | 14 | 10 | 8 | 7 | 9 | 3 | 2 | 4 | 1 |
-| i=10 后 | 14 | 8 | 10 | 4 | 7 | 9 | 3 | 2 | 1 | **16** |
-| i=9 后 | 10 | 8 | 9 | 4 | 7 | 1 | 3 | 2 | **14** | **16** |
-| i=8 后 | 9 | 8 | 3 | 4 | 7 | 1 | 2 | **10** | **14** | **16** |
-| … | … | … | … | … | … | … | … | … | … | … |
-| 终态 | **1** | **2** | **3** | **4** | **7** | **8** | **9** | **10** | **14** | **16** |
+**代价与限制。** 线性建堆后，至多 `n−1` 次根下沉，每次 `O(lg n)`，合计 `O(n lg n)`。对一般输入，最坏时间是 `Θ(n lg n)`（比较排序的最坏情况有同阶下界，见第 8 章）。这不等于每个输入都要这么久：**键互异时**，甚至最好情况也需 `Ω(n lg n)`（习题 6.4-5）；若键全相等，严格比较不会引起下沉，每轮只做常数工作，总时间是 `Θ(n)`。
 
-（i=7 … 2 每轮同理：交换堆顶与堆尾、堆缩小一格、对新根下沉，最大值依次归位到已排序区前端。）
+迭代下沉只用几个下标，**辅助空间 `Θ(1)`**；若直接照抄递归伪代码，在不消除尾调用的语言里要另计 `O(lg n)` 栈。堆排序不稳定：给两个相等的 2 标上身份，输入 `[2甲,2乙,1]`，最终为 `[1,2乙,2甲]`。问题出在远距离交换，并非把局部比较换成严格不等号就能修好。
 
-### 4.2 复杂度
+选排序算法时，这些性质比「都是对数级每元素」更有用：常规数组归并排序稳定，但合并要线性辅助空间；插入排序既稳定又原地，对已排好序的数组只需线性时间，但逆序时是平方时间。堆排序给出原地的最坏保证，代价是失去稳定性，而且沿父子下标跳跃，不像顺序扫描那样善用缓存。因此比较排序中的渐进最优，并不保证实际跑赢第 7 章的快速排序。
 
-- BUILD-MAX-HEAP：**O(n)**。
-- n−1 次 MAX-HEAPIFY，每次 **O(lg n)**：**O(n log n)**。
-- 合计 **O(n log n)**，原地（**O(1)** 额外空间）。
-- 下界同样成立：最坏 **Ω(n lg n)**（习题 6.4-4）；甚至**元素互异时，最好情况也是 Ω(n lg n)**（习题 6.4-5，带星号）——堆排序**没有「好情况」**，任何输入都是 Θ(n lg n)（6.4-3：已升序 / 已降序输入也不例外）。这点和插入排序（近乎有序时 O(n)）、快排（均衡划分时更快）都不同。
+### Java 与 Python：用活动区右端代替 `heap-size` 属性
 
-> 🏆 **渐进最优**：第 8 章会证明任何**基于比较**的排序至少需要 Ω(n log n) 次比较。所以堆排序在比较排序中**渐进最优**。不过实际工程中，常数因子更小的快排通常更快。
-
----
-
-## 五、优先队列：堆最重要的应用
-
-**优先队列**维护一个带 key 的元素集合，支持高效取最值。最大优先队列（基于最大堆）支持：
-
-| 操作 | 含义 | 复杂度 |
-|------|------|--------|
-| `MAXIMUM(S)` | 返回最大 key 的元素 | **O(1)** |
-| `EXTRACT-MAX(S)` | 删除并返回最大 key 的元素 | **O(lg n)** |
-| `INCREASE-KEY(S, x, k)` | 把元素 x 的 key 增大到 k（只能增） | **O(lg n)** |
-| `INSERT(S, x, k)` | 插入 key 为 k 的元素 | **O(lg n)** |
-
-> 最小优先队列把 MAX 换成 MIN、INCREASE-KEY 换成 DECREASE-KEY，用最小堆实现。
->
-> 典型应用：最大优先队列 → **多用户共享计算机的作业调度**（EXTRACT-MAX 取最高优先级作业）；最小优先队列 → **事件驱动模拟**（key 为事件发生时刻，EXTRACT-MIN 取下一事件）、**Dijkstra / Prim**（第 21、22 章，靠 DECREASE-KEY 支撑）。
-
-### 5.1 对象、卫星数据与「对象 ↔ 下标」映射（第四版扩写重点）
-
-前面各节把数组元素当 key 本身排序；实现优先队列时，堆里存的其实是**应用对象**，key 只是它的一个属性，其余随对象一起移动的信息叫**卫星数据（satellite data）**。
-
-麻烦在于：交换会不断改变对象在数组里的下标，而 INCREASE-KEY / DELETE 又需要「由对象找到它在堆里的位置」。因此必须维护**对象 ↔ 数组下标的双向映射**，两种方案：
-
-- **句柄（handle）**：对象里藏一个对外界不透明（opaque）的下标字段，每次交换同步更新，只暴露给优先队列内部——不破坏抽象屏障；
-- **队列内部存一张映射表**（如哈希表，第 11 章）：应用对象无需改动，期望 O(1) 每次查询，但最坏 O(n)。
-
-所以第四版给优先队列操作的复杂度都带前提：**O(lg n) + 映射开销**（句柄方案下每次访问 O(1)）。
-
-### 5.2 伪代码（1-indexed，第四版：以对象 x 为参数）
-
-```
-MAX-HEAP-MAXIMUM(A)
-1  if A.heap-size < 1
-2      error "heap underflow"
-3  return A[1]
-
-MAX-HEAP-EXTRACT-MAX(A)        // 和 HEAPSORT 循环体一致
-1  max = MAX-HEAP-MAXIMUM(A)
-2  A[1] = A[A.heap-size]
-3  A.heap-size = A.heap-size − 1
-4  MAX-HEAPIFY(A, 1)           // 下沉堆顶（比较的是元素的 key 属性）
-5  return max
-
-MAX-HEAP-INCREASE-KEY(A, x, k)   // x 为对象，不是下标
-1  if k < x.key
-2      error "new key is smaller than current key"
-3  x.key = k
-4  找到对象 x 在数组中的下标 i      // 靠句柄 / 映射表
-5  while i > 1 and A[PARENT(i)].key < A[i].key
-6      exchange A[i] with A[PARENT(i)]   // 上浮；同步更新对象→下标映射
-7      i = PARENT(i)
-
-MAX-HEAP-INSERT(A, x, n)
-1  if A.heap-size == n  error "heap overflow"
-2  A.heap-size = A.heap-size + 1
-3  k = x.key
-4  x.key = −∞                    // 先放 −∞ 占位，保证下一步的前提成立
-5  A[A.heap-size] = x            // 并登记映射 x → heap-size
-6  MAX-HEAP-INCREASE-KEY(A, x, k)  // 上浮到正确位置
-```
-
-> 📖 **第四版 vs 第三版**：第三版按下标操作（`HEAP-INCREASE-KEY(A, i, key)`），第四版改为**按对象 x 操作**并显式维护下标映射。若元素就是 key 本身（没有卫星数据，如排序场景），对象版可退化为下标版——第六节 Java 代码正是下标版。
-
-> 🔑 EXTRACT-MAX 用**下沉**（根变小，往下滤）；INCREASE-KEY / INSERT 用**上浮**（节点变大，往上滤）——这是堆的两类基本修复方向，务必区分。INSERT 先置 −∞ 再上浮，是为了满足 INCREASE-KEY「新 key ≥ 旧 key」的前提（习题 6.5-5）。
-
-### 5.3 MAX-HEAP-DELETE：删除任意元素（习题 6.5-10）
-
-删除下标 i 处的对象：用堆末尾元素顶上并缩小堆，再按新值与父、子的大小关系**选方向修复**——比父大则上浮（同 INCREASE-KEY 循环），否则下沉（MAX-HEAPIFY）。**O(lg n)** + 映射开销。
-
-```
-MAX-HEAP-DELETE(A, x)
-1  找到对象 x 的下标 i           // 靠句柄 / 映射表
-2  A[i] = A[A.heap-size]
-3  A.heap-size = A.heap-size − 1   // 若 x 本就是末尾元素，此后 i > heap-size，无需修复
-4  if i ≤ A.heap-size and i > 1 and A[i].key > A[PARENT(i)].key
-5      沿父链上浮（同 INCREASE-KEY 的 while 循环）
-6  else if i ≤ A.heap-size
-7      MAX-HEAPIFY(A, i)
-```
-
-> 💡 **工程意义**：`java.util.PriorityQueue` 的 `remove(Object)` 是 **O(n)**（线性查找 + 下沉修复）；若像上面这样维护了下标映射，任意删除可做到 **O(lg n)**。
-
-### 图 E：MAX-HEAP-INCREASE-KEY 的上浮过程
-
-对下图 (a) 的最大堆（即图 A 那个堆），把 `A[9]`（值 4）增加到 15。值 15 沿 **9→4→2** 一路上浮：
-
-```mermaid
-graph TD
-    subgraph S1["(a) 上浮前：A[9]=4 → 15"]
-      a1["1<br/>16"] --> a2["2<br/>14"]
-      a1 --> a3["3<br/>10"]
-      a2 --> a4["4<br/>8"]
-      a2 --> a5["5<br/>7"]
-      a3 --> a6["6<br/>9"]
-      a3 --> a7["7<br/>3"]
-      a4 --> a8["8<br/>2"]
-      a4 --> a9["9<br/>4"]
-      a5 --> a10["10<br/>1"]
-    end
-    subgraph S2["(d) 上浮后：15 停在节点 2"]
-      b1["1<br/>16"] --> b2["2<br/>15"]
-      b1 --> b3["3<br/>10"]
-      b2 --> b4["4<br/>14"]
-      b2 --> b5["5<br/>7"]
-      b3 --> b6["6<br/>9"]
-      b3 --> b7["7<br/>3"]
-      b4 --> b8["8<br/>2"]
-      b4 --> b9["9<br/>8"]
-      b5 --> b10["10<br/>1"]
-    end
-
-    style a1 fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    style b1 fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    style a9 fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    style b2 fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    style b4 fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    style b9 fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    style a2 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style a3 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style a4 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style a5 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style a6 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style a7 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style a8 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style a10 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style b3 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style b5 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style b6 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style b7 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style b8 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style b10 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style S1 fill:#161722,stroke:#8be9fd,color:#f8f8f2
-    style S2 fill:#161722,stroke:#50fa7b,color:#f8f8f2
-```
-
-中间过程：`A[9]=15` > 父 `A[4]=8` → 交换（15 到节点 4）；15 > 父 `A[2]=14` → 交换（15 到节点 2）；15 < 父 `A[1]=16` → 停止。最终 `[16,15,10,14,7,9,3,2,8,1]`。
-
----
-
-## 六、代码实现（0-indexed）
-
-> 约定：`left = 2i+1`，`right = 2i+2`，`parent = (i-1)/2`。
-
-### 6.1 Java：堆排序
+两段实现都原地修改输入。`size` 是**元素个数，也是第一个不允许访问的下标**；交换下标 0 和 end 后，新 size 是 end，而非 `end+1`。只在 `i < size/2`（整数下取整）时计算孩子：这时左孩子一定存在，也避免了在 Java 的大数组上先对叶子计算 `2*i+1` 导致整数溢出。
 
 ```java
 public class HeapSort {
-    /** 堆排序（原地，0-indexed）。时间 O(n log n)，空间 O(1)。 */
-    public static void sort(int[] a) {
-        int n = a.length;
-        for (int i = n / 2 - 1; i >= 0; i--) siftDown(a, n, i);   // 1. 建最大堆
-        for (int i = n - 1; i > 0; i--) {                          // 2. 排序
-            swap(a, 0, i);        // 最大值归位到 i
-            siftDown(a, i, 0);    // 堆大小缩为 i，对新根下沉
+    // 子树都已是堆；只修以 i 为根的子树，范围止于 size（不含）。
+    static void siftDown(int[] a, int size, int i) {
+        while (i < size / 2) {
+            int child = 2 * i + 1;
+            if (child + 1 < size && a[child + 1] > a[child]) child++;
+            if (a[i] >= a[child]) break;
+            swap(a, i, child);
+            i = child;
         }
     }
 
-    /** 下沉：在 [0, n) 范围内把 a[i] 下滤到正确位置。O(log n)。 */
-    private static void siftDown(int[] a, int n, int i) {
-        while (true) {
-            int l = 2 * i + 1, r = 2 * i + 2, max = i;
-            if (l < n && a[l] > a[max]) max = l;
-            if (r < n && a[r] > a[max]) max = r;
-            if (max == i) break;
-            swap(a, i, max);
-            i = max;
+    public static void sort(int[] a) {
+        for (int i = a.length / 2 - 1; i >= 0; i--) siftDown(a, a.length, i);
+        for (int end = a.length - 1; end > 0; end--) {
+            swap(a, 0, end);
+            siftDown(a, end, 0);
         }
     }
 
@@ -484,12 +170,110 @@ public class HeapSort {
 }
 ```
 
-### 6.2 Java：最大优先队列
+```python
+def sift_down(a, size, i):
+    while i < size // 2:
+        child = 2 * i + 1
+        if child + 1 < size and a[child + 1] > a[child]:
+            child += 1
+        if a[i] >= a[child]:
+            break
+        a[i], a[child] = a[child], a[i]
+        i = child
+
+
+def heap_sort(a):
+    n = len(a)
+    for i in range(n // 2 - 1, -1, -1):
+        sift_down(a, n, i)
+    for end in range(n - 1, 0, -1):
+        a[0], a[end] = a[end], a[0]
+        sift_down(a, end, 0)
+
+
+values = [4, 1, 3, 2, 16, 9, 10, 14, 8, 7]
+heap_sort(values)
+assert values == [1, 2, 3, 4, 7, 8, 9, 10, 14, 16]
+```
+
+## 6.5 优先队列：维护的是会变化的对象集合
+
+排序把输出留在数组后缀；**优先队列**则要在作业陆续到来、离开、改变优先级时，还能立即指出下一个应服务的对象。队列元素是对象 x，比较的是 `x.key`，作业名称等卫星数据必须跟着对象一起移动。相同键可以属于不同对象；单凭键无法找到某个指定的作业，也不保证同键先来先出。
+
+| 最大优先队列操作 | 前提与结果 | 二叉最大堆中的时间 |
+|---|---|---|
+| `MAXIMUM(S)` | S 非空；返回一个最大键对象，不删除 | `Θ(1)` |
+| `EXTRACT-MAX(S)` | S 非空；删除并返回一个最大键对象 | `O(lg m)` |
+| `INCREASE-KEY(S, x, k)` | x 当前属于 S，且 `k ≥ x.key`；相等合法 | `O(lg m)` |
+| `INSERT(S, x, k)` | x 是新对象；固定容量实现必须有空位 | `O(lg(m+1))` |
+
+表中 m 是现有元素数，取时间上界时单元素操作按常数计，并假设能在常数时间定位对象、更新一次位置。最大优先队列适合作业调度；最小优先队列支持 `MINIMUM`、`EXTRACT-MIN`、`DECREASE-KEY`、`INSERT`。例如按时间调度事件，越早的越应先弹出；在最小堆里把时间提前，相当于减键，此时是**上浮**，不是下沉。Prim 和 Dijkstra 也会用到减键。
+
+### 对象不是下标：什么时候要更新位置？
+
+第 4 版把 `A[i]` 视为对象引用。由数组找到对象很容易，反向却不同：现在的 `A[9]` 一经上浮可能变成 `A[2]`。若外界始终用同一个对象 x 来指定作业，可以在对象的**句柄**中保存只由队列维护的下标，也可以在队列内部维护「对象身份 → 当前下标」映射。每次交换须同时更新两个位置，末尾补位也要更新，弹出的对象则要注销。用位置句柄时每次维护是 `O(1)`；若改用哈希表，一次查改通常是期望 `O(1)`，不是无条件的最坏 `O(1)`。若只能扫描数组找 x，单是查找就可能要 `Θ(m)`。
+
+以下伪代码保留原书的过程名和 1 起始下标，显式写出移除映射和空堆分支。`MAX-HEAPIFY` 对对象按键比较，交换引用时同步更新位置。
+
+```
+MAX-HEAP-MAXIMUM(A)
+    if A.heap-size == 0
+        error "heap underflow"
+    return A[1]
+
+MAX-HEAP-EXTRACT-MAX(A)
+    x = MAX-HEAP-MAXIMUM(A)
+    last = A[A.heap-size]
+    A[A.heap-size] = NIL
+    A.heap-size = A.heap-size − 1
+    注销 x 的映射
+    if A.heap-size > 0
+        A[1] = last，登记 last 的位置为 1
+        MAX-HEAPIFY(A, 1)
+    return x
+```
+
+为什么可以用末尾填根？移走一个叶子不破坏其余子树；补到根的键却可能比孩子小，所以**向下**修。它和排序相似但不相同：取最大值时要把对象交还调用者，**不维护有序后缀**。空队列的查询和提取都报告下溢；只有一个元素时，移除它后不再访问根。
+
+```
+MAX-HEAP-INCREASE-KEY(A, x, k)
+    i = x 在本队列中的活动下标
+    if k < x.key
+        error "new key is smaller than current key"
+    x.key = k
+    while i > 1 and A[PARENT(i)].key < A[i].key
+        exchange A[i] with A[PARENT(i)]，更新两对象的位置
+        i = PARENT(i)
+
+MAX-HEAP-INSERT(A, x, n)
+    if A.heap-size == n
+        error "heap overflow"
+    k = x.key
+    x.key = −∞
+    A.heap-size = A.heap-size + 1
+    A[A.heap-size] = x，登记 x 的位置为 A.heap-size
+    MAX-HEAP-INCREASE-KEY(A, x, k)
+```
+
+增键不会让 x 小于孩子，可能破坏的只有 x 与父亲的边。若 x 胜过父亲就交换：原父键本来就不小于 x 原来的孩子，所以下移后仍能压住它们，唯一的疑点转移到了更高一层。相等时或抵达根时停止。插入先占用最后的新叶，以 `−∞` 让旧堆性质立刻成立，再增至目标键。实际整数代码也可以直接写入最终键并上浮，不需要构造比所有整数还小的哨兵。两种做法都只走一条父链。
+
+上浮还有一个和插入排序相同的写法（习题 6.5-8）：暂存 x，在父链上把比 x 小的父元素逐格下移，最后一次把 x 填进空位。它与逐层交换经过同一路径，但每层只写一个数组格；存对象时仍须同步修正被移动对象的下标。
+
+![原书堆中将下标 9 的对象从键 4 增至 15，沿下标 9、4、2 上浮，父键 16 不动](/clrs/figures/06-increase-key.svg)
+
+从 §6.1 的堆开始，粗框跟着同一个对象 x。键增至 15 后，x 依次超过 8、14，到 16 面前停住；整个数组现在是 `[16,15,10,14,7,9,3,2,8,1]`。如果此后继续给 x 增键，原书接口仍传 x，而不是过时的下标 9。
+
+### 任意删除：补位之后才知道方向
+
+习题 6.5-10 的 `MAX-HEAP-DELETE(A, x)` 先定位 x。若 x 是最后一个，直接移除；否则用原末叶补到它的位置并缩堆。若补来的键大于新父键，就上浮（它已经大于原位置的孩子）；否则只有孩子可能比它大，按 §6.2 下沉。删除根时没有父亲，也走下沉分支。例：在 `[20,15,18,8,9,16,17]` 删除 8，补来的 17 必须越过父键 15；只会下沉的删除程序在这里会留下坏堆。已知位置时只需 `O(lg m)`。
+
+### Java：只存整数时，用当前活动下标调用
+
+下面保留一个更小的接口来练习堆本身：`increaseKey(i, key)` 和 `deleteAt(i)` 的 i 是**本次调用时**从 0 开始的下标，不是原书的对象句柄。必须满足 `0 ≤ i < size`，不能仅检查数组容量；一次上浮、提取以后也不能假定原来的 i 仍表示同一元素。把这个类与上面的 `HeapSort` 放在同一目录即可复用下沉过程。
 
 ```java
 import java.util.NoSuchElementException;
 
-/** 基于最大堆的最大优先队列（0-indexed）。 */
 public class MaxPriorityQueue {
     private final int[] a;
     private int size;
@@ -499,252 +283,139 @@ public class MaxPriorityQueue {
     public boolean isEmpty() { return size == 0; }
     public int size() { return size; }
 
-    /** 取最大值（堆顶）。O(1)。 */
     public int maximum() {
-        if (size == 0) throw new NoSuchElementException("heap underflow");
+        if (isEmpty()) throw new NoSuchElementException("heap underflow");
         return a[0];
     }
 
-    /** 删除并返回最大值。O(log n)。 */
     public int extractMax() {
-        int max = maximum();
-        a[0] = a[--size];          // 末尾元素顶上根
-        siftDown(0);               // 下沉
-        return max;
+        if (isEmpty()) throw new NoSuchElementException("heap underflow");
+        return removeAt(0);
     }
 
-    /** 把下标 i 的值增大到 key（只能增）。O(log n)。 */
-    public void increaseKey(int i, int key) {
-        if (key < a[i]) throw new IllegalArgumentException("new key is smaller");
-        a[i] = key;
-        swim(i);                   // 上浮
-    }
-
-    /** 插入 key。O(log n)。 */
     public void insert(int key) {
         if (size == a.length) throw new IllegalStateException("heap overflow");
-        a[size] = key;             // 先放末尾
-        swim(size++);              // 再上浮
+        int i = size++;
+        a[i] = key;
+        swim(i);
     }
 
-    /** 上浮：把 a[i] 上滤到正确位置。 */
+    public void increaseKey(int i, int key) {
+        checkIndex(i);
+        if (key < a[i]) throw new IllegalArgumentException("new key is smaller");
+        a[i] = key;
+        swim(i);
+    }
+
+    public int deleteAt(int i) {
+        checkIndex(i);
+        return removeAt(i);
+    }
+
+    private void checkIndex(int i) {
+        if (i < 0 || i >= size) throw new IndexOutOfBoundsException(i);
+    }
+
+    private int removeAt(int i) {
+        int old = a[i];
+        --size;
+        if (i < size) {  // 删除的是末叶时没有空位需要填
+            a[i] = a[size];
+            if (i > 0 && a[i] > a[(i - 1) / 2]) swim(i);
+            else HeapSort.siftDown(a, size, i);
+        }
+        return old;
+    }
+
     private void swim(int i) {
-        while (i > 0 && a[(i - 1) / 2] < a[i]) {
-            swap(i, (i - 1) / 2);
-            i = (i - 1) / 2;
+        while (i > 0) {
+            int p = (i - 1) / 2;
+            if (a[p] >= a[i]) break;
+            int t = a[i]; a[i] = a[p]; a[p] = t;
+            i = p;
         }
     }
-
-    /** 下沉（用内部 size）。 */
-    private void siftDown(int i) {
-        while (true) {
-            int l = 2 * i + 1, r = 2 * i + 2, max = i;
-            if (l < size && a[l] > a[max]) max = l;
-            if (r < size && a[r] > a[max]) max = r;
-            if (max == i) break;
-            swap(i, max);
-            i = max;
-        }
-    }
-
-    private void swap(int i, int j) { int t = a[i]; a[i] = a[j]; a[j] = t; }
 }
 ```
 
-### 6.3 Python：堆排序
+按层序把 `16,14,10,8,7,9,3,2,4,1` 插入容量为 10 的队列，每个键都不大于父键，所以得到的就是图中的堆。调用 `increaseKey(8, 15)`（书中下标 9），此后两次 `extractMax()` 依次返回 16、15。此时数组长度还是 10，但 `size()` 是 8，`increaseKey(8, 20)` 必须拒绝：下标 8 已经不在堆里。
 
-```python
-def heap_sort(a):
-    """堆排序（原地，0-indexed）。时间 O(n log n)，空间 O(1)。"""
-    n = len(a)
+标准库通常比手写更方便，但接口不同：Java 的 `PriorityQueue` 默认先取最小值，`remove(Object)` 要线性查找；优先级会变时，不要直接改队列内对象的比较键而期待堆自动调整。Python 的 `heapq` 默认也是最小堆；下例用负数模拟最大堆。
 
-    def sift_down(i, size):
-        while True:
-            l, r, mx = 2 * i + 1, 2 * i + 2, i
-            if l < size and a[l] > a[mx]:
-                mx = l
-            if r < size and a[r] > a[mx]:
-                mx = r
-            if mx == i:
-                break
-            a[i], a[mx] = a[mx], a[i]
-            i = mx
+## 用堆解题：先说清楚堆顶代表什么
 
-    for i in range(n // 2 - 1, -1, -1):     # 1. 建最大堆
-        sift_down(i, n)
-    for i in range(n - 1, 0, -1):            # 2. 排序
-        a[0], a[i] = a[i], a[0]
-        sift_down(0, i)
-```
+### 第 k 大：为什么保留的是最小堆？
 
-> 💡 **实战提示**：日常几乎不必手写堆，理解原理即可。
->
-> - **Java**：`java.util.PriorityQueue` 是二叉**最小堆**，`offer/poll` O(log n)、`peek` O(1)；要最大堆传比较器：`new PriorityQueue<>(Comparator.reverseOrder())`。两个坑：**没有高效 decrease-key**（改 key 后只能 `remove`（O(n)）再 `offer`，或用「懒删除」——直接再插一份新值、弹出时跳过过期副本，Dijkstra 里常用）；**非线程安全**（并发场景用 `PriorityBlockingQueue`）。
-> - **Python**：标准库 `heapq` 提供最小堆（`heapq.heapify` 建堆 O(n)、`heapq.heappush / heappop` O(log n)）；最大堆用取负模拟（见 8.2 中位数例子）。
-
----
-
-## 七、复杂度汇总与对比
-
-### 堆的基本操作
-
-| 操作 | 时间复杂度 | 备注 |
-|------|-----------|------|
-| PARENT / LEFT / RIGHT | O(1) | 位运算 |
-| MAX-HEAPIFY | O(lg n) | 下沉，单次修复 |
-| BUILD-MAX-HEAP | **O(n)** | 自底向上，线性 |
-| HEAPSORT | **O(n log n)** | 原地、最坏（甚至最好）也是 O(n log n) |
-| MAXIMUM | O(1) | 直接取根 |
-| INSERT / EXTRACT-MAX / INCREASE-KEY / DELETE | O(lg n) | 优先队列操作；若存对象还需 **+ 对象↔下标映射开销**（句柄方案 O(1)/次，见 5.1 节） |
-
-### 与其他排序对比
-
-| 排序算法 | 平均时间 | 最坏时间 | 额外空间 | 稳定性 | 特点 |
-|----------|---------|---------|---------|--------|------|
-| **堆排序** | O(n log n) | **O(n log n)** | **O(1)** | 不稳定 | 原地 + 最坏有保证 |
-| 快速排序 | O(n log n) | O(n²) | O(lg n) | 不稳定 | 实测最快、缓存友好 |
-| 归并排序 | O(n log n) | O(n log n) | O(n) | **稳定** | 要额外空间 |
-| 插入排序 | O(n²) | O(n²) | O(1) | 稳定 | 小数据 / 近乎有序最快 |
-
-> 堆排序的**优点**：原地、最坏 O(n log n)。**缺点**：不稳定、缓存不友好（数组访问跳跃大）、常数因子比快排大。所以「理论上最优（比较排序）」≠「工程上最快」。
-
----
-
-## 八、精选习题与面试题
-
-**LeetCode 题单（堆 / 优先队列强相关）**：
-
-| 题号 | 题目 | 难度 | 考点 |
-|------|------|------|------|
-| 215 | [数组中的第 K 个最大元素](https://leetcode.cn/problems/kth-largest-element-in-an-array/) | 中等 | Top-K：大小为 K 的最小堆（见 8.1） |
-| 703 | [数据流中的第 K 大元素](https://leetcode.cn/problems/kth-largest-element-in-a-stream/) | 简单 | 在线 Top-K，堆大小恒为 K |
-| 1046 | [最后一块石头的重量](https://leetcode.cn/problems/last-stone-weight/) | 简单 | 最大堆模拟：反复 EXTRACT-MAX + INSERT |
-| 347 | [前 K 个高频元素](https://leetcode.cn/problems/top-k-frequent-elements/) | 中等 | 频率统计 + Top-K |
-| 973 | [最接近原点的 K 个点](https://leetcode.cn/problems/k-closest-points-to-origin/) | 中等 | Top-K 变体（key 为距离） |
-| 295 | [数据流的中位数](https://leetcode.cn/problems/find-median-from-data-stream/) | 困难 | 双堆对顶（见 8.2） |
-| 23 | [合并 K 个升序链表](https://leetcode.cn/problems/merge-k-sorted-lists/) | 困难 | K 路归并最小堆（见 8.3，习题 6.5-11） |
-
-### 8.1 经典应用：Top-K 问题（第 K 大，LeetCode 215 / 703）
-
-维护一个**大小为 K 的最小堆**：遍历数组，元素入堆，堆超过 K 就弹出堆顶（最小值）。结束时堆顶就是第 K 大。
+保留目前最大的 k 个数，最该被淘汰的正是**其中最小的那个**，所以让它待在根。堆未满时直接插入；满了以后，若新值不大于根，它进不了前 k 大，否则用它替换根。重复键按出现次数计。处理完 n 个数（`1 ≤ k ≤ n`），根就是第 k 大，不必对全部输入排序。
 
 ```python
 import heapq
 
 def find_kth_largest(nums, k):
-    """第 K 大 / 前 K 大。维护大小为 K 的最小堆。O(n log k)。"""
-    min_heap = []
+    if k < 1:
+        raise ValueError("k must be positive")
+    heap = []
     for x in nums:
-        heapq.heappush(min_heap, x)
-        if len(min_heap) > k:
-            heapq.heappop(min_heap)        # 弹出最小，保留最大的 K 个
-    return min_heap[0]                      # 堆顶即第 K 大
+        if len(heap) < k:
+            heapq.heappush(heap, x)
+        elif x > heap[0]:
+            heapq.heapreplace(heap, x)
+    if len(heap) < k:
+        raise ValueError("fewer than k elements")
+    return heap[0]
+
+
+assert find_kth_largest([4, 1, 3, 2, 16, 9, 10, 14, 8, 7], 3) == 10
 ```
 
-> 为什么用**最小堆**找**最大**的 K 个？因为堆顶始终是当前 K 个里的最小值，新来一个更大的就把它换掉。堆大小恒为 K，复杂度 **O(n log k)**、空间 **O(k)**——远优于排序的 O(n log n)。
->
-> 215 还有平均 **O(n)** 的**快速选择**（quickselect）解法，来自第 9 章的选择算法；面试中「堆解法 vs 快速选择」是常见追问点。
+堆从未超过 k 格，空间 `O(k)`，时间 `O(n log(k+1))`，包括 `k = 1` 的线性扫描。例中读到 16 时，当前前三大从 `{2,3,4}` 变成 `{3,4,16}`；结束时剩 `{10,14,16}`，根是 10。
 
-### 8.2 数据流的中位数（双堆技巧，LeetCode 295）
+### 数据流中位数：光把两个堆的大小配平还不够
 
-用两个堆：`lo`（最大堆，装较小的一半）、`hi`（最小堆，装较大的一半），并保持 `len(lo) == len(hi)` 或 `len(lo) == len(hi)+1`。中位数就是 `lo` 的堆顶（奇数）或两堆顶平均（偶数）。
+让 `lo`（最大堆）装较小的一半，`hi`（最小堆）装较大的一半。保持两个条件：**lo 中任一数不大于 hi 中任一数**，并且 `len(lo)` 等于 `len(hi)` 或比它多 1。新数先进入 lo，再把 lo 最大值送到 hi，恢复左右次序；若右边反而更长，把 hi 最小值送回 lo，恢复尺寸。负数仅是 `heapq` 的内部表示。
 
 ```python
 import heapq
 
 class MedianFinder:
     def __init__(self):
-        self.lo = []    # 最大堆（Python 用负数模拟）
-        self.hi = []    # 最小堆
+        self.lo = []
+        self.hi = []
 
     def add_num(self, x):
         heapq.heappush(self.lo, -x)
-        heapq.heappush(self.hi, -heapq.heappop(self.lo))   # lo 的最大 → hi
-        if len(self.lo) < len(self.hi):                     # 平衡：hi 的最小 → lo
+        heapq.heappush(self.hi, -heapq.heappop(self.lo))
+        if len(self.lo) < len(self.hi):
             heapq.heappush(self.lo, -heapq.heappop(self.hi))
 
     def find_median(self):
+        if not self.lo:
+            raise ValueError("empty stream")
         if len(self.lo) > len(self.hi):
             return -self.lo[0]
         return (-self.lo[0] + self.hi[0]) / 2
+
+
+stream = MedianFinder()
+for x, median in [(4, 4), (1, 2.5), (3, 3), (2, 2.5)]:
+    stream.add_num(x)
+    assert stream.find_median() == median
 ```
 
-插入 O(log n)，查中位数 O(1)。
+例如读完 `4,1,3,2`，左右堆代表 `{1,2}`、`{3,4}`，于是只读两个堆顶就得到 `(2+3)/2 = 2.5`。插入用 `O(lg(n+1))` 时间，取中位数用 `Θ(1)`，两个堆共存 n 个数。
 
-### 8.3 合并 K 个有序链表（LeetCode 23，习题 6.5-11）
+### 章末延伸与对应练习
 
-用大小为 K 的最小堆，每次从 K 个链表头取最小。O(n log k)，n 为总元素数。（实现略，思路同 Top-K。）
+- **习题 6.5-11：多路归并。** 每条非空有序链表只有当前表头有资格成为全局最小值；把这些节点放入最小堆，弹出一个就输出它，并只补入同一条链表的下一节点。堆至多含 k 个节点；扫描 k 条链表并输出总共 n 项，用时 `O(k + n log(k+1))`。它和 Top-k 的根含义不同：这个根是**下一项输出**，不是候选集中最该被淘汰的键。
+- **思考题 6-2：d 叉堆。** 在 1 起始的数组中，非根 i 的父下标是 `⌊(i−2)/d⌋+1`；i 的孩子位于 `d(i−1)+2` 到 `di+1`，超出活动区的不算。若 `2 ≤ d ≤ n`，树高是 `Θ(log_d n)`。上浮每层只比一个父亲，最坏 `O(log_d n)`；下沉每层要检查至多 d 个孩子，最坏上界 `O(d · log_d n)`。选择分支数要看两类操作各有多少。
+- **思考题 6-3：Young 氏矩阵。** m 行 n 列，每行、每列非降，空位记为 `+∞`。最小值在左上角，抽走它后用 `+∞` 补空，与右、下方较小的邻居交换。每次至少向右或向下一格，修复只需 `O(m+n)`。这和二叉堆一样，关键都是明确哪几条关系可能被破坏。
 
-### 8.4 CLRS 习题精选（第四版题号）
+章末注记区分了两个贡献：Williams 提出堆排序及堆优先队列，Floyd 给出了线性建堆。二叉堆不是优先队列的定义，而只是它的一种实现；例如大量调用 `DECREASE-KEY` 时，还可以考虑斐波那契堆，它的插入与减键是摊还 `O(1)`，并非每次调用都有这项最坏保证。
 
-| 习题 | 要点 |
-|------|------|
-| 6.1-1 | 高度 h 的堆：最少 **2^h** 个、最多 **2^(h+1)−1** 个元素 |
-| 6.1-2 | n 元素堆高度 = ⌊lg n⌋（用 6.1-1 的范围夹出来） |
-| 6.1-4 | 元素互异时，最小元素必在**某个叶子**（若它是非叶，它比自己的孩子还小，违反最大堆性质） |
-| 6.1-6 | 已升序数组**就是**最小堆（父下标更小 ⇒ 父值更小） |
-| 6.1-8 | 数组表示下，叶子下标为 ⌊n/2⌋+1 … n（建堆从这里推出） |
-| 6.2-2 | 根的子树规模最多 2n/3 → MAX-HEAPIFY 的递推式 |
-| 6.2-5 | `i > heap-size/2` 时 MAX-HEAPIFY 无效果——i 本就是叶子 |
-| 6.2-6 | 迭代版 MAX-HEAPIFY（消尾递归，见第六节 Java 代码） |
-| 6.3-2 / 6.3-4 | 建堆 O(n) 证明的两个技术引理：⌈n/2^(h+1)⌉ ≥ 1/2；高度 h 节点数 ≤ ⌈n/2^(h+1)⌉ |
-| 6.3-3 | 建堆为何倒序：保证调用时子树已是堆 |
-| 6.4-3 | 已升序 / 已降序输入，堆排序都是 Θ(n log n) |
-| 6.4-4 / 6.4-5 | 最坏 Ω(n lg n)；**元素互异时最好也 Ω(n lg n)**——堆排序没有「好情况」 |
-| 6.5-5 | INSERT 先置 −∞：为满足 INCREASE-KEY「新 key ≥ 旧 key」的前提 |
-| 6.5-6 | INCREASE-KEY 不能换成 MAX-HEAPIFY（方向相反：键变大只会相对父越界，下沉修不了） |
-| 6.5-8 | 上浮循环的交换可从 3 次赋值降到 1 次——学插入排序内层：先存 A[i]，逐层「父值下移」，出循环后落位 |
-| 6.5-9 | 优先队列实现 **FIFO 队列**：最小堆 + key 为递增入队序号；实现**栈**：最大堆 + 递增序号 |
-| 6.5-10 | MAX-HEAP-DELETE 任意删除 O(lg n)（见 5.3 节） |
-
-### 8.5 思考题与章末注记（第四版）
-
-**思考题 6-1 用逐个插入建堆**：`BUILD-MAX-HEAP'` 从空堆出发反复 `MAX-HEAP-INSERT`。
-
-- (a) 与自底向上的 BUILD-MAX-HEAP **不总产生相同的堆**。反例 `A = [1, 2, 3]`：自底向上得 `[3, 2, 1]`，逐个插入得 `[3, 1, 2]`。
-- (b) 最坏 **Θ(n lg n)**（输入递增时每个新元素都是当前最大元，第 i 次插入一路**上浮到根**，代价 Θ(lg i)，求和即 Θ(n lg n)）——**这就是为什么建堆要选自底向上下沉（O(n)）而不是逐个插入**。
-
-**思考题 6-2 d 叉堆**：非叶节点有 d 个孩子，仍按层序存数组（父 `⌊(i−2)/d⌋+1`，孩子 `d(i−1)+2 … di+1`）。
-
-| 操作 | 二叉堆 (d=2) | d 叉堆 | 原因 |
-|------|-------------|--------|------|
-| 高度 | Θ(lg n) | **Θ(log_d n)** | 树更矮 |
-| EXTRACT-MAX | Θ(lg n) | **Θ(d · log_d n)** | 下沉每层要在 d 个孩子中挑最大 |
-| INCREASE-KEY / INSERT | Θ(lg n) | **Θ(log_d n)** | 上浮只跟父比，层数变少 |
-
-d 大则「上浮便宜、下沉贵」——DECREASE-KEY / INSERT 密集而 EXTRACT 较少的场景（如 Dijkstra 的稠密图）可以考虑 d > 2 来折中。
-
-**思考题 6-3 Young 氏矩阵**：m×n 矩阵，每行每列各自升序（空位填 ∞）。
-
-- EXTRACT-MIN：取 `Y[1,1]`，用 ∞ 补位后与**右、下**邻居中较小者交换，递归修复——每步消去一行或一列，**O(m + n)**（就是二维版 MAX-HEAPIFY）。
-- 判存性：从**右上角**出发，大了左移、小了下移，**O(m + n)**。
-- 用 n×n Young 氏矩阵可对 n² 个数排序：**O(n³)**（n² 次 O(n+n) 的 EXTRACT-MIN）。
-
-**章末注记（历史与前沿）**：堆排序由 **Williams** 发明（他同时给出了堆实现优先队列的方法）；线性时间建堆 BUILD-MAX-HEAP 由 **Floyd** 提出。若 key 有整数等特殊结构，优先队列还能更快：**斐波那契堆**把 INSERT / DECREASE-KEY 做到摊还 O(1)（第 16 章）；key 取自 {0, 1, …, n−1} 时 **van Emde Boas 树**各操作 O(lg lg n)；EXTRACT-MIN 输出单调递增的场景（如 Dijkstra、离散事件模拟）可用 **radix heap** 把 DECREASE-KEY 做到 O(1)。
-
----
-
-## 九、本章要点回顾
-
-```mermaid
-flowchart TD
-    A["堆 = 数组完全二叉树<br/>父 i/2，子 2i / 2i+1"] --> B["两类修复方向"]
-    B --> C["下沉 sift-down<br/>MAX-HEAPIFY · EXTRACT-MAX"]
-    B --> D["上浮 swim<br/>INCREASE-KEY · INSERT"]
-    C --> E["BUILD-MAX-HEAP<br/>自底向上 O(n)"]
-    E --> F["HEAPSORT<br/>原地 O(n log n)"]
-    A --> G["优先队列<br/>操作 O(log n)"]
-
-    style A fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    style B fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style C fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    style D fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    style E fill:#2b2d3a,stroke:#bd93f9,color:#f8f8f2
-    style F fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    style G fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-```
-
-**一句话记忆**：
-- 堆 = 数组里的完全二叉树，靠下标算父子关系；
-- **下沉**修「根变小」，**上浮**修「叶变大」；
-- 建堆 **O(n)**（按高度求和），堆排序 **O(n log n)** 且原地、最坏同阶，是比较排序的渐进最优解。
+| 推荐题目 | 要练的判断 |
+|---|---|
+| [215 · 数组中的第 K 个最大元素](https://leetcode.cn/problems/kth-largest-element-in-an-array/) / [703 · 数据流中的第 K 大元素](https://leetcode.cn/problems/kth-largest-element-in-a-stream/) | 谁是 k 个候选者中最该被淘汰的？ |
+| [1046 · 最后一块石头的重量](https://leetcode.cn/problems/last-stone-weight/) | 连续取出两个最大值，再按题意插回 |
+| [347 · 前 K 个高频元素](https://leetcode.cn/problems/top-k-frequent-elements/) / [973 · 最接近原点的 K 个点](https://leetcode.cn/problems/k-closest-points-to-origin/) | 比较键是频率还是距离？该保留小键还是大键？ |
+| [295 · 数据流的中位数](https://leetcode.cn/problems/find-median-from-data-stream/) | 用两个堆顶表示中间的分界 |
+| [23 · 合并 K 个升序链表](https://leetcode.cn/problems/merge-k-sorted-lists/) | 为什么堆中每个输入至多保留一个节点？ |

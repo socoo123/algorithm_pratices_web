@@ -1,0 +1,18 @@
+# 第二次查 3：先固定离线表；跨过 5 消去一对逆序，跨过 1、2 各增加一对。
+...@reading-style
+grid-columns: 1
+vertical-gap: 5
+vars: {row: {class: [group; strip]}}
+f_title: "离线表：暂不交换" {class: heading}
+f: { ...${row}; a: 1; b: 2; x: 3; d: 4; e: 5 }
+f.*.class: [cell; outline]
+f.x.class: [cell; focus]
+m_title: "MTF：查 3 前" {class: heading}
+m: { ...${row}; e: 5; a: 1; b: 2; x: 3; d: 4 }
+m.*.class: [cell; outline]
+m.x.class: [cell; focus]
+a_title: "MTF：查 3 后" {class: heading}
+after: { ...${row}; x: 3; e: 5; a: 1; b: 2; d: 4 }
+after.*.class: [cell; outline]
+after.x.class: [cell; focus]
+net: "逆序净增：2 − 1 = 1" {class: note}

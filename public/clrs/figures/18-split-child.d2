@@ -1,0 +1,17 @@
+# 插 Q 前先分裂 RSTUV；T 成为父页的分隔键，不再留在叶中。
+...@reading-style
+vars: {d2-config: {layout-engine: tala}}
+classes: {
+  title: {shape: text; width: 150; height: 30; label.near: center-center; style: {font-size: 21; bold: true}}
+  page: {height: 36; label.near: center-center; style: {font-size: 22; border-radius: 4; stroke-width: 1}}
+}
+before: 分裂前 {class: title; left: 0; top: 0}
+after: T 上移后 {class: title; left: 174; top: 0}
+parent: G M P X {class: page; width: 107; left: 22; top: 48}
+full: R S T U V {class: [page; focus]; width: 127; left: 12; top: 120}
+raised: G M P T X {class: [page; focus]; width: 132; left: 183; top: 48}
+lo: R S {class: page; width: 62; left: 172; top: 120}
+hi: U V {class: page; width: 62; left: 265; top: 120}
+parent -- full
+raised -- lo
+raised -- hi

@@ -1,0 +1,15 @@
+# 三条最短路互不占用顶点，翻转中间一条旧边、加入两条新边，各净增一对。
+...@reading-style
+direction: right
+classes: {
+  vertex: {shape: circle; width: 47; height: 47; style: {font-size: 23; stroke-width: 1}}
+  freed: {shape: circle; width: 47; height: 47; style: {font-size: 23; bold: true; stroke-width: 3}}
+  take: {style.stroke-width: 2}
+  undo: {style: {stroke-width: 3; stroke-dash: 4}}
+}
+l1: ℓ₁ {class: freed}; r2: r₂ {class: vertex}; l2: ℓ₂ {class: vertex}; r1: r₁ {class: freed}
+l4: ℓ₄ {class: freed}; r3: r₃ {class: vertex}; l3: ℓ₃ {class: vertex}; r4: r₄ {class: freed}
+l6: ℓ₆ {class: freed}; r7: r₇ {class: vertex}; l5: ℓ₅ {class: vertex}; r6: r₆ {class: freed}
+l1 -> r2: {class: take}; r2 -> l2: {class: undo}; l2 -> r1: {class: take}
+l4 -> r3: {class: take}; r3 -> l3: {class: undo}; l3 -> r4: {class: take}
+l6 -> r7: {class: take}; r7 -> l5: {class: undo}; l5 -> r6: {class: take}

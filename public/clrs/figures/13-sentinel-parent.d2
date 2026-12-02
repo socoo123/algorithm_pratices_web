@@ -1,0 +1,27 @@
+# One shared sentinel remembers the parent of the active position, not necessarily the successor.
+...@reading-style
+vars: {d2-config: {layout-engine: tala}}
+*.label.near: center-center
+classes: {
+  title: {shape: text; width: 190; height: 26; style: {font-size: 20; bold: true}}
+  black: {width: 54; height: 34; style: {font-size: 21; bold: true; border-radius: 8; stroke-width: 2}}
+  red: {width: 54; height: 34; style: {font-size: 21; border-radius: 8; stroke-dash: 4; fill: transparent}}
+  leaf: {width: 76; height: 32; style: {font-size: 18; bold: true; border-radius: 3; stroke-width: 2}}
+}
+direct: 删 4：直接后继 5 {class: title; left: 0; top: 0}
+d_r: 7B {class: black; left: 95; top: 42}
+d_p: 5R {class: red; left: 55; top: 108}
+d_w: 2B {class: black; left: 3; top: 178}
+d_x: x = NIL {class: leaf; left: 105; top: 178}
+d_r -- d_p
+d_p -- d_w
+d_p <-> d_x: {style.stroke-width: 3}
+
+deep: 删 7：深处后继 8 {class: title; left: 210; top: 0}
+f_r: 8B {class: black; left: 248; top: 42}
+f_p: 11R {class: red; left: 290; top: 108}
+f_x: x = NIL {class: leaf; left: 221; top: 178}
+f_w: 14B {class: black; left: 343; top: 178}
+f_r -- f_p
+f_p <-> f_x: {style.stroke-width: 3}
+f_p -- f_w

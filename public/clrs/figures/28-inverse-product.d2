@@ -1,0 +1,24 @@
+# 只看 D 的逆的最后一个块列，就能从 D 乘该列等于单位块列倒推出 AB。
+...@reading-style
+grid-columns: 1
+vertical-gap: 8
+blocks: {
+  class: [group; strip]; horizontal-gap: 7
+  d: {
+    class: group; grid-rows: 3; grid-gap: 0
+    r11: I {class: cell}; r12: A {class: cell}; r13: 0 {class: cell}
+    r21: 0 {class: cell}; r22: I {class: cell}; r23: B {class: cell}
+    r31: 0 {class: cell}; r32: 0 {class: cell}; r33: I {class: cell}
+  }
+  times: "×" {class: operator}
+  column: {
+    class: group; grid-columns: 1; grid-gap: 0
+    r1: AB {class: [cell; focus]}; r2: −B {class: cell}; r3: I {class: cell}
+  }
+  equals: "=" {class: operator}
+  identity: {
+    class: group; grid-columns: 1; grid-gap: 0
+    r1: 0 {class: cell}; r2: 0 {class: cell}; r3: I {class: cell}
+  }
+}
+meaning: "D 的逆：最后一块列由下往上解" {class: note}

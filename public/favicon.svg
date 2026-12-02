@@ -1,10 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="8" fill="#282a36"/>
-  <path d="M8 22V10h3.2l4.8 7.2V10H19v12h-3.2L11 14.8V22H8z" fill="url(#g)"/>
-  <defs>
-    <linearGradient id="g" x1="8" y1="10" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#bd93f9"/>
-      <stop offset="1" stop-color="#ff79c6"/>
-    </linearGradient>
-  </defs>
+  <rect width="32" height="32" rx="8" fill="#155bb5"/>
+  <g stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 10v3l6 4 6-4v-3M16 17v6"/>
+    <circle cx="10" cy="9" r="2.2" fill="#155bb5"/>
+    <circle cx="22" cy="9" r="2.2" fill="#155bb5"/>
+    <circle cx="16" cy="23" r="2.2" fill="#fff"/>
+  </g>
 </svg>

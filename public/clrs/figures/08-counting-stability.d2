@@ -1,0 +1,33 @@
+# 三个同键记录占连续三格；从右向左领取末位，先来的仍在左边。
+...@reading-style
+grid-columns: 1
+vertical-gap: 6
+indices: "只看键 3 的位置：B[5]、B[6]、B[7]" {class: heading}
+labels: {
+  class: [group; strip]
+  *.class: [cell; outline]
+  *.width: 68
+  axis: "输出下标" {width: 140; style.font-size: 20}
+  p: "5"; q: "6"; r: "7"
+}
+first: {
+  class: [group; strip]
+  *.class: [cell; outline]
+  *.width: 68
+  action: "读 A[8]" {width: 140; style.font-size: 20}
+  p: "·"; q: "·"; r: "3c" {class: [cell; focus]}
+}
+second: {
+  class: [group; strip]
+  *.class: [cell; outline]
+  *.width: 68
+  action: "读 A[6]" {width: 140; style.font-size: 20}
+  p: "·"; q: "3b" {class: [cell; focus]}; r: "3c"
+}
+third: {
+  class: [group; strip]
+  *.class: [cell; outline]
+  *.width: 68
+  action: "读 A[3]" {width: 140; style.font-size: 20}
+  p: "3a" {class: [cell; focus]}; q: "3b"; r: "3c"
+}

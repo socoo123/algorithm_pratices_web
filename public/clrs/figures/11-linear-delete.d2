@@ -1,0 +1,24 @@
+# 只移动查找路径经过空洞的键：93 从 5 移到 3，92 从 6 移到 5。
+...@reading-style
+grid-columns: 1
+vertical-gap: 5
+index_title: "槽号（局部）" {class: heading}
+index: {class: [group; strip]; *.class: [cell; outline]; a: 2; b: 3; c: 4; d: 5; e: 6; f: 7}
+cut_title: "删掉 43，空洞在 3" {class: heading}
+cut: {
+  class: [group; strip]
+  a: 82 {class: cell}; b: "—" {class: [cell; outline; focus]}; c: 74 {class: cell}
+  d: 93 {class: cell}; e: 92 {class: cell}; f: "—" {class: cell}
+}
+first_title: "93 前移，空洞在 5" {class: heading}
+first: {
+  class: [group; strip]
+  a: 82 {class: cell}; b: 93 {class: [cell; focus]}; c: 74 {class: cell}
+  d: "—" {class: cell}; e: 92 {class: cell}; f: "—" {class: cell}
+}
+second_title: "92 前移，遇槽 7 为空，停止" {class: heading}
+second: {
+  class: [group; strip]
+  a: 82 {class: cell}; b: 93 {class: cell}; c: 74 {class: cell}
+  d: 92 {class: [cell; focus]}; e: "—" {class: cell}; f: "—" {class: cell}
+}

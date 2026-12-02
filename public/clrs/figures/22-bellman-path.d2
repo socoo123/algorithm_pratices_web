@@ -1,0 +1,19 @@
+# 逆着最终前驱链的边序扫描，本例要四轮才能把源点的正确距离传到 z。
+...@reading-style
+grid-rows: 2
+grid-columns: 3
+horizontal-gap: 58
+vertical-gap: 48
+classes: {
+  vertex: {shape: circle; width: 60; height: 60; style: {font-size: 20; bold: true}}
+}
+s: "s\n0" {class: vertex; style.double-border: true}
+y: "y\n7" {class: vertex}
+x: "x\n4" {class: vertex}
+blank: {class: spacer}
+z: "z\n−2" {class: vertex}
+t: "t\n2" {class: vertex}
+s -> y: 7 {class: distance}
+y -> x: −3 {class: distance}
+x -> t: −2 {class: distance}
+t -> z: −4 {class: distance}

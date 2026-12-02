@@ -1,0 +1,32 @@
+# 按个位、十位、百位稳定分配；最后一轮两个百位为 4 的数仍按低两位排列。
+...@reading-style
+grid-columns: 1
+vertical-gap: 4
+start: "输入" {class: heading}
+input: {
+  class: [group; strip]
+  *.class: [cell; outline]
+  *.width: 60
+  a: 329; b: 457; c: 657; d: 839; e: 436; f: 720; g: 355
+}
+ones: "第 1 轮 · 个位" {class: heading}
+units: {
+  class: [group; strip]
+  *.class: [cell; outline]
+  *.width: 60
+  a: 720; b: 355; c: 436; d: 457; e: 657; f: 329; g: 839
+}
+tens: "第 2 轮 · 十位" {class: heading}
+tens_row: {
+  class: [group; strip]
+  *.class: [cell; outline]
+  *.width: 60
+  a: 720; b: 329; c: 436 {class: [cell; focus]}; d: 839; e: 355; f: 457 {class: [cell; focus]}; g: 657
+}
+hundreds: "第 3 轮 · 百位" {class: heading}
+final_row: {
+  class: [group; strip]
+  *.class: [cell; outline]
+  *.width: 60
+  a: 329; b: 355; c: 436 {class: [cell; focus]}; d: 457 {class: [cell; focus]}; e: 657; f: 720; g: 839
+}

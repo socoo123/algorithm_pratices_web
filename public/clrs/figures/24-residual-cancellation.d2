@@ -1,0 +1,13 @@
+# 只有一条原边 v₃ → v₂，载流 4/9 时，可加 5，也可沿相反方向撤销 4。
+...@reading-style
+
+direction: right
+classes: {
+  station: {shape: circle; width: 46; height: 46; style: {font-size: 24; bold: true}}
+  step: {style: {stroke-width: 3; bold: true; italic: false; font-size: 20}}
+}
+v2: v₂ {class: station}
+v3: v₃ {class: station}
+
+v2 -> v3: 4 {class: step; style.stroke-dash: 4}
+v3 -> v2: 5 {style: {stroke-width: 1; italic: false; font-size: 20}}

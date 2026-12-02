@@ -1,0 +1,16 @@
+# f 入树后 g 的最轻接入边变为 2；权为 1 的 g–h 仍在树外。
+...@reading-style
+
+grid-rows: 2
+grid-columns: 2
+horizontal-gap: 94
+vertical-gap: 52
+classes.edge: {style: {stroke-width: 2; font-size: 22; italic: false}}
+i: i {class: stop; style.double-border: true}
+h: h {class: [stop; outline]}
+f: f {class: stop; style.double-border: true}
+g: g {class: [stop; outline]}
+i -- h: 7 {class: edge}
+i -- g: 6 {class: edge; style.stroke-dash: 5}
+f -- g: 2 {class: edge; style: {stroke-width: 4; bold: true}}
+g -- h: 1 {class: edge}

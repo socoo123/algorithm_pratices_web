@@ -1,0 +1,14 @@
+# 561 的费马余数虽是 1，平方链却从 67 这个非平凡平方根到达它。
+...@reading-style
+grid-columns: 1
+vertical-gap: 9
+label1: "7³⁵ mod 561 = 241" {class: heading}
+label2: "每一步：平方，再模 561" {class: note}
+chain: {
+  class: [group; strip]; horizontal-gap: 2
+  a: 241 {class: cell}; a1: "→" {class: math}
+  b: 298 {class: cell}; b1: "→" {class: math}
+  c: 166 {class: cell}; c1: "→" {class: math}
+  d: 67 {class: [cell; focus]}; d1: "→" {class: math}; e: 1 {class: cell}
+}
+last: "67 ≠ 1，67 ≠ 560" {class: heading}

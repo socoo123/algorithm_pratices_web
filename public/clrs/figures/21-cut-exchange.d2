@@ -1,0 +1,23 @@
+# 割的一侧只有 a、b；换掉跨割的 b–c 而不是割内的 a–b，代价不变。
+...@reading-style
+
+grid-rows: 2
+grid-columns: 4
+horizontal-gap: 34
+vertical-gap: 62
+classes.point: {shape: circle; width: 44; height: 44; style: {font-size: 22; bold: true}}
+classes.path_edge: {style: {font-size: 21; stroke-width: 2; italic: false}}
+a: a {class: point; style.double-border: true}
+gap1: {class: spacer}
+gap2: {class: spacer}
+b: b {class: point; style.double-border: true}
+h: h {class: point}
+g: g {class: point}
+f: f {class: point}
+c: c {class: point}
+a -- b: 4 {class: path_edge}
+b -- c: 8 {class: path_edge; style.stroke-width: 4}
+c -- f: 4 {class: path_edge}
+f -- g: 2 {class: path_edge}
+g -- h: 1 {class: path_edge}
+a -- h: 8 {class: path_edge; style: {stroke-width: 3; stroke-dash: 5}}

@@ -1,0 +1,15 @@
+# y 只有两个入边；处理后一个前驱 x 后就可把 y 的最终距离传给 z。
+...@reading-style
+vars: {d2-config: {layout-engine: dagre}}
+direction: right
+classes: {
+  vertex: {shape: circle; width: 64; height: 64; style: {font-size: 22; bold: true}}
+  option: {style: {font-size: 22; italic: false; stroke-dash: 4}}
+}
+t: "t\n2" {class: vertex}
+x: "x\n6" {class: vertex}
+y: "y\n5" {class: vertex}
+z: "z\n3" {class: vertex}
+t -> y: 4 {class: option}
+x -> y: −1 {class: distance}
+y -> z: −2 {class: distance}

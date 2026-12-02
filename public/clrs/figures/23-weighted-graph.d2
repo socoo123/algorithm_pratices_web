@@ -1,0 +1,32 @@
+# 两条负边可以出现在无负环的图中；箭头旁的数字是原权重。
+...@reading-style
+
+grid-columns: 3
+grid-rows: 4
+horizontal-gap: 112
+vertical-gap: 70
+classes: {
+  weight: {style: {font-size: 22; italic: false; stroke-width: 2}}
+  negative: {style: {font-size: 22; italic: false; bold: true; stroke-width: 3; stroke-dash: 4}}
+}
+a: 1 {class: stop}
+left_b: {class: spacer}
+left_c: {class: spacer}
+left_d: {class: spacer}
+mid_a: {class: spacer}
+e: 5 {class: stop}
+d: 4 {class: stop}
+c: 3 {class: stop}
+b: 2 {class: stop}
+right_b: {class: spacer}
+right_c: {class: spacer}
+right_d: {class: spacer}
+a -> b: 3 {class: weight}
+a -> c: 8 {class: weight}
+a -> e: −4 {class: negative}
+b -> d: 1 {class: weight}
+b -> e: 7 {class: weight}
+c -> b: 4 {class: weight}
+d -> a: 2 {class: weight}
+d -> c: −5 {class: negative}
+e -> d: 6 {class: weight}

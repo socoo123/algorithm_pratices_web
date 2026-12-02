@@ -1,69 +1,79 @@
-import { Link } from 'react-router-dom';
+import { useLayoutEffect } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { Link, useLocation, useNavigationType } from 'react-router-dom';
 import {
   getClrsChaptersByPart,
   getClrsIndex,
   getClrsParts,
   countClrsReady,
 } from '../lib/clrs';
+import './library.css';
 
 export function ClrsIndexPage() {
   const index = getClrsIndex();
   const parts = getClrsParts();
   const { ready, total } = countClrsReady();
+  const navigation = useNavigationType();
+  const { hash, key } = useLocation();
+
+  useLayoutEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+    else if (navigation === 'PUSH') window.scrollTo(0, 0);
+  }, [hash, key, navigation]);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <header className="mb-10">
-        <h1 className="text-3xl font-bold tracking-tight text-dracula-fg">{index.title}</h1>
-        <p className="mt-2 text-dracula-comment">{index.subtitle}</p>
-        <p className="mt-3 font-mono text-xs text-dracula-comment">
-          已写 {ready}/{total} 章
-        </p>
+    <main className="library-page">
+      <header className="library-mast">
+        <div className="library-shell library-directory-intro">
+          <h1>{index.title}</h1>
+          <p>{index.subtitle}</p>
+          <span>全书 {total} 章，已收录 {ready} 章</span>
+        </div>
       </header>
 
-      <div className="space-y-10">
-        {parts.map((part) => {
-          const chapters = getClrsChaptersByPart(part.id);
-          return (
-            <section key={part.id}>
-              <h2 className="mb-3 text-lg font-semibold text-dracula-fg">
-                <span className="text-dracula-purple">Part {part.roman}</span>
-                <span className="mx-2 text-dracula-comment">·</span>
-                {part.name}
-              </h2>
-              <ul className="divide-y divide-dracula-current/60 overflow-hidden rounded-2xl border border-dracula-current/70 bg-dracula-bg-dark/50">
-                {chapters.map((ch) => (
-                  <li key={ch.slug}>
-                    {ch.hasContent ? (
-                      <Link
-                        to={`/clrs/${ch.slug}`}
-                        className="flex items-center justify-between gap-3 px-4 py-3 transition hover:bg-dracula-current/30"
-                      >
-                        <span className="min-w-0">
-                          <span className="font-mono text-xs text-dracula-comment">
-                            Ch.{ch.number}
-                          </span>
-                          <span className="ml-2 text-dracula-fg">{ch.title}</span>
-                        </span>
-                        <span className="shrink-0 text-xs text-dracula-cyan">阅读</span>
-                      </Link>
-                    ) : (
-                      <div className="flex items-center justify-between gap-3 px-4 py-3 opacity-55">
-                        <span className="min-w-0">
-                          <span className="font-mono text-xs text-dracula-comment">
-                            Ch.{ch.number}
-                          </span>
-                          <span className="ml-2 text-dracula-comment">{ch.title}</span>
-                        </span>
-                        <span className="shrink-0 text-xs text-dracula-comment">待写</span>
-                      </div>
-                    )}
-                  </li>
-                ))}
+      <div className="library-shell library-contents">
+        <nav className="library-part-nav" aria-labelledby="part-nav-title">
+          <h2 id="part-nav-title">跳到各部分</h2>
+          <ul>
+            {parts.map((part) => (
+              <li key={part.id}>
+                <a href={`#${part.id}`}><span>{part.roman}</span>{part.name}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="library-chapters">
+          <p className="library-review-note">“已校订”指章节内容经过校订，不表示个人阅读进度。</p>
+          {parts.map((part) => (
+            <section key={part.id} id={part.id} className="library-part">
+              <h2><span>第 {part.roman} 部分</span>{part.name}</h2>
+              <ul className="library-list">
+                {getClrsChaptersByPart(part.id).map((ch) => {
+                  const contents = (
+                    <>
+                      <span className="library-chapter-number">{ch.number.padStart(2, '0')}</span>
+                      <span className="library-row-title">{ch.title}</span>
+                      {ch.hasContent ? (
+                        <>
+                          {ch.reviewed && <span className="library-status">已校订</span>}
+                          <ChevronRight className="library-chevron" size={18} aria-hidden="true" />
+                        </>
+                      ) : <span className="library-status">待写</span>}
+                    </>
+                  );
+                  return (
+                    <li key={ch.slug}>
+                      {ch.hasContent ? (
+                        <Link to={`/clrs/${ch.slug}`} className="library-item">{contents}</Link>
+                      ) : <div className="library-item">{contents}</div>}
+                    </li>
+                  );
+                })}
               </ul>
             </section>
-          );
-        })}
+          ))}
+        </div>
       </div>
     </main>
   );

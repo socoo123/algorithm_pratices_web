@@ -1,0 +1,23 @@
+# 增广矩阵的最后一列是右端项；换行必须把它与系数一起搬走。
+...@reading-style
+grid-columns: 1
+vertical-gap: 8
+vars: {array: {class: group; grid-rows: 3; grid-gap: 0}}
+labels: "原方程 [A | b]　　→　　换行后 [PA | Pb]" {class: heading}
+rows: {
+  class: [group; strip]; horizontal-gap: 8
+  original: {
+    ...${array}
+    a11: 1 {class: cell}; a12: 2 {class: cell}; a13: 0 {class: cell}; b1: 3 {class: [cell; focus]}
+    a21: 3 {class: cell}; a22: 4 {class: cell}; a23: 4 {class: cell}; b2: 7 {class: [cell; focus]}
+    a31: 5 {class: cell}; a32: 6 {class: cell}; a33: 3 {class: cell}; b3: 8 {class: [cell; focus]}
+  }
+  to: "→" {class: operator}
+  reordered: {
+    ...${array}
+    a11: 5 {class: cell}; a12: 6 {class: cell}; a13: 3 {class: cell}; b1: 8 {class: [cell; focus]}
+    a21: 1 {class: cell}; a22: 2 {class: cell}; a23: 0 {class: cell}; b2: 3 {class: [cell; focus]}
+    a31: 3 {class: cell}; a32: 4 {class: cell}; a33: 4 {class: cell}; b3: 7 {class: [cell; focus]}
+  }
+}
+order: "新行依次取原来的第 3、1、2 行" {class: note}

@@ -9,6 +9,7 @@ import {
 } from 'react';
 import {
   applyTheme,
+  isThemeId,
   persistTheme,
   readStoredTheme,
   type ThemeId,
@@ -17,7 +18,6 @@ import {
 interface ThemeContextValue {
   theme: ThemeId;
   setTheme: (theme: ThemeId) => void;
-  toggleTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -26,7 +26,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeId>(() => {
     if (typeof document !== 'undefined') {
       const attr = document.documentElement.getAttribute('data-theme');
-      if (attr === 'parchment' || attr === 'dracula') return attr;
+      if (isThemeId(attr)) return attr;
     }
     return readStoredTheme();
   });
@@ -40,14 +40,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     persistTheme(next);
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    setTheme(theme === 'parchment' ? 'dracula' : 'parchment');
-  }, [setTheme, theme]);
-
-  const value = useMemo(
-    () => ({ theme, setTheme, toggleTheme }),
-    [theme, setTheme, toggleTheme],
-  );
+  const value = useMemo(() => ({ theme, setTheme }), [theme, setTheme]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

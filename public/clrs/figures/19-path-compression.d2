@@ -1,0 +1,11 @@
+# FIND-SET(a) 将 a 的父指针从 c 改为 d；没有任何秩发生变化。
+...@reading-style
+direction: down
+classes: {
+  node: {shape: circle; width: 50; height: 50; style: {font-size: 24; bold: true}}
+  root: {width: 112; height: 48; style: {font-size: 22; bold: true; stroke-width: 3; border-radius: 12}}
+}
+d1: "查找前 · d" {class: root}; c1: c {class: node}; b1: b {class: node}; a1: a {class: node}
+d2: "查找后 · d" {class: root}; c2: c {class: node}; b2: b {class: node}; a2: a {class: node}
+d1 <- c1; d1 <- b1; c1 <- a1
+d2 <- c2; d2 <- a2: {style: {stroke-width: 3; stroke-dash: 3}}; d2 <- b2

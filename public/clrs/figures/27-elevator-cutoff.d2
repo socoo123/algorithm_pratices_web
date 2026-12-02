@@ -1,0 +1,21 @@
+# 同样等十分钟，恰好到站与超时才到站，付的第二段费用不同。
+...@reading-style
+grid-columns: 1
+vertical-gap: 7
+vars: {
+  wait: {class: [cell; outline]; width: 200; height: 42}
+  trip: {class: [cell; focus]; height: 42}
+}
+ontime: "第 10 分钟到：仍能乘梯" {class: heading}
+short: {
+  class: [group; strip]
+  wait: 等待 10 { ...${wait} }
+  ride: 1 { ...${trip}; width: 20 }
+}
+late: "第 11 分钟到：已改爬楼" {class: heading}
+long: {
+  class: [group; strip]
+  wait: 等待 10 { ...${wait} }
+  climb: 爬楼 10 { ...${trip}; width: 200 }
+}
+key: "每格段的长度表示分钟数" {class: note}

@@ -1,233 +1,157 @@
-# 第 23 章：所有结点对最短路径（All-Pairs Shortest Paths）——深度版
+# 第二十三章：所有结点对最短路径
 
-## 一、开篇定位
+给定带权有向图 `G = (V, E)`，要填的是一张表：第 `i` 行、第 `j` 列是从 `i` 到 `j` 的最小路径权重 `δ(i,j)`，方向不可互换。原书用公路图册举例：城市间距离表看似是所有点对问题，但若顶点代表路口，图册只查询其中一小部分。一个确实需要考虑所有点对的量是**网络直径**：在强连通的通信网络中，以传输时间为边权，`maxᵢⱼ δ(i,j)` 就是消息沿最优路线传送时最慢的一对。若把不可达距离也计入最大值，非强连通的有向图直径为 `∞`。
 
-本章回答一个问题：**给定带权有向图，如何求出每一对顶点之间的最短路径？**原书的引子是公路图册末尾那张「城市间距离表」——但随即自我吐槽：这不算真应用（图册只有百来个城市，美国却有约 30 万个红绿灯路口，没人真算全路口距离表）。真正的应用是求**网络直径**（diameter）= 所有最短路中最长的那条：若有向图是通信网络、边权是链路传输时间，直径就是一条消息在网络中的最长传输时间。
+记 `n = |V|`、`m = |E|`，`lg` 是以 2 为底的对数。输出距离矩阵本身就要写 `n²` 个数。把第 22 章的单源算法从每个点启动一次，已经能解这道题：
 
-最朴素的解法是把第 22 章的单源算法跑 `|V|` 次（每个顶点当一次源点），原书导言给出的这笔账：
+| 基线 | 时间（含初始化与写表） | 前提 |
+|---|---|---|
+| Dijkstra × n，线性数组取最小 | `O(n³ + nm) = O(n³)` | 非负权、简单图 |
+| Dijkstra × n，二叉堆 | `O(n(n+m) lg n)`；`m = Ω(n)` 时写作 `O(nm lg n)` | 非负权 |
+| Dijkstra × n，斐波那契堆 | `O(n² lg n + nm)` | 非负权 |
+| Bellman–Ford × n | `O(n²(m+1))`；稠密图为 `O(n⁴)` | 允许负边，可报告负环 |
 
-| 基线方法 | 时间复杂度 | 限制 |
-|---------|-----------|------|
-| Dijkstra × V（数组版队列） | `O(V³ + VE) = O(V³)` | 边权非负 |
-| Dijkstra × V（二叉堆） | `O(V(V+E)lg V)`，稀疏图即 `O(VElg V)` | 边权非负 |
-| Dijkstra × V（斐波那契堆） | `O(V²lg V + VE)` | 边权非负 |
-| Bellman-Ford × V | `O(V²E)`，稠密图上 `O(V⁴)` | 允许负权边 |
+负边不等于负环。如果没有负环，能不能既不浪费前三种方法的速度，又允许负边？本章给出三种不同的思路：**23.1** 把“可走几条边”作为阶段，用矩阵乘积拼接路径；**23.2** 改为“准许哪些点作中转”，得到 Floyd–Warshall 及其布尔版本；**23.3** 不做矩阵动态规划，而是只改边权、不改最短路径，在稀疏图上重复使用 Dijkstra。
 
-本章的专门算法把「允许负权边」也压进立方级：Floyd-Warshall `Θ(V³)`，Johnson 在稀疏图上 `O(V²lg V + VE)`。
-
-与前后章节的关系：
-
-- **第 22 章**是本章的「子程序库」：Johnson = 1 次 Bellman-Ford + `|V|` 次 Dijkstra；松弛、`δ`、最短路径树等概念全部沿用；
-- **第 20 章**的两种图表示在本章分家：Floyd-Warshall 与矩阵法用**邻接矩阵**，Johnson 用**邻接表**（它是稀疏图算法）；
-- 本章前两个算法都是**动态规划**（第 14 章）：矩阵法按「路径边数」分阶段，Floyd 按「允许的中间点集合」分阶段；
-- **第 24 章**最大流不再直接使用本章算法，但「在残余网络上找增广路」仍是最短路思想。
-
-做题定位：点数 ≤ 几百、要所有点对距离 ⇒ Floyd 三重循环直接写（1334、2976）；问「可达不可达」⇒ 传递闭包（1462、2192）；稀疏大图且有负权 ⇒ Johnson；动态加边的全源最短路 ⇒ 增量更新（2642，正好呼应思考题 23-1）。
-
-**本章主线**：输入约定与前驱矩阵 → 矩阵乘法思路（23.1，理论桥梁）→ Floyd-Warshall（23.2，本章主角）→ 传递闭包 → Johnson（23.3）→ Java + Python 双实现 → 速查/易混 → 题单与习题。
-
-```mermaid
-flowchart TD
-    q["所有结点对最短路 APSP<br/>允许负权边，假设无负环"] --> c1{"边权全部非负?"}
-    c1 -->|"是"| dij["Dijkstra × V 次<br/>O(VE lg V)"]
-    c1 -->|"有负权边"| c2{"图稠密吗?"}
-    c2 -->|"稠密 E ≈ V²"| fw["Floyd-Warshall<br/>Θ(V³)，代码最短"]
-    c2 -->|"稀疏 E ≈ V"| jn["Johnson<br/>O(V² lg V + VE)"]
-    q -.->|"理论桥梁，实战不用"| mm["矩阵乘法 + 重复平方<br/>Θ(V³ lg V)"]
-    fw --> tc["只要可达性?<br/>传递闭包：min/+ 换 or/and"]
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef theory fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    class q start
-    class c1,c2 judge
-    class dij,fw,jn,tc good
-    class mm theory
-```
-
----
-
-## 二、输入约定：邻接矩阵 + 前驱矩阵
+## 输入与输出：一行距离，一棵前驱树
 
 本章（除 Johnson 外）的输入是 `n × n` **邻接矩阵** `W`，顶点编号 `1, 2, …, n`：
 
+| `W[i,j]`（式 23.1） | 含义 |
+|---|---|
+| `0`，若 `i = j` | 零条边的空路径，无须自环 |
+| `w(i,j)`，若 `i ≠ j` 且有边 | 负数或零都可以是真实边权 |
+| `∞`，其余情况 | 没有**直接边**，不表示以后一定不可达 |
 
-```
-w_ij = 0 若 i = j
-有向边 (i,j) 的权重 若 i ≠ j 且 (i,j) ∈ E
-∞ 若 i ≠ j 且 (i,j) ∉ E
-```
+先假设没有负权环。可达对有有限最优值，不可达对的答案是 `∞`；若有平行边，建矩阵时取最小权。要把输入扩展到检测负自环，对角线须置为 `min(0, 最轻自环权)`，不能把负数覆盖成零。
 
+**前驱矩阵** `Π`：`πᵢⱼ` 是所选 `i → j` 最短路上 `j` 的前一个顶点；`i = j` 或不可达时为 NIL。固定源点 `i`，从 `i` 可达的点及边 `(πᵢⱼ,j)` 构成一棵以 `i` 为根的最短路径树（`j ≠ i`）。有并列最优路径时要一致地选前驱，不能逐格随意凑出一个环。打印路径始终查**同一行**：
 
-允许负权边，但先**假设无负权环**（检测方法见 4.5 节）。输出同样是 `n × n` 矩阵，第 `(i, j)` 项为 `δ(i, j)`。
-
-**前驱矩阵** `Π = (π_ij)`：`π_ij` 是 `j` 在「`i → j` 最短路」上的前驱；`i = j` 或不可达时为 NIL。第 `i` 行的所有 `π` 值构成一棵以 `i` 为根的最短路径树——就是第 22 章前驱子图对每个源点各来一份。打印路径沿 `π` 链回溯：
-
-```
+```text
 PRINT-ALL-PAIRS-SHORTEST-PATH(Π, i, j)
 1  if i == j
 2      print i
-3  elseif πij == NIL
+3  elseif Π[i,j] == NIL
 4      print "no path from i to j exists"
-5  else PRINT-ALL-PAIRS-SHORTEST-PATH(Π, i, πij)
+5  else PRINT-ALL-PAIRS-SHORTEST-PATH(Π, i, Π[i,j])
 6      print j
 ```
 
-全章共用同一个示例（原书 Figure 23.1，5 个顶点 9 条边，两条负权边但无负环）：
+下面贯穿三种算法的是原书图 23.1：5 个顶点、9 条边。先从图中读出 `W[1,5] = −4`、`W[5,1] = ∞`；稍后会看到后者如何变成有限距离。
 
-```mermaid
-graph LR
-    n1(("1")) -->|"3"| n2(("2"))
-    n1 -->|"8"| n3(("3"))
-    n1 -->|"-4"| n5(("5"))
-    n2 -->|"1"| n4(("4"))
-    n2 -->|"7"| n5
-    n3 -->|"4"| n2
-    n4 -->|"2"| n1
-    n4 -->|"-5"| n3
-    n5 -->|"6"| n4
+![五点带权有向图，虚线负边为 1 到 5 和 4 到 3](/clrs/figures/23-weighted-graph.svg)
 
-    classDef normal fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    class n1,n2,n3,n4,n5 normal
-    linkStyle 2,7 stroke:#ff5555,color:#C62828,stroke-width:2px
-```
-
-**图 B**（对应 Figure 23.1，红色为负权边）：注意负边 1→5（−4）与 4→3（−5）会反复「拉低」距离，但环 ⟨1,5,4⟩ 权 −4+6+2 = 4 > 0、环 ⟨3,2,4⟩ 权 4+1−5 = 0（0 权环不危害最短路，习题 23.3-5 还会用到它），没有负环，`δ` 全部定义良好。
+图 1｜箭头旁为边权，虚线标出两条负边。环 `1 → 5 → 4 → 1` 的权重是 `−4+6+2 = 4`；`3 → 2 → 4 → 3` 恰为 `0`。零权环可能产生多条同权走法，但不能把权重再降低。后面的 Johnson 势函数会给出**全图**无负环的证据。
 
 ---
 
-## 三、矩阵乘法思路（23.1）：理论桥梁
+## 23.1 最短路径与矩阵乘法：用边数切开路径
 
-### 3.1 直觉：按「路径边数」分阶段
+设 `Lᵣ[i,j]` 是从 `i` 到 `j` 用**至多** `r` 条边所能取得的最小权重；下标 `r` 是阶段，不是矩阵的行号。`L₀` 对角为 0、其余为 `∞`。放宽到 `r` 条边有两种可能：保留旧路径，或者在一条至多 `r−1` 条边的路径后面接最后一条边 `k → j`。后者的前缀不能比同预算的最优前缀差，否则替换它就能改进整条路径。反过来，每次合法拼接都给出一条预算内的路径。于是（式 23.3）：
 
-设 `l_ij^((r))` = `i → j`、**边数至多 r** 的最短路权重。`r = 0` 时只有自己到自己：
+**`Lᵣ[i,j] = minₖ (Lᵣ₋₁[i,k] + W[k,j])`。** 原本还要和 `Lᵣ₋₁[i,j]` 比较；取 `k = j` 时 `W[j,j] = 0`，这个候选已经在内。这里允许“原地不走”，不是凭空多添一条边。没有负环时，任何重复顶点之间的环都可以删掉而不增加权重，因此每个可达对至少有一条**简单**最短路径，至多 `n−1` 条边。`r ≥ n−1` 后 `Lᵣ` 不再改变（式 23.4）。
 
+### 一次扩展就是一次 min-plus 矩阵乘
 
-```
-l_ij^((0)) = 0 i = j
-∞ i ≠ j
-```
+记 `C = A ⊗ B`，定义 `C[i,j] = minₖ (A[i,k] + B[k,j])`。与普通矩阵乘的行乘列相比，“乘”换成两段距离相加，“求和”换成从所有接点选最小；`∞ + x = ∞` 让断开的段永远不会胜出。`min` 的单位元为 `∞`，加法的单位元为 `0`，所以 `L₀` 正是该乘法的单位矩阵。这套运算称为 min-plus（热带半环）。下面是原书 `EXTEND-SHORTEST-PATHS`；输出必须先清为 `∞`，且不与两个输入共用存储，才能逐格保持上面的预算语义：
 
-
-每多允许一条边，就枚举 `j` 的上家 `k` 试一遍（`k = j` 时 `w_jj = 0`，自动涵盖「不延长」情形，这就是习题 23.1-2 问「`wᵢᵢ=0` 为何方便」的答案）：
-
-
-```
-l_ij^((r)) = min_1 ≤ k ≤ n { lᵢₖ^((r-1)) + w_kj }
-```
-
-
-无负环 ⇒ 最短路可取简单路径（至多 `n-1` 条边）⇒ `L^((n-1))` 就是答案，且 `r ≥ n-1` 后矩阵不再变化。
-
-### 3.2 一次扩展 = 一次 min-plus「矩阵乘」
-
-把上式与普通矩阵乘 `c_ij = Σₖ aᵢₖ · b_kj` 对照：min 扮演 `Σ`、+ 扮演 `×`、`∞` 扮演 0、0 扮演 1（`L^((0))` 正是这个运算体系下的「单位矩阵」，习题 23.1-3）。这套 `(min, +)` 体系叫**热带半环**（tropical semiring）。一次「扩展一条边」就是一次矩阵乘：
-
-```
-EXTEND-SHORTEST-PATHS(L(r-1), W, L(r), n)
-1  // 假设 L(r) 的元素已初始化为 ∞
-2  for i = 1 to n
-3      for j = 1 to n
-4          for k = 1 to n
-5              lij(r) = min{lij(r), lik(r-1) + wkj}
+```text
+EXTEND-SHORTEST-PATHS(A, B, C, n)
+    // C 的所有元素已初始化为 ∞
+    for i = 1 to n
+        for j = 1 to n
+            for k = 1 to n
+                C[i,j] = min(C[i,j], A[i,k] + B[k,j])
 ```
 
-`Θ(n³)`。从 `L^((0))` 起连乘 `n-1` 次 `W` 即得答案——SLOW-APSP，`Θ(n⁴)`：
+三层循环给出 `Θ(n³)` 时间。从 `L₀` 开始，连续乘 `n−1` 次 `W`，便得到 `SLOW-APSP` 的 `Θ(n⁴)` 算法。下列伪代码中的矩阵赋值是**值复制**；实现也可每轮交换两个独立缓冲区并重新清空输出。
 
+```text
+SLOW-APSP(W, L₀, n)
+    L = L₀
+    for r = 1 to n−1
+        M = new n × n matrix filled with ∞
+        EXTEND-SHORTEST-PATHS(L, W, M, n)
+        L = M
+    return L
 ```
-SLOW-APSP(W, L(0), n)
-1  let L = (lij) and M = (mij) be new n × n matrices
-2  L = L(0)
-3  for r = 1 to n - 1
-4      M = ∞                       // 初始化 M
-5      EXTEND-SHORTEST-PATHS(L, W, M, n)     // 计算 M = L·W
-6      L = M
-7  return L
-```
 
-### 3.3 重复平方：Θ(n³ lg n)
+### 重复平方为什么能跳过中间结果？
 
-加速关键：min-plus 矩阵乘同样满足**结合律**（习题 23.1-4），而目标只是 `L^((n-1))`、不需要中间的每个幂。于是**重复平方**：`W, W², W⁴, W⁸, …`，`⌈ lg(n-1) ⌉` 次乘法即覆盖 `n-1`：
+若两个输入分别是 `Lₐ` 与 `Lᵦ`，所得正是 `Lₐ₊ᵦ`：一条至多 `a+b` 条边的路径，在前 `min(a, 实际边数)` 条边后切开即可；反过来，拼接不会超过总预算。这也是结合律的路径解释：三段路径换括号，只是先枚举哪个接点，最终取的是同一组两接点候选的最小值。因此用 `Lᵣ ⊗ Lᵣ` 就能把预算翻倍。
 
-```
+![以顶点 4 为接点，两个至多两条边的最优子路径从 1 拼到 2](/clrs/figures/23-min-plus-split.svg)
+
+图 2｜在 `L₂` 中，`1 → 5 → 4` 权重 `2`，`4 → 3 → 2` 权重 `−1`。以 4 作接点计算 `L₄[1,2]` 得 `2+(−1)=1`，胜过原有直接边的 `3`。图上的一段代表一条**子路径**，而不一定是单边。
+
+| 预算 `r` | `Lᵣ` 第一行（终点 1、2、3、4、5） | 从 1 出发新得到什么？ |
+|---|---|---|
+| 0 | `0, ∞, ∞, ∞, ∞` | 只准空路径 |
+| 1 | `0, 3, 8, ∞, −4` | 恰是 `W` 的第一行 |
+| 2 | `0, 3, 8, 2, −4` | 经 5 到 4 |
+| 3 | `0, 3, −3, 2, −4` | 再从 4 到 3 |
+| 4 | `0, 1, −3, 2, −4` | 再从 3 到 2 |
+
+`SLOW-APSP` 逐行经历这些预算；`FASTER-APSP` 从 `r=1` 起只算 `1, 2, 4, 8, …`。进入每轮时 `L = Lᵣ`，结束时 `L = L₂ᵣ`；第一次 `r ≥ n−1` 就已覆盖所有简单路径，不必让预算**恰好**等于 `n−1`。
+
+```text
 FASTER-APSP(W, n)
-1  let L and M be new n × n matrices
-2  L = W
-3  r = 1
-4  while r < n - 1
-5      M = ∞                       // 初始化 M
-6      EXTEND-SHORTEST-PATHS(L, L, M, n)     // 计算 M = L²
-7      r = 2r
-8      L = M
-9  return L
+    L = W
+    r = 1
+    while r < n−1
+        M = new n × n matrix filled with ∞
+        EXTEND-SHORTEST-PATHS(L, L, M, n)
+        r = 2r
+        L = M
+    return L
 ```
 
-`Θ(n³ lg n)`，代码紧凑、无花哨数据结构，常数很小。**点评**：实战仍输给 Floyd 的 `Θ(n³)`，它的价值在思想——把「最短路」与「矩阵乘」接通（习题 23.1-5：单源最短路 = 行向量反复乘 `W`，正好就是 Bellman-Ford 的逐轮松弛），也是第 4 章快速矩阵乘研究延伸到路径问题的桥梁（章末注记）。
+`n ≥ 2` 时做 `⌈lg(n−1)⌉` 次乘法（`n=1` 不必乘），渐近时间 `Θ(n³ lg n)`，滚动矩阵空间 `Θ(n²)`。这不是把第 4 章的普通快速矩阵乘原封不动搬过来：运算换了，能利用的是这种乘积自己的结合律。
 
 ---
 
-## 四、Floyd-Warshall 算法（23.2）：本章主角
+## 23.2 Floyd–Warshall：按允许的中间点分阶段
 
-### 4.1 直觉：逐个「放开」中间点
+### 一轮的承诺是什么？
 
-换一套分阶段方式：不按边数，按**允许使用哪些中间点**。设 `d_ij^((k))` = `i → j`、且中间点全部取自集合 `{1, 2, …, k}` 的最短路权重。
+换一种切法，不问还有几条边，只问**允许经过哪些中间点**。记 `Dₖ[i,j]` 为中间点全部取自 `{1,…,k}` 的 `i → j` 路径的最小权重；这里限制的是中间点，两个端点可以取 `1..n` 中任意顶点。
 
-- `k = 0`：不许任何中间点 ⇒ `D^((0)) = W`；
-- `k = n`：所有点都可用 ⇒ `D^((n))` 即答案。
+- `k = 0`：没有中间点，只能走空路径或直接边，故 `D₀ = W`（不同于 23.1 的 `L₀`）。
+- 假设第 `k` 轮开始时已有完整的 `Dₖ₋₁`。无负环，可取一条最优的简单路径。若 `k` 不是它的**中间点**，旧解仍可用；否则路径在 `k` 处只需断开一次。两段中的 `k` 都成了端点；任一段若可由只以 `{1,…,k−1}` 作中转的更短路径替换，就与原路径最优矛盾。
+- **`Dₖ[i,j] = min(Dₖ₋₁[i,j], Dₖ₋₁[i,k] + Dₖ₋₁[k,j])`**（式 23.6）。两种候选都合法，并穷尽了最优解的两种情况。一轮结束，整张表都满足新约束；当 `k = n`，限制消失。
 
-第 `k` 个点「加入候选」时，考察 `i → j` 的最短路 `p`（中间点 `⊆ {1..k}`）：
+![最后放开顶点 5，从 1 到 3 比较旧距离与经 5 的两个旧段](/clrs/figures/23-floyd-pivot.svg)
 
-- **`k` 不在 `p` 上**：中间点其实 `⊆ {1..k-1}`，答案不变；
-- **`k` 在 `p` 上**：把 `p` 在 `k` 处断开成 `i leadsto k` 与 `k leadsto j` 两段。`k` 是两段的端点、不算中间点，所以两段的中间点都 `⊆ {1..k-1}`，且各自也是最短的（最优子结构，引理 22.1）。
+图 3｜实线段读的是 `D₄`：从 5 到 3 的 `1` 已经包含路径 `5 → 4 → 3`。放开 5 后，`D₅[1,3] = min(−1, −4+1) = −3`。这不是只检查是否有两条直接边。
 
-```mermaid
-flowchart LR
-    i(("i")) -.->|"p1：中间点 ⊆ {1,…,k−1}"| k(("k"))
-    k -.->|"p2：中间点 ⊆ {1,…,k−1}"| j(("j"))
+### 三层循环与原地更新
 
-    classDef endpoint fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef mid fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    class i,j endpoint
-    class k mid
-```
-
-**图 C**（对应 Figure 23.3）：紫色是本轮新放开的顶点 `k`。两种情况取最小，得递推式（23.6）：
-
-
-```
-d_ij^((k)) = min{ d_ij^((k-1)), dᵢₖ^((k-1)) + d_kj^((k-1)) }
-```
-
-
-### 4.2 伪代码：三层循环，k 必须在最外层
-
-```
+```text
 FLOYD-WARSHALL(W, n)
-1  D(0) = W
-2  for k = 1 to n
-3      let D(k) = (dij(k)) be a new n × n matrix
-4      for i = 1 to n
-5          for j = 1 to n
-6              dij(k) = min{dij(k-1), dik(k-1) + dkj(k-1)}
-7  return D(n)
+    D₀ = W
+    for k = 1 to n
+        let Dₖ be a new n × n matrix
+        for i = 1 to n
+            for j = 1 to n
+                Dₖ[i,j] = min(Dₖ₋₁[i,j], Dₖ₋₁[i,k] + Dₖ₋₁[k,j])
+    return Dₙ
 ```
 
-`Θ(n³)`，内层一次比较一次加法，常数极小，中等规模的图完全实用。**k 在最外层是状态定义的要求**：第 `k` 轮需要「中间点 ⊆ {1..k−1}」的完整结果作前提；`i`、`j` 在内层乱序无所谓，`k` 一旦挪进内层，等于没分阶段，答案必错。
+`n` 轮、每轮 `n²` 格、每格一次加法和比较，时间 `Θ(n³)`。`k` 在最外层不是为了缓存，而是为了在读第 `k−1` 层前先完成那一层；内层的 `i,j` 可交换。反例是单向链 `1 → 4 → 3 → 2`，每条边权 1：若按 `i,j,k` 升序只扫一遍，算 `(1,2)` 时 `1 → 3` 和 `4 → 2` 都还未知，后来即使修好它们也不会再回头，留下错误的 `∞`。
 
-实战都写成**原地版**（习题 23.2-4，空间降到 `Θ(n²)`）：直接删掉上标。为什么安全？第 `k` 轮里第 `k` 行、第 `k` 列不会变（`dₖₖ = 0`，经自己不更短），所以读到的 `dᵢₖ`、`d_kj` 是旧值还是新值毫无区别。
+若保存所有阶段要 `Θ(n³)` 空间；只需最后一张表时，习题 23.2-4 的原地版只占 `Θ(n²)`。关键不是“动态规划都能原地写”，而是本轮反复读取的只有**第 `k` 行与第 `k` 列**。无负环时 `Dₖ₋₁[k,k] = 0`，因此 `i → k → k` 不会使第 `k` 列变短，同理 `k → k → j` 不会改变第 `k` 行；其余格在本轮只写一次。
 
+```text
+FLOYD-WARSHALL′(W, n)
+    D = W
+    for k = 1 to n
+        for i = 1 to n
+            for j = 1 to n
+                D[i,j] = min(D[i,j], D[i,k] + D[k,j])
+    return D
 ```
-FLOYD-WARSHALL'(W, n)
-1  D = W
-2  for k = 1 to n
-3      for i = 1 to n
-4          for j = 1 to n
-5              dij = min{dij, dik + dkj}
-6  return D
-```
 
-### 4.3 完整 trace（Figure 23.1 的图，加粗 = 本轮变小的格子）
+### 同一张五点图，逐轮读距离矩阵
 
 `k = 0`（就是 `W`，尚不允许任何中间点）：
 
@@ -249,7 +173,7 @@ FLOYD-WARSHALL'(W, n)
 | **4** | 2 | **5** | −5 | 0 | **−2** |
 | **5** | ∞ | ∞ | ∞ | 6 | 0 |
 
-`k = 2`（放开 2：1、3 经 2 到 4、5）：
+`k = 2`（1 经 2 到 4，3 经 2 到 4、5；1 到 5 仍选直接负边）：
 
 | D⁽²⁾ | 1 | 2 | 3 | 4 | 5 |
 |------|---|---|---|---|---|
@@ -289,11 +213,11 @@ FLOYD-WARSHALL'(W, n)
 | **4** | 2 | −1 | −5 | 0 | −2 |
 | **5** | 8 | 5 | 1 | 6 | 0 |
 
-以上 6 张表与原书 Figure 23.4 逐格一致（已用代码核对）。
+沿第一行的第三格读，序列为 `8, 8, 8, 8, −1, −3`；对照 23.1，边数预算为 3 时就能走 `1 → 5 → 4 → 3`，但 Floyd 要到第 5 轮才允许 5 中转。两种 DP 的中间矩阵不是同一种信息。
 
-### 4.4 路径重建：前驱矩阵 Π
+### 路径重建：改的是最后一条边，不一定指向 k
 
-随算法同步维护 `π_ij^((k))` = 当前最短路上 `j` 的前驱。初值（式 23.7）：有边 `(i,j)` 则 `π_ij^((0)) = i`，否则 NIL。更新规则（式 23.8）：**经 `k` 更短时，`j` 的前驱改成「`k → j` 最短路上 `j` 的前驱」**，即 `π_ij ← π_kj`。本例最终：
+维护 `πᵢⱼ`。初始化（式 23.7）：`i ≠ j` 且有边 `i → j` 时为 `i`，其余为 NIL。**严格变短**时（式 23.8），新路径的末段是 `k → j` 的旧最短路，故令 `πᵢⱼ = πₖⱼ`，不是一律写 `k`。相等时保留旧前驱；例如 `k = j` 时经对角线得到同权候选，若也更新，就会把非空路径的前驱抹成 NIL。原书图 23.4 最终一层是：
 
 | Π⁽⁵⁾ | 1 | 2 | 3 | 4 | 5 |
 |------|---|---|---|---|---|
@@ -303,70 +227,49 @@ FLOYD-WARSHALL'(W, n)
 | **4** | 4 | 3 | 4 | NIL | 1 |
 | **5** | 4 | 3 | 4 | 5 | NIL |
 
-例：查 1→3 的路径。`π₁₃ = 4`（先到 4），`π₁₄ = 5`（先到 5），`π₁₅ = 1`（到源）⇒ 回溯得 1→5→4→3，权重 −4+6−5 = −3 ✓。
+查 `1 → 3` 时，固定第 1 行：`π₁₃ = 4`，`π₁₄ = 5`，`π₁₅ = 1`。倒转回溯顺序得 `1 → 5 → 4 → 3`，权重 `−4+6−5 = −3`。
 
-工程与 LeetCode 里常见另一种存法——**后继矩阵** next：记录「`i` 的下一站」而非「`j` 的前驱」。两者都能重建路径，但更新方向相反，**别混用**（很多资料把 next 误称为「前驱矩阵」）：
+另一种存法是**后继矩阵** `next`：记录从 `i` 出发的下一站，而非到 `j` 的前驱。两者都能重建路径，但不能混用更新式：
 
 | | 前驱矩阵 π（CLRS） | 后继矩阵 next（工程常用） |
 |---|---|---|
 | 含义 | `j` 的前驱 | `i` 的下一站 |
-| 初值（有边 `i → j`） | `i` | `j` |
-| 经 `k` 松弛时 | `pi[i][j] = pi[k][j]` | `next[i][j] = next[i][k]` |
+| 初值（有边 `i → j` 且 `i ≠ j`） | `i` | `j` |
+| 经 `k` 严格变短时 | `pi[i][j] = pi[k][j]` | `next[i][j] = next[i][k]` |
 | 重建方向 | 从 `j` 回溯到 `i` | 从 `i` 顺走到 `j` |
 
-### 4.5 负环检测（习题 23.2-6）
+只有距离表也能补出前驱（习题 23.1-7）。固定源 `i`，只沿满足 `D[i,u] + w(u,v) = D[i,v]` 的原边，从 `i` 做一次 BFS，首次发现 `v` 时记下父节点。这些边上的距离差相消，所以树上的每条路径都是最短的；反过来，每条最短路的前缀也最短，故所有可达顶点都会被发现。“首次发现”避开了等长路径和零权环带来的循环前驱。用矩阵逐行扫描邻居，每个源 `O(n²)`，全部 `O(n³)`。
 
-跑完看对角线：**某 `dᵢᵢ < 0` ⟺ 存在负权环**。直觉：`dᵢᵢ` 是「`i` 出发绕回 `i`」的最短权重，为负说明路上绕了负环。无需额外代码；也可每轮结束扫一眼对角线提前退出。
+### 负环：对角线能证明什么？
+
+初始对角为 0（若输入有负自环则保留它）。若某个 `D[t,t] < 0`，每次松弛都由实际路径拼接而来，因此存在负权闭合走法，它必含负权环。反过来，取任一简单负环，在编号最大的顶点 `t` 处首尾相接；其余顶点均小于 `t`，开放这些中间点后就能拼出这条负权回路或更轻的走法。于是**存在负环，当且仅当有负对角元**（习题 23.2-6）。仅需报告有无时，发现负值即可停机。
+
+有负环并不代表**所有**点对都没有最短路。恰好当 `i` 能到达某个负环且能从该环到 `j` 时，重复绕环可把权重任意降低，记 `δ(i,j) = −∞`；不受影响的可达对仍有有限值，无路径仍是 `+∞`。常规 Floyd 跑完后，受影响格子里的有限负数不是答案。若要逐对标记，用完整的可达表，找某个负对角点 `t` 满足 `i → t` 与 `t → j` 均可达，再将 `(i,j)` 标为 `−∞`；不能把未定义的最短路交给前驱回溯。后面的示例只需要报告整图失败。
 
 ---
 
-## 五、传递闭包（23.2 后半）：只要可达性
+### 传递闭包：保留相同不变量，只换两种运算
 
-问题降级：不管权重，只问 `i` 能否到达 `j`。定义 `G` 的**传递闭包** `G* = (V, E*)`：`(i,j) ∈ E*` ⟺ `G` 中存在 `i leadsto j` 的路径。把 Floyd 的 min/+ 换成 or/and 即可（式 23.9）：
+不计权重，若存在从 `i` 到 `j` 的路径，就把边 `(i,j)` 放进闭包 `G*`。书中把空路径也算进来，因此对角线一开始全为真。给每条边权 1 再算最短路也行：有限的最短距离必小于 `n`。但布尔版更直接：拼接两个可达段需要“且”；旧路径与新候选只要有一个存在，故用“或”。式 23.9 就是 `Tₖ[i,j] = Tₖ₋₁[i,j] ∨ (Tₖ₋₁[i,k] ∧ Tₖ₋₁[k,j])`：
 
-
-```
-t_ij^((k)) = t_ij^((k-1)) ∨ ( tᵢₖ^((k-1)) ∧ t_kj^((k-1)) )
-```
-
-
-```
+```text
 TRANSITIVE-CLOSURE(G, n)
-1  let T(0) = (tij(0)) be a new n × n matrix
-2  for i = 1 to n
-3      for j = 1 to n
-4          if i == j or (i, j) ∈ G.E
-5              tij(0) = 1
-6          else tij(0) = 0
-7  for k = 1 to n
-8      let T(k) = (tij(k)) be a new n × n matrix
-9      for i = 1 to n
-10         for j = 1 to n
-11             tij(k) = tij(k-1) ∨ (tik(k-1) ∧ tkj(k-1))
-12 return T(n)
+    for i = 1 to n
+        for j = 1 to n
+            T₀[i,j] = (i == j) ∨ ((i,j) ∈ G.E)
+    for k = 1 to n
+        let Tₖ be a new n × n matrix
+        for i = 1 to n
+            for j = 1 to n
+                Tₖ[i,j] = Tₖ₋₁[i,j] ∨ (Tₖ₋₁[i,k] ∧ Tₖ₋₁[k,j])
+    return Tₙ
 ```
 
-同为 `Θ(n³)`，但全是单比特逻辑运算：实践中比算术版快，空间还省一个「机器字长」因子（可用位集合一行压成一个整数，内层变位运算）。
+时间仍为 `Θ(n³)`；逐格存布尔量不自动省一个字长，**按位打包**才只需 `Θ(n²)` 比特。还可以用一行一个位集的实现：若 `i` 能到 `k`，对第 `i` 行整体并入第 `k` 行。此时一次机器字运算能同时处理多个终点。
 
-例（原书 Figure 23.5，4 个顶点）：
+![传递闭包示例：2 与 3 双向相连，2 到 4，4 到 3 和 1](/clrs/figures/23-closure.svg)
 
-```mermaid
-graph LR
-    t1(("1"))
-    t2(("2"))
-    t3(("3"))
-    t4(("4"))
-    t2 --> t3
-    t3 --> t2
-    t2 --> t4
-    t4 --> t1
-    t4 --> t3
-
-    classDef normal fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    class t1,t2,t3,t4 normal
-```
-
-**图 D**（对应 Figure 23.5）。迭代结果：
+图 4｜原书图 23.5 的无权图。顶点 1 没有**出**边。开放 2，新增 `3 → 4`；开放 3，新增 `4 → 2`；开放 4，2 和 3 都能到 1。最终矩阵：
 
 | T⁽⁴⁾ | 1 | 2 | 3 | 4 |
 |------|---|---|---|---|
@@ -375,132 +278,71 @@ graph LR
 | **3** | 1 | 1 | 1 | 1 |
 | **4** | 1 | 1 | 1 | 1 |
 
-读法：第 `i` 行 = `i` 能到达的点集（含自己）。1 没有入边 ⇒ 谁也到不了 1（除自己），所以第 1 列只有对角线是 1；2、3、4 互相可达，且都能经 4→1 到达 1。
-
-LeetCode：**1462**（课程表 IV：先修关系 = 传递闭包）、**2192**（DAG 所有祖先 = 闭包矩阵的列）、**841**（钥匙和房间：可达性入门，DFS 也行）。
+第 `i` 行是 `i` 能到的点，第 `j` 列是谁能到 `j`。所以第 1 **行**只有对角线为 1，而第 1 **列**全为 1。若应用只问严格先修关系，长度为零不算先修，不要直接把闭包里的自达解释成“自己是自己的先修课”。
 
 ---
 
-## 六、Johnson 算法（23.3）：稀疏图的最优选择
+## 23.3 Johnson：让所有边非负，又不改变最短路径
 
-### 6.1 动机：把负权「平移」掉，再 Dijkstra × V
+### 关键不是每条边加同一个数
 
-稀疏图（`E ≈ V`）上 Floyd 的 `Θ(V³)` 吃亏——Dijkstra × V 只要 `O(VElg V)`，可惜怕负权边。Johnson 的思路：**先把边权整体「平移」成非负，再对每个顶点跑 Dijkstra**。新权重 `ŵ` 必须满足两条：
+稀疏图上我们希望重复使用 Dijkstra，但负权边破坏了它的贪心依据。给所有边加同一个常数行不行？若一条候选路径有 1 条边，另一条有 5 条边，它们就收到不同总补偿，先后次序可能翻转。Johnson 要的是如下两条性质**同时**成立：
 
 1. **最短路不变**：`p` 是 `u → v` 在 `w` 下的最短路 ⟺ 也是 `ŵ` 下的最短路；
 2. **全部非负**：`ŵ(u,v) ≥ 0`，Dijkstra 才能用。
 
-### 6.2 重设权重：ŵ(u,v) = w(u,v) + h(u) − h(v)
+### 一个等式保路径，一个不等式保非负
 
-任给顶点函数 `h: V → ℝ`，按上式重设。关键事实（引理 23.1）：任意路径 `p = ⟨ v₀, v₁, …, vₖ ⟩` 有
+给每个点一个有限实数势 `h(v)`，令 `ŵ(u,v) = w(u,v) + h(u) − h(v)`（式 23.10）。引理 23.1 说明任意路径 `p = ⟨v₀,…,vₖ⟩` 都满足：
 
+**`ŵ(p) = w(p) + h(v₀) − h(vₖ)`。**
 
-```
-ŵ(p) = w(p) + h(v₀) - h(vₖ)
-```
+把各边的 `h(v前) − h(v后)` 相加，中间各点的正负项两两抵消（式 23.11）。因此同起讫的所有路径都只改变同一个常数，连并列最优关系也保留；对环而言起点就是终点，**每个环权重完全不变**。这一步对任何有限势都成立，却还不能保证每条边非负。
 
+怎样找到合适的势？在图外添加虚拟源点 `s`，从 `s` 向**每个**原顶点连一条权为 0 的边，没有任何边进入 `s`。因此新增边既不能制造新环，也不能改变原顶点间的路径。若有负环，Bellman–Ford 从 `s` 必能到达它并报告失败；此时不可能找到让所有边非负的势，否则负环重赋权后的边权和竟会非负，与环权不变矛盾。
 
-沿路径**伸缩相消**，中间的 `h` 全部抵消——同起讫的所有路径只差同一个常数 ⇒ 相对大小不变 ⇒ 最短路不变（性质 1 ✓）。环上 `v₀ = vₖ` ⇒ 环权重不变 ⇒ **负环在 `ŵ` 下仍是负环**。
+若无负环，取 `h(v) = δ(s,v)`：因为有零权直达边，势有限且 `h(v) ≤ 0`。先最短地走到 `u` 再走边 `(u,v)` 也是到 `v` 的一个候选，故 `h(v) ≤ h(u) + w(u,v)`。移项恰为 `ŵ(u,v) ≥ 0`。这一步才给 Dijkstra 的每次调用合法的输入。
 
-要让性质 2 成立，取 `h(v) = δ(s, v)`（某源点到各点的真实最短距离）：三角不等式 `h(v) ≤ h(u) + w(u,v)` 移项即 `ŵ(u,v) = w(u,v) + h(u) - h(v) ≥ 0` ✓。
+### 算法：先在扩充图求势，再回到原图
 
-### 6.3 虚拟源点 s：为什么不能随便选（习题 23.3-2/6）
-
-`h` 必须对**每个**顶点有限。随便选源点，不可达点 `h = ∞`，`ŵ` 无定义（习题 23.3-6 给了具体反例）。于是新加顶点 `s`，以 0 权边连向每个顶点：无负环时 `δ(s,v) ≤ 0` 且有限，一次 Bellman-Ford 全部算出。强连通图里随便选也对——但实现上没人赌这个。
-
-### 6.4 流程与伪代码
-
-```mermaid
-flowchart TD
-    g["原图 G（可有负权边）"] --> s["加虚拟源点 s<br/>0 权边连向每个顶点"]
-    s --> bf["Bellman-Ford 算<br/>h(v) = δ(s,v)"]
-    bf --> nc{"有负环?"}
-    nc -->|"有"| bad["报告负环，结束"]
-    nc -->|"无"| rw["重设权重<br/>ŵ(u,v) = w + h(u) − h(v) ≥ 0"]
-    rw --> dj["每个顶点跑一次 Dijkstra<br/>得 δ̂(u,·)"]
-    dj --> fix["还原<br/>δ(u,v) = δ̂(u,v) + h(v) − h(u)"]
-    fix --> ok["输出 n×n 矩阵 D"]
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef bad fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2
-    class g start
-    class s,bf,rw,dj,fix judge
-    class nc judge
-    class bad bad
-    class ok good
-```
-
-**图 E**：Johnson 五步流水线。
-
-```
+```text
 JOHNSON(G, w)
-1  compute G′, where G′.V = G.V ∪ {s},
-   G′.E = G.E ∪ {(s,v) : v ∈ G.V}, and w(s,v) = 0 for all v ∈ G.V
-2  if BELLMAN-FORD(G′, w, s) == FALSE
-3      print "the input graph contains a negative-weight cycle"
-4  else for each vertex v ∈ G′.V
-5           set h(v) to the value of δ(s,v) computed by Bellman-Ford
-6       for each edge (u,v) ∈ G′.E
-7           ŵ(u,v) = w(u,v) + h(u) - h(v)
-8       let D = (duv) be a new n × n matrix
-9       for each vertex u ∈ G.V
-10          run DIJKSTRA(G, ŵ, u) to compute δ̂(u,v) for all v ∈ G.V
-11          for each vertex v ∈ G.V
-12              duv = δ̂(u,v) + h(v) - h(u)
-13  return D
+    G′ = G 加一个新顶点 s；对每个 v ∈ G.V 加入边 (s,v)，权为 0
+    if BELLMAN-FORD(G′, w, s) == FALSE
+        report "negative-weight cycle" and stop
+    for each vertex v ∈ G′.V
+        h(v) = Bellman–Ford 算出的 δ(s,v)
+    for each edge (u,v) ∈ G′.E
+        ŵ(u,v) = w(u,v) + h(u) − h(v)
+    let D be a new n × n matrix
+    for each vertex u ∈ G.V
+        run DIJKSTRA(G, ŵ, u) to obtain δ̂(u,v) for all v ∈ G.V
+        for each vertex v ∈ G.V
+            D[u,v] = δ̂(u,v) + h(v) − h(u)    // ∞ 保持为 ∞
+    return D
 ```
 
-### 6.5 完整例子（Figure 23.1 的图）
+### 五点图上的势、重赋权与距离还原
 
-对图 B 跑 Bellman-Ford，得 `h = (0, -1, -5, 0, -4)`（顶点 1..5，已用代码核对，与原书 Figure 23.6(a) 一致）。重设前后对照：
+虚拟边先让各点暂为 0。`4 → 3` 给出 `h(3) = −5`，延伸到 2 给出 `h(2) = −1`；`1 → 5` 给出 `h(5) = −4`。最终按顶点 1..5 顺序，`h = (0, −1, −5, 0, −4)`（原书图 23.6(a)）。逐边代入：
 
-```mermaid
-graph LR
-    subgraph before["重设前（顶点内为 h 值）"]
-        b1["1<br/>h = 0"]
-        b2["2<br/>h = −1"]
-        b3["3<br/>h = −5"]
-        b4["4<br/>h = 0"]
-        b5["5<br/>h = −4"]
-        b1 -->|"3"| b2
-        b1 -->|"8"| b3
-        b1 -->|"-4"| b5
-        b2 -->|"1"| b4
-        b2 -->|"7"| b5
-        b3 -->|"4"| b2
-        b4 -->|"2"| b1
-        b4 -->|"-5"| b3
-        b5 -->|"6"| b4
-    end
-    subgraph after["重设后（全部 ≥ 0）"]
-        a1["1"]
-        a2["2"]
-        a3["3"]
-        a4["4"]
-        a5["5"]
-        a1 -->|"4"| a2
-        a1 -->|"13"| a3
-        a1 -->|"0"| a5
-        a2 -->|"0"| a4
-        a2 -->|"10"| a5
-        a3 -->|"0"| a2
-        a4 -->|"2"| a1
-        a4 -->|"0"| a3
-        a5 -->|"2"| a4
-    end
-    before ==>|"ŵ(u,v) = w(u,v) + h(u) − h(v)"| after
+| 原边 | 原权 `w` | 新权 `ŵ = w + h(u) − h(v)` |
+|---|---:|---:|
+| 1 → 2 | 3 | 4 |
+| 1 → 3 | 8 | 13 |
+| 1 → 5 | −4 | 0 |
+| 2 → 4 | 1 | 0 |
+| 2 → 5 | 7 | 10 |
+| 3 → 2 | 4 | 0 |
+| 4 → 1 | 2 | 2 |
+| 4 → 3 | −5 | 0 |
+| 5 → 4 | 6 | 2 |
 
-    classDef normal fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    class b1,b2,b3,b4,b5,a1,a2,a3,a4,a5 normal
-    style before fill:#161722,stroke:#8be9fd,color:#f8f8f2
-    style after fill:#161722,stroke:#50fa7b,color:#f8f8f2
-```
+9 条原边的**新权**全部非负，因环权不变，这也是原图无负环的证据。4 条新权为 0 的边都满足 `h(v) = h(u)+w(u,v)`，即势的不等式取等。尤其零权环 `3 → 2 → 4 → 3` 的三条边现在各为 0。
 
-**图 F**（对应 Figure 23.6(a)(b)）：9 条边全部非负。注意 4 条边变成 0——`ŵ(u,v) = 0` ⟺ 边 `(u,v)` 在某条从 `s` 出发的最短路上「绷紧」（`h(v) = h(u) + w(u,v)` 取等）。
+![同一路径重赋权：1 到 5 为负四变零，5 到 4 为六变二，4 到 3 为负五变零](/clrs/figures/23-johnson-path.svg)
 
-之后每个顶点跑 Dijkstra、按 `d_uv = hatδ(u,v) + h(v) - h(u)` 还原，得到：
+图 5｜每个箭头上的一对数表示“原权 → 新权”。`1 → 5 → 4 → 3` 的新权为 `0+2+0=2`，直接边 `1 → 3` 的新权是 `13`。从源 1 跑 Dijkstra 得新距离行 `(0, 2, 2, 2, 0)`。还原方向与重赋权相反：`δ(1,3) = 2 + h(3) − h(1) = −3`。对每个源重复，保持不可达项为 `∞`：
 
 | D | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
@@ -510,145 +352,142 @@ graph LR
 | **4** | 2 | −1 | −5 | 0 | −2 |
 | **5** | 8 | 5 | 1 | 6 | 0 |
 
-与 4.3 节 Floyd 的 `D^((5))` **逐格一致**——两种算法互相验证。
+与 Floyd 的 `D₅` 逐格一致。Dijkstra 若同时维护一棵前驱树，它也能直接用于原图：改变的是距离值，不是路径优劣。
 
-### 6.6 复杂度与实现要点
+### 把代价分开算
 
-- Dijkstra 用斐波那契堆：`O(V²lg V + VE)`；二叉堆：`O(VElg V)`——稀疏图都渐近优于 Floyd。
-- **实现技巧：不必真加顶点 `s`**。Bellman-Ford 初始化时令所有 `h(v) = 0`，效果等同于「`s` 以 0 权边连到每个点」，还顺带让负环检测覆盖全图（即使图不连通）。下面的 Java/Python 实现都用这一招。
-- 若 `w` 本身全非负 ⇒ `h ≡ 0` ⇒ `ŵ = w`，Johnson 退化为 Dijkstra × V（习题 23.3-3）。
+显式扩充图有 `n+1` 个顶点、`m+n` 条边，Bellman–Ford 耗时 `O(n(m+n))`。实现可等价地从 `h ≡ 0` 开始（虚拟源的零权边已全部松弛），此后只扫原来的 `m` 条边：无负环时最优路径除第一条虚拟边外至多用 `n−1` 条原边，故 `n−1` 轮后另扫一轮检测负环即可。没有变化可以提前停止。原边全非负时 `h ≡ 0` 本身就是答案，重赋权不改任何边。
+
+斐波那契堆的一次 Dijkstra 需 `O(m+n lg n)`，运行 `n` 次并写出 `n²` 项，总时间 `O(nm+n² lg n)`。书中的二叉堆界在 `m = Ω(n)` 时写作 `O(nm lg n)`；一般简单图可写 `O(n(n+m) lg n)`。下例堆中允许旧条目，单源最多按成功松弛次数入堆 `m+1` 次，`lg(m+1) = O(lg n)`（简单图）。若 `m = Θ(n)`，两种堆的总界都是 `O(n² lg n)`；若 `m = Θ(n²)`，斐堆界仍是 `O(n³)`，二叉堆界则多一个对数因子。不要把两种界混用。
 
 ---
 
-## 七、代码实现（Java + Python）
+## 实现：同一输入，三条求解路线
 
-索引约定：伪代码 1-indexed（顶点 1..n），代码 0-indexed（下标 0..n−1），矩阵与邻接表语义不变。三段代码均从本文原样编译/运行通过，并与原书 Figure 23.4/23.6 的数据逐格核对。
+伪代码与图用顶点 `1..n`，Java、Python 的数组下标为 `0..n−1`，展示路径时再加 1。矩阵输入遵守上述对角线约定；Java 用 `long` 存距离，保留 `Long.MAX_VALUE` 表示 `∞`，约定有限权重、距离与中间和差可用 `long` 表示且不等于该哨兵。不能用“大整数除以二”代替不可达判断：即使没有溢出，`INF + (−5) < INF` 也会伪造一条路径。
 
-### 7.1 Java：Floyd-Warshall（含路径重建 + 负环检测）
+### Java：Floyd–Warshall（距离、前驱与负环）
 
 ```java
 import java.util.*;
 
 public class FloydWarshall {
-    static final int INF = Integer.MAX_VALUE / 2;   // 防加法溢出
+    static final long INF = Long.MAX_VALUE;
 
-    /** Floyd-Warshall：返回距离矩阵；pi 为前驱矩阵（-1 表示 NIL） */
-    public static int[][] floydWarshall(int[][] W, int[][] pi) {
+    // 无负环返回距离并填好 pi；有负环返回 null，此时不要使用 pi。
+    public static long[][] floydWarshall(long[][] W, int[][] pi) {
         int n = W.length;
-        int[][] d = new int[n][n];
-        for (int i = 0; i < n; i++)
-            for (int j = 0; j < n; j++) {
-                d[i][j] = W[i][j];
-                pi[i][j] = (i != j && W[i][j] < INF) ? i : -1;
-            }
-        for (int k = 0; k < n; k++)                 // k 必须在最外层
-            for (int i = 0; i < n; i++)
-                for (int j = 0; j < n; j++)
-                    if (d[i][k] + d[k][j] < d[i][j]) {
-                        d[i][j] = d[i][k] + d[k][j];
-                        pi[i][j] = pi[k][j];        // 经 k 中转 ⇒ j 的前驱与「k→j」相同
+        long[][] d = new long[n][];
+        for (int i = 0; i < n; i++) {
+            d[i] = W[i].clone();
+            if (d[i][i] < 0) return null;           // 负自环
+            for (int j = 0; j < n; j++)
+                pi[i][j] = i != j && d[i][j] != INF ? i : -1;
+        }
+        for (int k = 0; k < n; k++) {
+            for (int i = 0; i < n; i++) {
+                if (d[i][k] == INF) continue;
+                for (int j = 0; j < n; j++) {
+                    if (d[k][j] == INF) continue;
+                    long through = d[i][k] + d[k][j];
+                    if (through < d[i][j]) {
+                        if (i == j) return null;    // 对角初值 0，严格改善即发现负环
+                        d[i][j] = through;
+                        pi[i][j] = pi[k][j];
                     }
+                }
+            }
+        }
         return d;
     }
 
-    /** 由前驱矩阵重建 i→j 的最短路径（0-indexed 顶点列表；不可达返回空表） */
     public static List<Integer> path(int[][] pi, int i, int j) {
-        if (i == j) return new ArrayList<>(List.of(i));
-        if (pi[i][j] < 0) return new ArrayList<>();
-        List<Integer> p = path(pi, i, pi[i][j]);
-        p.add(j);
+        if (i != j && pi[i][j] == -1) return List.of();
+        List<Integer> p = new ArrayList<>();
+        for (int v = j; ; v = pi[i][v]) {
+            p.add(v);
+            if (v == i) break;
+        }
+        Collections.reverse(p);
         return p;
     }
 
-    /** 负环检测：对角线出现负数即有负环 */
-    public static boolean hasNegativeCycle(int[][] d) {
-        for (int i = 0; i < d.length; i++)
-            if (d[i][i] < 0) return true;
-        return false;
-    }
-
     public static void main(String[] args) {
-        // 原书 Figure 23.1 的图（顶点 1..5 对应下标 0..4）
-        int[][] W = {
-            {0,   3,   8,   INF, -4},
-            {INF, 0,   INF, 1,   7},
-            {INF, 4,   0,   INF, INF},
-            {2,   INF, -5,  0,   INF},
-            {INF, INF, INF, 6,   0}
+        long[][] W = {
+            {0, 3, 8, INF, -4}, {INF, 0, INF, 1, 7},
+            {INF, 4, 0, INF, INF}, {2, INF, -5, 0, INF},
+            {INF, INF, INF, 6, 0}
         };
-        int n = W.length;
-        int[][] pi = new int[n][n];
-        int[][] d = floydWarshall(W, pi);
-
-        System.out.println("最短路径权重矩阵 D：");
-        for (int[] row : d) {
-            for (int x : row)
-                System.out.print(x >= INF ? "  ∞" : String.format("%4d", x));
-            System.out.println();
+        int[][] pi = new int[5][5];
+        long[][] d = floydWarshall(W, pi);
+        if (d == null) {
+            System.out.println("图中存在负环");
+            return;
         }
-        List<Integer> p = path(pi, 0, 2);
-        System.out.print("1 → 3 的最短路径: ");
-        for (int i = 0; i < p.size(); i++)
-            System.out.print((p.get(i) + 1) + (i < p.size() - 1 ? " → " : ""));
-        System.out.println("（权重 " + d[0][2] + "）");
-        System.out.println("存在负环? " + hasNegativeCycle(d));
+        for (long[] row : d) System.out.println(Arrays.toString(row));
+        var p = path(pi, 0, 2).stream().map(v -> v + 1).toList();
+        System.out.println("1 → 3：" + p + "，权重 " + d[0][2]);
     }
 }
 ```
 
-### 7.2 Java：Johnson（Bellman-Ford + Dijkstra × V）
+### Java：Johnson（Bellman–Ford 与二叉堆 Dijkstra）
 
 ```java
 import java.util.*;
 
 public class Johnson {
-    static final int INF = Integer.MAX_VALUE / 2;
+    static final long INF = Long.MAX_VALUE;
+    record Arc(int to, long weight) {}
+    record Entry(int vertex, long distance) {}
 
-    /** Johnson：返回所有点对最短路径权重矩阵；有负环返回 null。edges 元素为 {u, v, w} */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static int[][] johnson(int n, List<int[]> edges) {
-        // 1. Bellman-Ford 求 h(v) = δ(s,v)。h 初始全 0 ⟺ 加了虚拟源点 s（0 权边到每个点）
-        int[] h = new int[n];
-        for (int i = 0; i < n - 1; i++)
-            for (int[] e : edges)
-                if (h[e[0]] + e[2] < h[e[1]])
-                    h[e[1]] = h[e[0]] + e[2];
-        for (int[] e : edges)                       // 第 n 轮仍能松弛 ⇒ 负环
-            if (h[e[0]] + e[2] < h[e[1]])
-                return null;
-
-        // 2. 重设权重 w'(u,v) = w(u,v) + h(u) - h(v) ≥ 0
-        List<int[]>[] adj = new List[n];
-        for (int i = 0; i < n; i++) adj[i] = new ArrayList<>();
+    // 每条输入边为 {u,v,w}；负环返回 null，不可达保留 INF。
+    public static long[][] johnson(int n, List<int[]> edges) {
+        long[] h = new long[n];
+        for (int pass = 1; pass < n; pass++) {
+            boolean changed = false;
+            for (int[] e : edges) {
+                long via = h[e[0]] + e[2];
+                if (via < h[e[1]]) {
+                    h[e[1]] = via;
+                    changed = true;
+                }
+            }
+            if (!changed) break;
+        }
         for (int[] e : edges)
-            adj[e[0]].add(new int[]{e[1], e[2] + h[e[0]] - h[e[1]]});
+            if (h[e[0]] + e[2] < h[e[1]]) return null;
 
-        // 3. 每个顶点跑一次 Dijkstra，再还原真实距离
-        int[][] d = new int[n][n];
+        List<List<Arc>> adj = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) adj.add(new ArrayList<>());
+        for (int[] e : edges)
+            adj.get(e[0]).add(new Arc(e[1], e[2] + h[e[0]] - h[e[1]]));
+
+        long[][] d = new long[n][];
         for (int u = 0; u < n; u++) {
-            int[] du = dijkstra(adj, u);
+            d[u] = dijkstra(adj, u);
             for (int v = 0; v < n; v++)
-                d[u][v] = du[v] >= INF ? INF : du[v] + h[v] - h[u];
+                if (d[u][v] != INF) d[u][v] += h[v] - h[u];
         }
         return d;
     }
 
-    static int[] dijkstra(List<int[]>[] adj, int s) {
-        int n = adj.length;
-        int[] dist = new int[n];
+    static long[] dijkstra(List<List<Arc>> adj, int s) {
+        long[] dist = new long[adj.size()];
         Arrays.fill(dist, INF);
         dist[s] = 0;
-        PriorityQueue<int[]> pq = new PriorityQueue<>(Comparator.comparingInt(a -> a[1]));
-        pq.add(new int[]{s, 0});
+        var pq = new PriorityQueue<Entry>(Comparator.comparingLong(Entry::distance));
+        pq.add(new Entry(s, 0));
         while (!pq.isEmpty()) {
-            int[] cur = pq.poll();
-            int u = cur[0];
-            if (cur[1] > dist[u]) continue;         // 懒删除：过期条目直接丢
-            for (int[] e : adj[u])
-                if (dist[u] + e[1] < dist[e[0]]) {
-                    dist[e[0]] = dist[u] + e[1];
-                    pq.add(new int[]{e[0], dist[e[0]]});
+            Entry cur = pq.remove();
+            if (cur.distance != dist[cur.vertex]) continue;   // 忽略过期条目
+            for (Arc e : adj.get(cur.vertex)) {
+                long via = cur.distance + e.weight;
+                if (via < dist[e.to]) {
+                    dist[e.to] = via;
+                    pq.add(new Entry(e.to, via));
                 }
+            }
         }
         return dist;
     }
@@ -659,22 +498,17 @@ public class Johnson {
             new int[]{0, 1, 3}, new int[]{0, 2, 8}, new int[]{0, 4, -4},
             new int[]{1, 3, 1}, new int[]{1, 4, 7}, new int[]{2, 1, 4},
             new int[]{3, 0, 2}, new int[]{3, 2, -5}, new int[]{4, 3, 6});
-        int[][] d = johnson(5, edges);
+        long[][] d = johnson(5, edges);
         if (d == null) {
             System.out.println("图中存在负环");
             return;
         }
-        System.out.println("Johnson 最短路径权重矩阵：");
-        for (int[] row : d) {
-            for (int x : row)
-                System.out.print(x >= INF ? "  ∞" : String.format("%4d", x));
-            System.out.println();
-        }
+        for (long[] row : d) System.out.println(Arrays.toString(row));
     }
 }
 ```
 
-### 7.3 Python：Floyd + Johnson + 传递闭包 + 重复平方（含随机对拍）
+### Python：矩阵积、Floyd、传递闭包与 Johnson 对照
 
 ```python
 """第 23 章：所有结点对最短路径 —— Floyd-Warshall / Johnson / 传递闭包 / 重复平方"""
@@ -685,33 +519,36 @@ INF = float('inf')
 
 
 def floyd_warshall(W):
-    """返回 (dist, pi)；pi[i][j] = j 在「i→j 最短路」上的前驱，None 表示 NIL"""
+    """无负环时返回 (dist, pi)；一旦发现负对角元则返回 None。"""
     n = len(W)
     d = [row[:] for row in W]
     pi = [[None if (i == j or W[i][j] == INF) else i for j in range(n)] for i in range(n)]
+    if any(d[i][i] < 0 for i in range(n)):
+        return None
     for k in range(n):                      # k 必须在最外层
         for i in range(n):
             if d[i][k] == INF:
                 continue
             for j in range(n):
-                if d[i][k] + d[k][j] < d[i][j]:
-                    d[i][j] = d[i][k] + d[k][j]
-                    pi[i][j] = pi[k][j]     # 经 k 中转 ⇒ j 的前驱与「k→j」相同
+                if d[k][j] == INF:
+                    continue
+                via = d[i][k] + d[k][j]
+                if via < d[i][j]:
+                    if i == j:
+                        return None
+                    d[i][j], pi[i][j] = via, pi[k][j]
     return d, pi
 
 
 def get_path(pi, i, j):
-    """由前驱矩阵重建 i→j 的最短路径；不可达返回 None"""
-    if i == j:
-        return [i]
-    if pi[i][j] is None:
+    """只接受成功返回的前驱矩阵；不可达返回 None。"""
+    if i != j and pi[i][j] is None:
         return None
-    return get_path(pi, i, pi[i][j]) + [j]
-
-
-def has_negative_cycle(d):
-    """负环检测：对角线出现负数即有负环"""
-    return any(d[i][i] < 0 for i in range(len(d)))
+    p = [j]
+    while p[-1] != i:
+        p.append(pi[i][p[-1]])
+    p.reverse()
+    return p
 
 
 def transitive_closure(reach):
@@ -730,9 +567,13 @@ def johnson(n, edges):
     # 1. Bellman-Ford 求 h(v) = δ(s,v)。h 初始全 0 ⟺ 加了虚拟源点 s
     h = [0] * n
     for _ in range(n - 1):
+        changed = False
         for u, v, w in edges:
             if h[u] + w < h[v]:
                 h[v] = h[u] + w
+                changed = True
+        if not changed:
+            break
     if any(h[u] + w < h[v] for u, v, w in edges):
         return None                         # 负环
     # 2. 重设权重 w' = w + h(u) - h(v) ≥ 0
@@ -750,15 +591,19 @@ def johnson(n, edges):
             if du > dist[u]:
                 continue                    # 懒删除
             for v, w in adj[u]:
-                if dist[u] + w < dist[v]:
-                    dist[v] = dist[u] + w
-                    heapq.heappush(pq, (dist[v], v))
+                via = du + w
+                if via < dist[v]:
+                    dist[v] = via
+                    heapq.heappush(pq, (via, v))
         return dist
 
     D = []
     for u in range(n):
         du = dijkstra(u)
-        D.append([du[v] + h[v] - h[u] if du[v] < INF else INF for v in range(n)])
+        for v in range(n):
+            if du[v] != INF:
+                du[v] += h[v] - h[u]
+        D.append(du)
     return D
 
 
@@ -771,20 +616,34 @@ def extend(L, W):
             if L[i][k] == INF:
                 continue
             for j in range(n):
-                if L[i][k] + W[k][j] < M[i][j]:
-                    M[i][j] = L[i][k] + W[k][j]
+                if W[k][j] != INF:
+                    via = L[i][k] + W[k][j]
+                    if via < M[i][j]:
+                        M[i][j] = via
     return M
 
 
-def faster_apsp(W):
-    """重复平方：L = W^(2^t)，直到 2^t ≥ n-1，Θ(n^3 lg n)"""
+def slow_apsp(W):
     n = len(W)
-    L = [row[:] for row in W]
+    L = [[0 if i == j else INF for j in range(n)] for i in range(n)]
+    for _ in range(n - 1):
+        L = extend(L, W)
+    return L
+
+
+def square_to(W, limit):
+    """从 L₁ 起反复平方，返回首个预算至少为 limit 的矩阵。"""
+    L = W
     r = 1
-    while r < n - 1:
+    while r < limit:
         L = extend(L, L)
         r *= 2
     return L
+
+
+def faster_apsp(W):
+    """假设没有负环；n−1 条边已覆盖所有简单最短路。"""
+    return square_to(W, len(W) - 1)
 
 
 if __name__ == '__main__':
@@ -797,18 +656,13 @@ if __name__ == '__main__':
         [INF, INF, INF, 6,   0],
     ]
     d, pi = floyd_warshall(W)
-    print('最短路径权重矩阵 D：')
-    for row in d:
-        print('  [' + ', '.join('∞' if x == INF else f'{x:3d}' for x in row) + ']')
-    print('1 → 3 的最短路径:', ' → '.join(str(x + 1) for x in get_path(pi, 0, 2)),
-          f'（权重 {d[0][2]}）')
-    print('存在负环?', has_negative_cycle(d))
+    assert d[0] == [0, 1, -3, 2, -4]
+    assert get_path(pi, 0, 2) == [0, 4, 3, 2]
+    print("1 → 3：", [v + 1 for v in get_path(pi, 0, 2)], "权重", d[0][2])
 
     edges = [(0, 1, 3), (0, 2, 8), (0, 4, -4), (1, 3, 1), (1, 4, 7),
              (2, 1, 4), (3, 0, 2), (3, 2, -5), (4, 3, 6)]
-    assert johnson(5, edges) == d
-    assert faster_apsp(W) == d
-    print('同一图：Johnson == Floyd-Warshall == FASTER-APSP ✓')
+    assert johnson(5, edges) == faster_apsp(W) == slow_apsp(W) == d
 
     # 传递闭包（原书 Figure 23.5 的 4 顶点图）
     reach = [[False, False, False, False],
@@ -816,9 +670,7 @@ if __name__ == '__main__':
              [False, True,  False, False],
              [True,  False, True,  False]]
     T = transitive_closure(reach)
-    print('传递闭包 T：')
-    for row in T:
-        print(' ', [int(x) for x in row])
+    assert T == [[1, 0, 0, 0], [1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1]]
 
     # 随机对拍：Floyd == Johnson == FASTER-APSP，且重建路径权重自洽
     rnd = random.Random(23)
@@ -829,11 +681,12 @@ if __name__ == '__main__':
               for j in range(n)] for i in range(n)]
         edges = [(i, j, W[i][j]) for i in range(n) for j in range(n)
                  if i != j and W[i][j] < INF]
-        d1, pi1 = floyd_warshall(W)
-        if has_negative_cycle(d1):
-            continue                        # 含负环的用例丢弃
-        assert johnson(n, edges) == d1
-        assert faster_apsp(W) == d1
+        result = floyd_warshall(W)
+        if result is None:
+            assert johnson(n, edges) is None
+            continue
+        d1, pi1 = result
+        assert johnson(n, edges) == faster_apsp(W) == d1
         for i in range(n):
             for j in range(n):
                 p = get_path(pi1, i, j)
@@ -846,98 +699,63 @@ if __name__ == '__main__':
     print(f'随机对拍 {checked} 轮通过（Floyd == Johnson == FASTER-APSP，路径权重自洽）')
 ```
 
-三种实现跑出的结果一致（与原书 Figure 23.4/23.5/23.6 逐格相符）：
+五点图的两段 Java 程序均输出上面的五行 `D`。第一段还输出 `1 → 3：[1, 5, 4, 3]，权重 -3`。Python 比较四种算法的整张表，同时检查闭包；随机小图固定种子，有负环时核对两种报告，无负环时逐对核对重建路径的权重。
 
-```
-最短路径权重矩阵 D：
-   0   1  -3   2  -4
-   3   0  -4   1  -1
-   7   4   0   5   3
-   2  -1  -5   0  -2
-   8   5   1   6   0
-1 → 3 的最短路径: 1 → 5 → 4 → 3（权重 -3）
-存在负环? false
-Johnson 最短路径权重矩阵：同上，逐格一致
-传递闭包 T： [1,0,0,0] [1,1,1,1] [1,1,1,1] [1,1,1,1]
-随机对拍 812 轮通过（Floyd == Johnson == FASTER-APSP，路径权重自洽）
-```
+## 复杂度速查与选型
 
----
-
-## 八、复杂度速查 + 易混点对比
-
-### 8.1 速查表
+以下上界按简单图、常数时间算术、**包括输出**计。闭包的比特空间只指位打包表示。
 
 | 算法 | 时间 | 空间 | 适用场景 |
-|------|------|------|---------|
-| 基线：Dijkstra × V（二叉堆） | `O(VElg V)` | `O(V²)` 输出 | 边权非负 |
-| 基线：Bellman-Ford × V | `O(V²E)`，稠密 `O(V⁴)` | `O(V²)` | 有负权边 |
-| SLOW-APSP | `Θ(V⁴)` | `Θ(V²)` | 教学过渡 |
-| FASTER-APSP（重复平方） | `Θ(V³lg V)` | `Θ(V²)` | 理论桥梁 |
-| **Floyd-Warshall** | `Θ(V³)` | `Θ(V²)` | 稠密图 / 点数 ≤ 几百，代码最短 |
-| **Johnson** | `O(V²lg V + VE)`（斐堆）/ `O(VElg V)`（二叉堆） | `O(V²)` | 稀疏图、有负权边 |
-| 传递闭包（逻辑版 Floyd） | `Θ(V³)`，位运算常数小 | `Θ(V²)` 比特 | 只要可达性 |
+|---|---|---|---|
+| Dijkstra × n（二叉堆） | `O(n(n+m) lg n)` | `O(n²)` | 权重非负 |
+| Bellman–Ford × n | `O(n²(m+1))` | `O(n²)` | 作为允许负边的基线 |
+| SLOW-APSP | `Θ(n⁴)` | `Θ(n²)` | 观察边数预算如何增长 |
+| FASTER-APSP | `Θ(n³ lg n)` | `Θ(n²)` | 以重复平方拼接路径 |
+| Floyd–Warshall | `Θ(n³)` | `Θ(n²)` 原地版 | 稠密图，中等点数，可同时维护前驱 |
+| Johnson | `O(n² lg n+nm)`（斐堆）；`O(n(n+m) lg n)`（二叉堆） | `O(n²)` | 稀疏图，负边但无负环 |
+| 传递闭包（逻辑版 Floyd） | `Θ(n³)` 次布尔运算 | `Θ(n²)` 个布尔值 | 只需可达性，可按位打包 |
 
-选型一句话：**非负权 Dijkstra×V；有负权、图稠密 Floyd；有负权、图稀疏 Johnson；只问可达性传递闭包**。
+如果只要一个源点，不必付出 `n²` 的输出成本。若只求可达性而且图很稀疏，按每个源做一次 DFS/BFS 也可行，总时间 `O(n(n+m))`。若必须返回所有**路径**，应保存前驱而不是立即枚举：仅打印一条长度为 `ℓ` 条边的路径就需 `Θ(ℓ+1)` 时间。
 
-### 8.2 易混点对比
+## 习题与延伸
 
-| 易混点 | 辨析 |
-|-------|------|
-| Floyd 的 k 必须在最外层 | 状态 `d^((k))` 依赖「中间点 ⊆ {1..k−1}」的完整结果；k 进内层等于没分阶段，答案必错 |
-| 原地更新为什么安全 | 第 k 轮第 k 行、第 k 列不变（`dₖₖ=0`），提前读到新值也无所谓（习题 23.2-4） |
-| 前驱矩阵 π vs 后继矩阵 next | CLRS 存「j 的前驱」（初值 i，更新 `pi[i][j]=pi[k][j]`，回溯）；工程常存「i 的下一站」（初值 j，更新 `next[i][j]=next[i][k]`，顺走）。更新方向相反，别混用 |
-| Floyd 允许负权边 ≠ 允许负环 | 有负环时 `δ` 无定义；对角线 `dᵢᵢ<0` 即检测（习题 23.2-6） |
-| Johnson 的 h 不是任意的 | 必须满足三角不等式 `h(v) ≤ h(u)+w(u,v)` 才有 `ŵ ≥ 0`；取 `h = δ(s,·)` 自动满足 |
-| 虚拟源点 vs 随便选源点 | 随便选可能有不可达点 ⇒ `h=∞` 失效；`s` 用 0 权边连所有点 ⇒ `h` 有限且 `≤ 0`（习题 23.3-2/6） |
-| ŵ 改了权重，最短路为何不变 | 同起讫的所有路径只差常数 `h(起)-h(讫)`（伸缩相消），相对大小不变；环权重不变 ⇒ 负环保持 |
-| `ŵ(u,v)=0` 的含义 | 边 `(u,v)` 在某条 `s` 出发的最短路上「绷紧」（三角不等式取等） |
-| Floyd vs Johnson 怎么选 | 点数小/要矩阵/图稠密 ⇒ Floyd；稀疏大图 ⇒ Johnson；`E ≈ V²` 时 Johnson 退化为 `O(V³lg V)` 反而亏 |
-| 矩阵乘法法的定位 | 理论桥梁（最短路 ↔ 矩阵乘 ↔ 半环），实战不用；重复平方 `Θ(V³lg V)` 仍输 Floyd 一个 lg |
-| 邻接矩阵 vs 邻接表 | Floyd / 矩阵法用矩阵（要随机访问 `dᵢₖ`）；Johnson 用邻接表（稀疏图省空间） |
-
----
-
-## 九、LeetCode 题单 + 习题快问快答
-
-### 9.1 LeetCode 题单
-
-| 题号 | 题目 | 难度 | 考点 |
-|-----|------|-----|------|
-| 1334 | 阈值距离内邻居最少的城市 | 中 | **Floyd 模板**：跑完扫每行统计 ≤ threshold 的城市数 |
-| 2976 | 转换字符串的最小代价 I | 中 | 26 个字母的小图上 Floyd，再逐字符累加代价 |
-| 1462 | 课程表 IV | 中 | **传递闭包模板**：逻辑版 Floyd（or/and） |
-| 2192 | 有向无环图中节点的所有祖先 | 中 | 传递闭包的「第 j 列」= j 的祖先集 |
-| 841 | 钥匙和房间 | 中 | 可达性入门：传递闭包或 DFS |
-| 399 | 除法求值 | 中 | Floyd 变体：min/+ 换成 ×/÷（比值沿路径传播） |
-| 2642 | 设计可以求最短路径的图类 | 难 | **动态加边**：加边 (u,v) 后用 `d[i][j]=min(d[i][j], d[i][u]+w+d[v][j])` 以 `O(V²)` 增量更新（呼应思考题 23-1） |
-| 2959 | 关闭分部的可行集合数目 | 难 | 枚举保留子集（`2¹⁰`）+ Floyd 判每对距离 ≤ maxDistance |
-
-定位语：点数 ≤ 几百、要所有点对距离 ⇒ 无脑 Floyd（三重循环好写不翻车）；稀疏大图或还要路径本身 ⇒ Johnson / Dijkstra×V；问「可达不可达」⇒ 传递闭包；边会动态增加 ⇒ 学 2642 的增量更新。
-
-### 9.2 习题快问快答（第四版编号）
+### 从同一组定义作答
 
 - **23.1-2** `wᵢᵢ=0` 为何方便：递推（23.3）里 `k=j` 的项自动涵盖「不延长路径」情形，两个 min 合并为一式。
-- **23.1-3** `L^((0))` 对应普通矩阵乘的**单位矩阵** `I`（min-plus 半环的乘法单位元：对角 0、其余 ∞）。
-- **23.1-5** 单源最短路 = 行向量反复「乘」`W`：`d^((r)) = d^((r-1)) · W`（min-plus），初始 `d^((0)) = (0, ∞, …, ∞)`，每轮正好对应 Bellman-Ford 的一轮松弛。
-- **23.1-9** FASTER-APSP 判负环：结果矩阵对角线出现负数即有负环（与 Floyd 同一招）。
-- **23.1-10** 最短负环的边数：逐个算 `L^((1)), L^((2)), …`，首个使对角线出现负数的 `r` 即答案，`Θ(n⁴)`；缓存重复平方的矩阵再二分可加速。
+- **23.1-3** `L₀` 对应普通矩阵乘的单位矩阵：min-plus 的对角为 0、其余为 `∞`，左右乘它都不改变原矩阵。
+- **23.1-5** 单源最短路只要维护一行。起点 `s` 的位置为 0，其余为 `∞`；每次用上一轮的行向量乘 `W`。这正是**同步** Bellman–Ford：预算每次多一条边。常见原地松弛可能在一轮内传播多条边，不能要求中间值逐轮相同。
+- **23.1-9** 要用重复平方判负环，预算必须覆盖 **`n` 条边**，而不只是 `n−1`。简单负环可能恰有 `n` 条边；任何负闭合走法又必含简单负环。例如三点环 `1 → 2 → 3 → 1` 权重 `0,0,−1`，原算法在预算 2 停下，对角仍全零。改为 `M = square_to(W, n)`，检查是否有 `M[i,i] < 0`。
+- **23.1-10** 谓词“`Lᵣ` 有负对角元”随 `r` 单调。先检查 `r ≥ n` 的幂以判断存在性；若存在，缓存 `W, W², W⁴, …`（均为 min-plus 幂）。从 `r = 0` 的单位矩阵开始，从高位向低位试着增加预算：当前 `Lᵣ` 再乘 `W^(2ᵇ)`，仅在新预算不超过 `n` 且对角均非负时接受。最终 `r+1` 是最少边数，`O(n³ lg n)` 时间，缓存用 `O(n² lg n)` 空间。
 - **23.2-4** 原地版正确性：第 `k` 轮第 `k` 行/列不变（`dₖₖ=0`），读到新旧值无差别 ⇒ 空间 `Θ(n²)`。
 - **23.2-6** 负环检测：跑完查对角线 `dᵢᵢ < 0` 即可。
-- **23.3-2** 加 `s` 的目的：保证每个 `h(v) = δ(s,v)` **有限**（0 权边直达 ⇒ `h(v) ≤ 0`）；否则不可达点 `h = ∞`，重设权重无定义。
+- **23.3-2** 加 `s` 的目的：让每个顶点都可达，任何负环都能被检出；若无负环，则所有 `h(v)` 都是有限数，且不大于 0。
 - **23.3-3** 若 `w` 全非负：`h ≡ 0`（`δ(s,v) = 0`），`ŵ = w`，Johnson 退化为 Dijkstra × V。
 - **23.3-4** Greenstreet 教授的错误（`ŵ = w - w*`，`w*` 为最小边权）：路径新权重 `= w(p) - |p| · w*`，**边数不同的路径扣减量不同** ⇒ 最短路可能改变。反例：路径 A 一条边权 2，路径 B 五条边各权 1；原来 A(2) < B(5)，减 `w*=1` 后 A′(1) > B′(0)，翻转。
 - **23.3-5** 0 权环 ⇒ 环上每条边 `ŵ=0`：绕环求和 `Σ ŵ = Σ w = 0` 且每项 `≥ 0` ⇒ 全为 0。
 - **23.3-6** Michener 教授（不加 `s`、随便选源点）的反例：`G = ({a,b}, {(a,b,-1)})`，选 `s=b` ⇒ `h(a)=∞`，`ŵ(a,b)` 无定义；强连通图里 `h` 全有限 ⇒ 改法正确。
 
-### 9.3 思考题选
+### 两道章末思考题
 
-- **23-1 动态图的传递闭包**（边只增不减）：a) 插入 `(u,v)` 时对所有 `i,j` 执行 `T[i][j] |= T[i][u] && T[v][j]`，`O(V²)`；b) 两个各 `|V|/2` 顶点的「内部闭包已满」的子图之间加一条桥边 ⇒ `|V|²/4` 对从 0 变 1，`Ω(V²)` 不可避免；c) 均摊 `O(V³)`：仅当 `T[i][v]` 由 0 变 1 时才用 `v` 的行去「或」`i` 的行（`O(V)`），每个 `(i,v)` 至多发生一次 ⇒ 任意插入序列总时间 `O(V³)`。LeetCode 2642 的最短路版本用的是同一思想。
-- **23-2 ε-稠密图**（`|E| = Θ(V^(1+ε))`）：用 `d = Θ(V^(ε))` 的 `d` 叉堆（思考题 6-2），EXTRACT-MIN `O(dlog_d V) = O(V^(ε)/ε)`、DECREASE-KEY `O(log_d V) = O(1/ε)` ⇒ 单源最短路 `O(E/ε) = O(E)`（`ε` 为常数）；APSP 随之 `O(VE)`；有负权边时 Johnson 里的 Bellman-Ford 本来就是 `O(VE)` ⇒ 全程 `O(VE)`，无需斐波那契堆。
+- **23-1 动态图的传递闭包。** 从无边图（对角已真）开始，插入 `u → v` 后，任何新可达路径只须用新边一次，所以对原先能到 `u` 的每个 `i`，把 `v` 能到的所有 `j` 加入第 `i` 行，单次 `O(n²)`。在两个各有约 `n/2` 个点的强连通块之间加一条桥，显式闭包立即有 `Θ(n²)` 个布尔格需改。如何降低**整个序列**的代价？若 `i` 早已到 `v`，则它原来也能到 `v` 的所有后继，整行合并可以跳过。每次插入只花 `O(n)` 扫候选源；每次确实花 `O(n)` 合并，都能记账给一个新变真的 `(i,v)`。至多 `n²` 次不同边插入、至多 `n²` 次这样的合并，总计 `O(n³)`。
+- **23-2 ε-稠密图。** 若 `m = Θ(n^(1+ε))`、常数 `0 < ε ≤ 1`，选 `d = Θ(n^ε)` 的 `d` 叉堆。插入和减键至多上行 `O(log_d n) = O(1/ε)` 层；取最小下行时每层要扫描 `d` 个孩子，耗时 `O(d log_d n)`。在 Dijkstra 中有 `O(n)` 次取最小、`O(m)` 次减键，合计 `O((nd+m)/ε) = O(m)`。每个源跑一次即 `O(nm)`；有负边无负环时再加 Johnson 的预处理，仍为 `O(nm)`。
 
-### 9.4 章末注记
+### 章末注记
 
-矩阵乘法算法属「民间传说」（Lawler 记述）。Floyd-Warshall 算法归 Floyd [144]，他基于 Warshall [450] 的布尔矩阵传递闭包定理；Johnson 算法出自 [238]。后续进展：Fredman 用 `O(V^(5/2))` 次比较给出 `O(V³(lglg V/lg V)^(1/3))`；目前最快是 Williams 的 `O(V³ / 2^(Ω(√(lg V))))`。无向、无权图可借快速矩阵乘（Galil–Margalit、Seidel，`Õ(V^(ω))`）；无向整数权 `{1..W}` 最快为 Shoshan–Zwick 的 `O(W V^(ω) , p(VW))`；有向图目前最快是 Zwick 的 `O(W^(1/(4-ω)) V^(2+1/(4-ω)))`。Aho–Hopcroft–Ullman 提出的**闭半环**（closed semiring）是统一框架——Floyd-Warshall 与传递闭包都是其实例，Maggs–Plotkin 还用它求最小生成树。
+Lawler 把矩阵乘法式的最短路算法归于广泛流传的做法。Floyd 的算法基于 Warshall 关于布尔矩阵传递闭包的定理；Johnson 把最短路与重赋权联系起来。更统一的观点是 Aho、Hopcroft、Ullman 讨论的**闭半环**：同样的路径分解，换掉“如何拼接”和“如何汇合候选”，就分别得到距离与可达性。
+
+`Θ(n³)` 并非一般 APSP 的已证下界。原书注记列出 Fredman 的工作与 Williams 的 `O(n³ / 2^(Ω(√lg n)))` 界，还讨论了另一条路线：若普通矩阵乘可在 `O(n^ω)` 时间内完成，无向无权图可用 Galil–Margalit 或 Seidel 的方法做到 `n^ω` 乘一个多对数因子。若边权限定为 `1..W` 的整数，Shoshan–Zwick 对无向图的界为 `O(W n^ω p(nW))`，其中 `p` 有多对数上界。权值范围与有向性都是实质条件，不能把这些结论直接套到一般有向实权图上。
+
+### 相关练习
+
+| 题目 | 与本章的连接 |
+|---|---|
+| [1334. 阈值距离内邻居最少的城市](https://leetcode.cn/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/) | Floyd 后逐行统计其他城市；并列时按题意选编号较大的城市。 |
+| [2976. 转换字符串的最小代价 I](https://leetcode.cn/problems/minimum-cost-to-convert-string-i/) | 26 个字母建有向图，重边先取最小；按字符对查距离。 |
+| [1462. 课程表 IV](https://leetcode.cn/problems/course-schedule-iv/) | 先修关系是有方向的；区分先修与零步自达。 |
+| [2192. 有向无环图中一个节点的所有祖先](https://leetcode.cn/problems/all-ancestors-of-a-node-in-a-directed-acyclic-graph/) | 从可达表的**列**读祖先，去掉自身；也可按拓扑序传播集合。 |
+| [399. 除法求值](https://leetcode.cn/problems/evaluate-division/) | 拼接已知比值要相乘，反向边取倒数；不是对路径乘积求最小。 |
+| [2642. 设计可以求最短路径的图类](https://leetcode.cn/problems/design-graph-with-shortest-path-calculator/) | 插入正权边 `u → v`，比较旧值与 `D[i,u]+w+D[v,j]`，一次 `O(n²)`；对应 23-1 的加权版本。 |
+| [2959. 关闭分部的可行集合数目](https://leetcode.cn/problems/number-of-possible-sets-of-closing-branches/) | 每个保留子集上重新限制中间点；不能用可能经过已关闭分部的全图最短路。 |
 
 ---
 

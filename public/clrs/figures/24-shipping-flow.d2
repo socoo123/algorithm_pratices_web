@@ -1,0 +1,33 @@
+# 边上读流量/容量：两个出厂流量 11 与 8 构成值为 19 的可行流。
+...@reading-style
+
+grid-rows: 3
+grid-columns: 4
+horizontal-gap: 76
+vertical-gap: 8
+classes: {
+  station: {shape: circle; width: 46; height: 46; style: {font-size: 24; bold: true}}
+  route: {style: {font-size: 18; bold: true; italic: false; stroke-width: 2}}
+}
+a: {class: spacer}
+v1: v₁ {class: station}
+v3: v₃ {class: station}
+b: {class: spacer}
+s: s {class: station; style.double-border: true}
+c: {class: spacer}
+d: {class: spacer}
+t: t {class: station; style.double-border: true}
+e: {class: spacer}
+v2: v₂ {class: station}
+v4: v₄ {class: station}
+f: {class: spacer}
+
+s -> v1: 11/16 {class: route}
+s -> v2: 8/13 {class: route}
+v1 -> v3: 12/12 {class: route}
+v2 -> v1: 1/4 {class: route}
+v2 -> v4: 11/14 {class: route}
+v3 -> v2: 4/9 {class: route}
+v4 -> v3: 7/7 {class: route}
+v3 -> t: 15/20 {class: route}
+v4 -> t: 4/4 {class: route}

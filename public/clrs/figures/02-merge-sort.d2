@@ -1,0 +1,30 @@
+# 分到两个相邻子段后，只有等左右递归都返回有序结果，才能做最后一次归并。
+...@reading-style
+grid-columns: 1
+vertical-gap: 8
+
+# Eight separate cells per state; the gutter marks the split without moving any values.
+vars: {half: {class: [group; strip]}}
+divide: "切分：前四格 / 后四格" {class: heading}
+input: {
+  class: [group; strip]
+  left_half: { ...${half}; a: 12; b: 3; c: 7; d: 9 }
+  split: {class: spacer; width: 16}
+  right_half: { ...${half}; a: 14; b: 6; c: 11; d: 2 }
+}
+input.*.*.class: [cell; outline]
+sort: "递归返回：两段分别有序" {class: heading}
+sorted: {
+  class: [group; strip]
+  left_half: { ...${half}; a: 3; b: 7; c: 9; d: 12 }
+  split: {class: spacer; width: 16}
+  right_half: { ...${half}; a: 2; b: 6; c: 11; d: 14 }
+}
+sorted.*.*.class: [cell; outline]
+merge: "归并：依序写回整段" {class: heading}
+output: {
+  class: [group; strip]
+  *.class: cell
+  *.width: 48
+  a: 2; b: 3; c: 6; d: 7; e: 9; f: 11; g: 12; h: 14
+}

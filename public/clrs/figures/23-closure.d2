@@ -1,0 +1,12 @@
+# 1 没有出边；另外三点均能通过 4 到达 1。
+...@reading-style
+
+direction: right
+b: 2 {class: stop}
+c: 3 {class: stop}
+d: 4 {class: stop}
+a: 1 {class: stop; style.double-border: true}
+b <-> c
+b -> d
+d -> c
+d -> a

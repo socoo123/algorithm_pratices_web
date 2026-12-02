@@ -1,0 +1,25 @@
+# 交换后先缩小堆，16 和 14 才不会在下沉时重新被选作孩子。
+...@reading-style
+grid-columns: 1
+vertical-gap: 6
+vars: {row: {class: [group; strip]}}
+start: "建堆后：十个键都在堆内" {class: heading}
+full: {...${row}; a: 16; b: 14; c: 10; d: 8; e: 7; f: 9; g: 3; h: 2; i: 4; j: 1}
+first: "交换并缩堆：16 已归位，1 待下沉" {class: heading}
+swap: {...${row}; a: 1; b: 14; c: 10; d: 8; e: 7; f: 9; g: 3; h: 2; i: 4; j: 16 {class: [cell; focus]}}
+restore: "下沉结束：前九格恢复为最大堆" {class: heading}
+fixed: {...${row}; a: 14; b: 8; c: 10; d: 4; e: 7; f: 9; g: 3; h: 2; i: 1; j: 16 {class: [cell; focus]}}
+second: "下一轮结束：14、16 构成有序后缀" {class: heading}
+two: {...${row}; a: 10; b: 8; c: 9; d: 4; e: 7; f: 1; g: 3; h: 2; i: 14 {class: [cell; focus]}; j: 16 {class: [cell; focus]}}
+full.*.class: [cell; outline]
+swap.*.class: [cell; outline]
+fixed.*.class: [cell; outline]
+two.*.class: [cell; outline]
+swap.j.class: [cell; focus]
+fixed.j.class: [cell; focus]
+two.i.class: [cell; focus]
+two.j.class: [cell; focus]
+full.*.width: 38
+swap.*.width: 38
+fixed.*.width: 38
+two.*.width: 38

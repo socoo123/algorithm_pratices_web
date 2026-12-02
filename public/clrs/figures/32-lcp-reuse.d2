@@ -1,0 +1,11 @@
+# 在 ratatat 中丢掉已证相同的一对首字符，下一个文本起点保留长度 3 的下界。
+...@reading-style
+grid-columns: 1
+vertical-gap: 5
+old: "起点 2 与其前驱 4：前四格相等" {class: heading}
+long: {class: [group; strip]; *.class: [cell; outline]; a: a; b: t; c: a; d: t; e: a; f: t}
+short: {class: [group; strip]; *.class: [cell; outline]; a: a; b: t; c: a; d: t}
+next: "起点 3 与其前驱 5：复用 tat" {class: heading}
+longer: {class: [group; strip]; a: t {class: cell}; b: a {class: cell}; c: t {class: cell}; d: a {class: [cell; outline]}; e: t {class: [cell; outline]}}
+shorter: {class: [group; strip]; *.class: cell; a: t; b: a; c: t}
+stop_here: "前驱已到末尾，LCP = 3" {class: note}

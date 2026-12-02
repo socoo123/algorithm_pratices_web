@@ -1,5 +1,5 @@
 ---
-description: 算法导论（CLRS 4e）学习模块——大纲、按需正文、书/笔记路径
+description: 算法导论（CLRS 4e）学习模块——按章校订、D2 图、共享排版与四章一批的验收约定
 alwaysApply: true
 ---
 
@@ -12,43 +12,27 @@ alwaysApply: true
 写 / 校对任何一章时：
 
 1. **PDF 为准**：`/Users/zy/Downloads/IntroductiontoAlgorithms4th.pdf`（第 4 版）。结构、定义、伪代码名、定理与复杂度以书为准。
-2. **正文草稿来源**：用户指定时，从 `/Users/zy/ai_learn/book_reading/IntroductionToAlgorithms` 对应章 **抄入** `content/clrs/{slug}.md`，再由本侧做**页面展示优化**（见下）。  
-   不要在读者可见正文里提「旧笔记 / 纠正某笔记」；读者只应看到书上的正确讲法。
+2. **校订以站内正文为底稿**：`content/clrs/{slug}.md`。只有用户明确要求时才从 `/Users/zy/ai_learn/book_reading/IntroductionToAlgorithms` 导入指定章；不要用全量导入覆盖已修章节。读者只看正确讲法，旧错与修复依据放在交付说明。
 
 ## 落盘与索引
 
 - 正文：`content/clrs/{slug}.md`（如 `06-heapsort.md`）
-- 索引：`src/data/clrs-index.json` —— 写完后把对应章 `hasContent` 设为 `true`
+- 索引：`src/data/clrs-index.json`。`hasContent` 只表示有正文；`reviewed: true` 表示已按本规则校订并通过验收，不表示个人读完。
 - 辅助：`src/lib/clrs.ts`
 
-## 按需生成（重要）
+## 全书目标与单批模式
 
-- **不要**批量生成 25 章；只写用户点名的章/主题（如「生成堆 / 第六章」）。
-- 未就绪章节在大纲显示「待写」。
-- 改某一节时只动对应 md。
+- **全书目标**：以已验收的 01–04 章为样板，完成 CLRS 第 4 版余下章节。用户启动「CLRS 全书连续校订」后，每批通过下方验收即简报并开始下一批，不等逐批确认。设置或讨论目标本身不启动修订。
+- **批次与续跑**：05–08 → 09–12 → 13–16 → 17–20 → 21–24 → 25–28 → 29–32 → 33–35。启动或恢复时按索引找第一个未全部 `reviewed` 的批次，只补未完成章。未通过验收先修本批，不跳过，也不提前标记。用户叫停、遇到无法自行解决的阻塞或第 35 章验收通过时停止。
+- **单批仍可用**：`CLRS修复 NN-MM` 只修该批，交付即停。单章答疑、定点返修和“生成关键词”均不启动全书目标。
+- 只改当前批次所需的正文、插图和索引。复用首页、目录及共享阅读器；只在有具体共性缺陷时改共享组件，保留题解、随笔及未迁移章节的 Mermaid 支持。
 
-## 抄录后的页面优化（强制）
+## 每批怎样修、怎样验
 
-另一 agent 产出的深度稿常带浅色 Material Mermaid / LaTeX。落站后必须改到与**题解**一致、可渲染：
-
-### Mermaid（与 `solutions/base/*.md` 同款）
-
-站点 `MermaidBlock` 强制浅色字 + 深底；**禁止**浅色填充 + 深色字（如 `#FFE082` / `#90CAF9` / `#1f1f1f`），否则对比度翻车。
-
-统一写成：
-
-```
-style X fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2   // 起点 / 根
-style Y fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2   // 普通 / 处理
-style Z fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2   // 高亮 / 当前违规
-style W fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2   // 成功 / 结果
-style Bad fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2 // 错误 / 丢弃
-style Sub fill:#161722,stroke:#8be9fd,color:#f8f8f2 // subgraph 容器
-```
-
-- 节点 `style` 逐个写清（不要依赖浅色 `classDef`）
-- subgraph 标题宜短；长句用 `<br/>`
-- 特殊字符标签一律双引号包起来
+- **内容与代码**：按原书核对定义、证明条件、复杂度和伪代码；用同一组输入核对正文、图表、Java/Python 实现与输出。保留已有语言，写清下标和区间端点；注释解释不变式与边界，不逐行翻译代码。概念章不硬凑实现。
+- **插图**：以 01–04 成图为准。`public/clrs/figures/` 内的 `.d2` 复用 `reading-style.d2`，用 `d2 --scale 1 源.d2 成图.svg` 预渲染并由正文引用。数组画格、树画层、图画边、数值比较用表；一图一个结论，避免把段落装进流程框。简图优先，标清下标、方向和关键状态，不能只靠颜色辨认。
+- **排版**：沿用当前蓝白首页、宽正文和浅色／纸色／深色主题，不按章另起设计。行内公式与正文同色、无彩底，只有程序代码块用语法高亮。宽表和长代码在块内滚动。
+- **每批验收**：从最终正文提取并运行可执行示例，覆盖文中输入和修正边界；从源重渲染本批 D2，在桌面与窄屏实看浅深主题，确认图文一致、图注可读且不撑宽整页。若改共享阅读器，另抽查纸色、旧 Mermaid 题解和随笔。通过后才更新 `reviewed`；简报列出实修问题、实际验证结果和预览入口。
 
 ### 数学与排版（站点无 KaTeX）
 

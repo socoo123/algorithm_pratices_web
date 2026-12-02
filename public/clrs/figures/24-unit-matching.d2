@@ -1,0 +1,36 @@
+# 只取左右两层之间载流 1 的实线，恰好得到三对互不争用端点的匹配。
+...@reading-style
+
+grid-rows: 3
+grid-columns: 4
+horizontal-gap: 45
+vertical-gap: 16
+classes: {
+  station: {shape: circle; width: 46; height: 46; style: {font-size: 24; bold: true}}
+  used: {style.stroke-width: 3}
+  unused: {style: {stroke-dash: 5; stroke-width: 1}}
+}
+a: {class: spacer}
+u2: u₂ {class: station}
+v1: v₁ {class: station}
+b: {class: spacer}
+s: s {class: station; style.double-border: true}
+u1: u₁ {class: station}
+v2: v₂ {class: station}
+t: t {class: station; style.double-border: true}
+c: {class: spacer}
+u3: u₃ {class: station}
+v3: v₃ {class: station}
+d: {class: spacer}
+
+s -> u1: {class: used}
+s -> u2: {class: used}
+s -> u3: {class: used}
+u1 -> v1: {class: unused}
+u1 -> v2: {class: used}
+u2 -> v1: {class: used}
+u3 -> v2: {class: unused}
+u3 -> v3: {class: used}
+v1 -> t: {class: used}
+v2 -> t: {class: used}
+v3 -> t: {class: used}

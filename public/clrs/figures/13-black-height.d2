@@ -1,0 +1,28 @@
+# The four-edge path and the two-edge path each contribute two black nodes below 11.
+...@reading-style
+vars: {d2-config: {layout-engine: tala}}
+*.label.near: center-center
+classes: {
+  black: {width: 57; height: 37; style: {font-size: 22; bold: true; border-radius: 9; stroke-width: 2}}
+  red: {width: 57; height: 37; style: {font-size: 22; border-radius: 9; stroke-dash: 4; fill: transparent}}
+  leaf: {width: 56; height: 31; style: {font-size: 18; bold: true; border-radius: 3}}
+}
+r: 11B {class: black; left: 117; top: 0}
+a: 2R {class: red; left: 58; top: 60}
+b: 14B {class: black; left: 197; top: 60}
+c: 1B {class: black; left: 5; top: 120}
+d: 7B {class: black; left: 97; top: 120}
+e: NIL {class: leaf; left: 163; top: 120}
+f: 15R {class: red; left: 234; top: 120}
+g: 5R {class: red; left: 61; top: 180}
+h: 8R {class: red; left: 133; top: 180}
+i: NIL {class: leaf; left: 32; top: 240}
+r -- a: {style.stroke-width: 3}
+r -- b: {style.stroke-width: 3}
+a -- c
+a -- d: {style.stroke-width: 3}
+b -- e: {style.stroke-width: 3}
+b -- f
+d -- g: {style.stroke-width: 3}
+d -- h
+g -- i: {style.stroke-width: 3}

@@ -1,0 +1,24 @@
+# 提高键只会沿原位置的祖先链产生冲突，粗框跟着同一个对象上浮。
+...@reading-style
+grid-columns: 1
+vertical-gap: 4
+vars: {row: {class: [group; strip]}}
+legend: "只看从根到 x 的四个下标" {class: heading}
+indices: {...${row}; root: "A[1]"; second: "A[2]"; fourth: "A[4]"; ninth: "A[9]"}
+raise: "① 将 x 的键从 4 提到 15" {class: note}
+state1: {...${row}; root: 16; second: 14; fourth: 8; ninth: 15 {class: [cell; focus]}}
+lift: "② 与父交换，8 移到原叶子" {class: note}
+state2: {...${row}; root: 16; second: 14; fourth: 15 {class: [cell; focus]}; ninth: 8}
+stop_at: "③ 再换一次；16 ≥ 15，停在 A[2]" {class: note}
+state3: {...${row}; root: 16; second: 15 {class: [cell; focus]}; fourth: 14; ninth: 8}
+indices.*.class: [cell; outline]
+state1.*.class: [cell; outline]
+state2.*.class: [cell; outline]
+state3.*.class: [cell; outline]
+state1.ninth.class: [cell; focus]
+state2.fourth.class: [cell; focus]
+state3.second.class: [cell; focus]
+indices.*.width: 72
+state1.*.width: 72
+state2.*.width: 72
+state3.*.width: 72

@@ -1,0 +1,16 @@
+# 两个互不重叠的三次块都失败，但跨越边界的第 3 至 5 次仍然全是正面。
+...@reading-style
+grid-rows: 2
+horizontal-gap: 12
+vertical-gap: 6
+
+first: "第 1–3 次" {class: heading}
+second: "第 4–6 次" {class: heading}
+left_block: {
+  class: [group; strip]
+  a: H {class: [cell; outline]}; b: T {class: [cell; outline]}; c: H {class: [cell; focus]}
+}
+right_block: {
+  class: [group; strip]
+  d: H {class: [cell; focus]}; e: H {class: [cell; focus]}; f: T {class: [cell; outline]}
+}

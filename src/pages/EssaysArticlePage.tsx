@@ -104,7 +104,7 @@ export function EssaysArticlePage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+    <main className="article-shell">
       <div className="mb-6">
         <p className="font-mono text-xs text-dracula-comment">{article.hint}</p>
         <h1 className="mt-1 text-2xl font-semibold text-dracula-fg">{article.title}</h1>

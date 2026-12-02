@@ -104,11 +104,7 @@ export function ClrsArticlePage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-      <div className="mb-6">
-        <p className="font-mono text-xs text-dracula-comment">Chapter {chapter.number}</p>
-        <h1 className="mt-1 text-2xl font-semibold text-dracula-fg">{chapter.title}</h1>
-      </div>
+    <main className="article-shell">
       <MarkdownArticle source={md} />
     </main>
   );

@@ -1,0 +1,17 @@
+# 同一名单中只有前缀新纪录 5、8、10 触发雇佣；第二行的三个 1 就是总数。
+...@reading-style
+grid-columns: 1
+vertical-gap: 6
+
+arrival: "按面试先后读，左端是第 1 人" {class: heading}
+ranks: {
+  class: [group; strip]
+  a: 5 {class: [cell; focus]}; b: 2 {class: [cell; outline]}; c: 1 {class: [cell; outline]}; d: 8 {class: [cell; focus]}; e: 4 {class: [cell; outline]}
+  f: 7 {class: [cell; outline]}; g: 10 {class: [cell; focus]}; h: 9 {class: [cell; outline]}; i: 3 {class: [cell; outline]}; j: 6 {class: [cell; outline]}
+}
+indicators: {
+  class: [group; strip]
+  a: 1 {class: [cell; focus]}; b: 0 {class: [cell; outline]}; c: 0 {class: [cell; outline]}; d: 1 {class: [cell; focus]}; e: 0 {class: [cell; outline]}
+  f: 0 {class: [cell; outline]}; g: 1 {class: [cell; focus]}; h: 0 {class: [cell; outline]}; i: 0 {class: [cell; outline]}; j: 0 {class: [cell; outline]}
+}
+key: "上：能力排名　下：新纪录记 1，否则记 0" {class: note}

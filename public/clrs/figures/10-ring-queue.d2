@@ -1,0 +1,22 @@
+# 从 head 开始按循环下标读，tail 所指的槽不属于队列。
+...@reading-style
+grid-columns: 1
+vertical-gap: 3
+classes: {
+  slot: {width: 56; height: 42; style: {font-size: 24; stroke-width: 1}}
+  index: {width: 56; height: 32; style: {fill: transparent; stroke-width: 0; font-size: 19}}
+}
+title: "物理下标（从 1 起）" {class: heading}
+indices: {
+  class: [group; strip]
+  a: 1 {class: index}; b: 2 {class: index}; c: 3 {class: index}; d: 4 {class: index}
+}
+values: {
+  class: [group; strip]
+  a: 5 {class: slot}; b: — {class: [slot; outline]}; c: 3 {class: [slot; focus]}; d: 4 {class: slot}
+}
+pointers: {
+  class: [group; strip]
+  a: "" {class: index}; b: tail {class: index}; c: head {class: index}; d: "" {class: index}
+}
+read_order: "出队顺序：3 → 4 → 5" {class: note}

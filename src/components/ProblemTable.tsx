@@ -158,6 +158,7 @@ export function ProblemTable({ problems }: { problems: Problem[]; bankId: string
           <button
             key={f}
             type="button"
+            aria-pressed={filter === f}
             onClick={() => setFilter(f)}
             className={`rounded-lg px-3 py-1 text-xs ${
               filter === f
@@ -169,6 +170,7 @@ export function ProblemTable({ problems }: { problems: Problem[]; bankId: string
           </button>
         ))}
         <select
+          aria-label="筛选难度"
           value={difficulty}
           onChange={(e) => setDifficulty(e.target.value)}
           className="rounded-lg border border-dracula-current bg-dracula-bg-dark px-2 py-1 text-xs text-dracula-fg"
@@ -180,6 +182,7 @@ export function ProblemTable({ problems }: { problems: Problem[]; bankId: string
         </select>
         <input
           type="search"
+          aria-label="搜索题目、题号、考点"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="搜索题目、题号、考点…"
@@ -188,9 +191,9 @@ export function ProblemTable({ problems }: { problems: Problem[]; bankId: string
         <span className="text-xs text-dracula-comment">{filtered.length} 题</span>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-dracula-current/70 bg-dracula-bg-dark/50 backdrop-blur-xl">
+      <div className="overflow-x-auto rounded-xl border border-dracula-current bg-dracula-bg-dark">
         <table className="w-full min-w-[960px] border-collapse text-sm">
-          <thead className="sticky top-0 z-10 bg-dracula-bg-dark/95 backdrop-blur">
+          <thead className="sticky top-0 z-10 bg-dracula-bg">
             <tr className="border-b border-dracula-current text-left text-xs uppercase tracking-wide text-dracula-comment">
               <th className="px-3 py-3 font-medium">状态</th>
               <th className="px-2 py-3 font-medium">#</th>

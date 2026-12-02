@@ -1,342 +1,364 @@
-# 第九章：中位数和顺序统计量（Medians and Order Statistics）
+# 第九章：中位数和顺序统计量
 
-> **定位**：给定 n 个元素，找**第 i 小**的元素（顺序统计量）。朴素做法是排序后取——Θ(n lg n)。但选择问题比排序「容易」：不必排出全序，只需定位一个元素。本章给出三个**线性 Θ(n)** 算法：找 min/max（§9.1）、期望线性的 RANDOMIZED-SELECT（§9.2，quickselect）、最坏线性的 SELECT（§9.3，中位数的中位数/BFPRT）。
-> **与第 7 章的关系**：quickselect 是快排的「减治」兄弟——分区后**只递归一侧**而非两侧，故期望从 Θ(n lg n) 降到 Θ(n)。第 7 章已埋下伏笔，本章是它的主场。
-> **为什么能突破第 8 章的 Ω(n lg n) 下界**：那是**排序**的下界；选择不必排序，所以不受其限。
->
-> 对照第四版书页 228–244。
+要找一组数中第 8 小的数，必须知道第 1 小至第 7 小分别是谁吗？不必。只要能证明某个元素前面恰好有 7 个更小的元素，它就是答案。**排序要确定所有元素的相对次序，选择只要确定一个秩。** 因此，第 8 章比较排序的 `Ω(n lg n)` 下界并不妨碍本章在比较模型中做到线性时间。
 
----
+第 `i` 个**顺序统计量**是将 `n` 个数从小到大排列后的第 `i` 个，`1 ≤ i ≤ n`。第 1 个是最小值，第 `n` 个是最大值。奇数个数只有一个中位数，秩为 `(n+1)/2`；偶数个数有下、上两个中位数，秩分别为 `n/2`、`n/2+1`。**本章的「中位数」一律指下中位数**，统一写作第 `⌈n/2⌉` 小，不是把两个中间值取平均。
 
-## 一、同时找最小与最大（§9.1）
+全章沿用输入 `A = [3,7,2,8,1,6,5,4,10,12,9,11]`：下中位数是 `6`，上中位数是 `7`，我们要跟踪的第 `8` 小是 `8`。原书分析假设元素互异且可以两两比较，不要求它们是整数。下文伪代码和图按原书用 **从 1 开始的下标与秩，`A[p..r]` 含两端**；最后的代码只将数组下标改从 0 开始，秩仍从 1 开始。
 
-### 1.1 单独找 min：n−1 次，最优
+## 9.1 最小值与最大值：一次比较能排除谁？
 
-```
+```text
 MINIMUM(A, n)
-1  min = A[1]
-2  for i = 2 to n
-3      if min > A[i]
-4          min = A[i]
-5  return min
+    m = A[1]
+    for j = 2 to n
+        if A[j] < m
+            m = A[j]
+    return m
 ```
 
-n−1 次比较，且是**最优**的（锦标赛论证：n−1 个元素必须各输一次才能被排除）。
+检查 `A[j]` 前，`m` 是 `A[1..j−1]` 的最小值；一次比较就把该结论延长到 `A[j]`。算法恰用 `n−1` 次元素比较。这个数还能少吗？把比较看成“小者胜”的比赛：除最后的最小者外，每个元素都必须至少败一次，否则它仍可能是最小者。一次比较至多制造一个首次落败者，故至少需要 `n−1` 次。只找最大值同理。
 
-### 1.2 同时找 min 和 max：⌈3n/2⌉ 次
+### 同时找两端，不必重复扫两遍
 
-独立找各需 n−1 次，共 2n−2。但可优化：**成对处理**。每对元素先互相比较（1 次），较小者与当前 min 比、较大者与当前 max 比（2 次），即每 2 个元素用 3 次比较。
+独立做两次扫描需要 `2n−2` 次比较。换成**先在一对新元素内部比一次**：较小者不可能改进最大值，较大者不可能改进最小值。于是只需让较小者挑战当前 `min`，较大者挑战当前 `max`。处理完这对，`min`、`max` 仍是所有已处理元素的两端。用样例可从头数出每一次更新：
 
-```
-合计: ⌈3n/2⌉ 次        // 奇数 n: 3⌊n/2⌋；偶数 n: 3n/2 − 2
-```
+| 新读入的一对 | 已读部分的 `(min, max)` | 累计元素比较 |
+|---|---|---:|
+| `(3,7)`：直接初始化 | `(3,7)` | 1 |
+| `(2,8)` | `(2,8)` | 4 |
+| `(1,6)` | `(1,8)` | 7 |
+| `(5,4)` | `(1,8)` | 10 |
+| `(10,12)` | `(1,12)` | 13 |
+| `(9,11)` | `(1,12)` | 16 |
 
-> 比独立的 2n−2 节省约 25%。下界也是 ⌈3n/2⌉−2（习题 9.1-4），故成对法渐近最优。
+若 `n` 为奇数，用第一个元素同时初始化两端，不花比较，余下 `(n−1)/2` 对各花 3 次；若 `n` 为偶数，第一对只花 1 次，余下 `(n−2)/2` 对各花 3 次。因此奇数时恰为 `3⌊n/2⌋`，偶数时恰为 `3n/2−2`。全书给的统一上界是 `3⌊n/2⌋`；**统一的精确次数是 `⌈3n/2⌉−2`**。取 `n=1` 得 0，取 `n=2` 得 1；样例的 16 次比独立扫描的 22 次少 6 次。
 
-### 1.3 经典习题
+**为什么这也是最坏情况下界？** 起初每个元素都有“可能最大”和“可能最小”两项资格，最后只剩两项，必须消掉 `2n−2` 项。比较两个从未出场的数，一次就能让较小者失去最大资格、较大者失去最小资格；这样的相遇至多 `⌊n/2⌋` 次。其余比较，对手可让一次至多消掉一项：例如只有最大资格的数与新人比，就回答前者较大；只有最小资格的数与新人比，就回答前者较小。两种单项候选相遇时让最大候选较大；同类相遇只淘汰一个候选。这些回答与既有比较相容：最大候选从未被证实小于别人，最小候选从未被证实大于别人。已经两项皆失的数本身也不会再失资格。因此至少要 `2n−2−⌊n/2⌋ = ⌈3n/2⌉−2` 次，成对法达到这个界（习题 9.1-4）。
 
-- **9.1-1**　找**第二小**用 n + ⌈lg n⌉ − 2 次比较：锦标赛找最小（n−1 次），第二小一定输给了冠军，冠军沿途比较 ⌈lg n⌉ 次，在其中找最小（⌈lg n⌉−1 次）。
-- **9.1-3**　25 匹马、5 赛道找**前 3 快**，最少 **7 场**（经典面试题）。
+## 9.2 期望线性选择：分区以后，只追一个秩
 
----
+第 7 章的 `RANDOMIZED-PARTITION` 在 `A[p..r]` 内等概率选一个位置，把它换到末尾，按该主元做 Lomuto 分区。返回的 `q` 是**数组下标**：`A[p..q−1]` 不大于主元 `A[q]`，`A[q+1..r]` 大于它。于是主元在当前子数组内的**局部秩**是 `k = q−p+1`。快速排序要分别排好两边；选择既不要求排好两边，也不需要访问已经排除的一边。
 
-## 二、期望线性选择：RANDOMIZED-SELECT（§9.2，quickselect）
-
-### 2.1 思路
-
-借用快排的分区：分区后 pivot 位于位置 q。若要找第 i 小：
-
-- i == q−p+1 → pivot 就是答案；
-- i < q−p+1 → 只递归**左**子数组；
-- i > q−p+1 → 只递归**右**子数组（i 减去左侧元素数）。
-
-**关键区别快排**：快排两侧都递归（T(n)=2T(n/2)+Θ(n)=Θ(n lg n)），quickselect 只递归一侧（T(n)=T(n/2)+Θ(n)=Θ(n)）。
-
-### 2.2 伪代码（CLRS 第四版，1-indexed）
-
-```
-RANDOMIZED-SELECT(A, p, r, i)        // 找 A[p..r] 中第 i 小
-1  if p == r return A[p]
-2  q = RANDOMIZED-PARTITION(A, p, r)  // 复用第 7 章
-3  k = q - p + 1                       // A[p..q] 的元素数（含 pivot）
-4  if i == k return A[q]               // pivot 即答案
-5  elseif i < k return RANDOMIZED-SELECT(A, p, q-1, i)
-6  else return RANDOMIZED-SELECT(A, q+1, r, i-k)
+```text
+RANDOMIZED-SELECT(A, p, r, i)
+    if p == r
+        return A[p]
+    q = RANDOMIZED-PARTITION(A, p, r)
+    k = q − p + 1
+    if i == k
+        return A[q]
+    if i < k
+        return RANDOMIZED-SELECT(A, p, q−1, i)
+    return RANDOMIZED-SELECT(A, q+1, r, i−k)
 ```
 
-### 2.3 复杂度
+维持的承诺是“答案为 `A[p..r]` 的第 `i` 小”。向左时前面没有元素被跳过，`i` 不变；向右时跳过**左侧和主元自己共 `k` 个**，故减 `k`，不是减 `k−1`。由 `i < k` 得左侧至少容得下 `i` 个；由 `i > k` 得 `1 ≤ i−k ≤ r−q`。两个递归都不会进入空段，单元素时 `i` 只能为 1。
 
-- **最坏 Θ(n²)**：每次都选到最差 pivot（如已排序输入 + 固定取端点）。
-- **期望 Θ(n)**：随机化后，每次分区**有常数概率**把问题规模缩减到原来的一个分数，递归规模构成下降几何级数：n + cn + c²n + … = Θ(n)。
+### 同一输入，一条可能的随机路径
 
-> 一句话直觉：「每次只走一侧，且随机 pivot 让规模大致折半 → n + n/2 + n/4 + … < 2n。」
+仍找第 8 小。假设三次抽到的主元**值**依次是 `4, 10, 8`；这不是说总要这样抽。表中每一行都是分区**前**的调用参数，末列给出分区结果所决定的下一步。
 
-> RANDOMIZED-SELECT 用的是第 5 章的「随机化算法」思想：对任意输入都给期望 Θ(n)，敌人无法构造最坏输入。
+| `p..r` | 局部 `i` | 主元值 | 落点 `q` | 局部 `k` | 下一步 |
+|---|---:|---:|---:|---:|---|
+| `1..12` | 8 | 4 | 4 | 4 | 向右，到 `5..12` 找第 `8−4=4` 小 |
+| `5..12` | 4 | 10 | 10 | 6 | 向左，到 `5..9` 仍找第 4 小 |
+| `5..9` | 4 | 8 | 8 | 4 | 命中，返回 `8` |
 
----
+![以 4 分区后丢弃包含主元的四个位置，未排序的右段接手局部秩 4](/clrs/figures/09-rank-update.svg)
 
-## 三、最坏线性选择：SELECT（§9.3，中位数的中位数 / BFPRT）
+图 9-A　第一次分区后，右段的第四**个位置**装的是 `11`，但右段的第四**小**是 `8`。一次分区只把主元放到了正确位置，并没有把整段排好。
 
-### 3.1 为什么需要它
+### 为什么是期望线性，而不是每次都能折半？
 
-RANDOMIZED-SELECT 最坏 Θ(n²)。实时系统、对抗环境下要**保证**最坏 Θ(n)。SELECT 通过「**递归地找一个好 pivot**」做到。
+如果找最小值却总抽中当前最大值，只去掉一个元素，一条运行路径就要 `Θ(n + (n−1) + … + 2) = Θ(n²)`。随机化并没有消灭这条路径，而是使它不再由输入的排列决定。下面的期望针对**固定的互异输入、固定的目标秩、随机的主元选择**，不假设输入是随机排列。
 
-### 3.2 思路：中位数的中位数
+设当前有 `m` 个候选。若下一步至多剩 `3m/4` 个，称这次分区**有帮助**（直接命中也算）。删去排序后两端各 `⌈m/4⌉−1` 个，剩下的“中间一半”至少有 `m/2` 个元素。其中任何一个作主元，往哪边走都至少能排除 `⌈m/4⌉` 个（含主元），留下至多 `m−⌈m/4⌉ = ⌊3m/4⌋` 个。故**每次在已知历史的条件下，有帮助的概率至少为 `1/2`**（引理 9.1）；落在中间一半之外也可能有帮助。
 
-直接随机选 pivot 无法保证质量。SELECT 的巧思：**先花 Θ(n) 找一个保证「30% 好」的 pivot**——
+按有帮助的分区给工作分代。经历 `t` 次这样的分区后，当前规模至多 `n(3/4)ᵗ`，此代内只会更小。下一次成功前连续失败 `s` 次的概率至多为 `(1/2)ˢ`，所以此代期望至多做 `1 + 1/2 + 1/4 + … = 2` 次分区（提前命中只会更少）。每次元素比较少于当前规模，期望总比较数不超过 `2n(1 + 3/4 + (3/4)² + …) = 8n`。第一次分区本身要扫描全段，给出 `Ω(n)`，因此定理 9.2 得到的是**期望 `Θ(n)`，最坏仍是 `Θ(n²)`**。
 
-1. 把 n 个元素**每 5 个一组**（共 ⌈n/5⌉ 组），各组内部排序取中位数；
-2. **递归**调用 SELECT 找这些组中位数的「中位数 x」；
-3. 用 x 作 pivot 分区。
+## 9.3 最坏线性选择：先递归造一个有保证的主元
 
-### 3.3 pivot 质量保证：30% 定理
+`SELECT` 不赌主元的秩，也不要求它正好是全段中位数。要保证最坏线性，只需让它足够居中，且为选它付出的工作足够少。第四版把这两个条件落实在一段原地的五元组操作上。
 
-x 是「中位数的中位数」。至少**一半组**的中位数 ≥ x；每个这样的组里有 3 个元素 ≥ 其组中位数 ≥ x。所以：
-
+```text
+SELECT(A, p, r, i)
+    while (r−p+1) mod 5 ≠ 0
+        for j = p+1 to r
+            if A[p] > A[j]
+                exchange A[p] with A[j]
+        if i == 1
+            return A[p]
+        p = p+1
+        i = i−1
+    g = (r−p+1)/5
+    for j = p to p+g−1
+        sort A[j], A[j+g], A[j+2g], A[j+3g], A[j+4g] in place
+    x = SELECT(A, p+2g, p+3g−1, ⌈g/2⌉)
+    q = PARTITION-AROUND(A, p, r, x)
+    k = q−p+1
+    if i == k
+        return A[q]
+    if i < k
+        return SELECT(A, p, q−1, i)
+    return SELECT(A, q+1, r, i−k)
 ```
-≥ 3(⌊g/2⌋ + 1) ≥ 3g/2 个元素 ≥ x    （g = ⌈n/5⌉；含 x 自己那一组）
-同理 ≥ 3g/2 ≥ 3n/10 个元素 ≤ x
-→ 低侧至多 5g − 3g/2 = 7g/2 ≤ 7n/10
-```
 
-（这是「7n/10」的来源，Figure 9.3 可视化：每个组是一列，中位数在中间行，x 把组中位数分两侧。）
+1. **先凑足整组。** 每轮将当前最小值换到 `A[p]`。若恰要最小值就返回，否则删掉它，同时令 `p` 加 1、`i` 减 1。至多扫 4 轮就得到 5 的倍数，总代价为 `O(n)`。当长度小于 5 时，这个循环本身就会选出答案，不会造出 0 个组。随便丢掉尾部几个数则不能这样更新秩。
+2. **五行，`g` 列，每列是一组。** 把剩下的 `5g` 个数想成按行铺开的五行数组。固定起点 `j`，隔 `g` 个位置取一个，一共取 5 个；只在这五个位置之间插入排序。这样每组的第三个数是组中位数，所有组中位数天然连续地存放在 `A[p+2g..p+3g−1]`。没有残缺组，也没有另建“中位数数组”。
+3. **第一次递归造主元，第二次才追答案。** 在这连续 `g` 个组中位数里选第 `⌈g/2⌉` 小的值 `x`。`PARTITION-AROUND` 在当前整段中找到 `x`，移至末尾，再像第 7 章一样分区，返回落点 `q`。`x` 是组中位数的下中位数，不一定是全段中位数。由 `k` 与 `i` 的比较，最多再进一侧；正确性与 §9.2 同理。第一次递归可能重排中间行，但不改变已经证实的**值与值之间**的大小关系。
 
-### 3.4 递归式与 Θ(n)（Theorem 9.3）
+### 第 8 小如何经过这两种递归？
 
-```
-T(n) ≤ T(n/5) + T(7n/10) + Θ(n)
-       找 pivot   递归一侧   分组+分区
-```
+在 12 个样例元素中依次剥掉 `1, 2`，目标从第 8 小变为第 6 小。此时 `p=3, r=12, g=2`，活动段为 `[7,8,3,6,5,4,10,12,9,11]`。第一组下标 `3,5,7,9,11`，取到 `[7,3,5,10,9]`；第二组下标 `4,6,8,10,12`，取到 `[8,6,4,12,11]`。各自在本列排序得到下图。
 
-代入法证 T(n) ≤ cn：`c·n/5 + c·7n/10 + an = 9cn/10 + an ≤ cn`（取 c ≥ 10a 使 c/10 主导 an）。故 **T(n) = Θ(n)**。
+![五行两列按列排序后，带粗框的中间行就是连续子数组 A[7..8]](/clrs/figures/09-median-row.svg)
 
-### 3.5 为什么是 5？
+图 9-B　横着读是数组的存储顺序，竖着读才是排序的一组。递归只看粗框的 `[7,8]`，取第 `⌈2/2⌉=1` 小，返回 `x=7`。
 
-- 分组 3：T(n) ≤ T(n/3) + T(2n/3) + Θ(n)，两系数和 = 1，**不收敛**到 Θ(n)（退化为 Θ(n lg n)）。
-- 分组 5：1/5 + 7/10 = 9/10 < 1，收敛 Θ(n)。
-- 分组 7：1/7 + 5/7 < 1 也收敛，但常数更大。
+回到 `A[3..12]` 用 `7` 分区，落点 `q=7`，局部秩 `k=7−3+1=5`。目标 `6>5`，故要在右段 `[8,9,11,10,12]` 找第 `6−5=1` 小。此段恰有 5 个，排好唯一一列，取主元 `10`；目标在左段 `[8,9]`。长度不整除 5，扫描得到最小值 `8`，此时 `i=1`，返回。两种算法找的是同一个值，但这里没有一步依赖随机数。
 
-**5 是让递归收敛的最小分组**，常数因子最优。
+### 为什么一侧至多有 `7n/10` 个？
 
-### 3.6 第四版的精妙：列式原地分组
+以进入本次调用时的长度为 `n`。剥掉余数后恰剩 `5g` 个，`g=⌊n/5⌋`（未提前返回时）。设 `x` 是 `g` 个列中位数中的第 `⌈g/2⌉` 小。想象按中位数的大小把列分居 `x` 两旁，只是为了**计数**，程序并不对列排序。
 
-第四版 SELECT 把第 j 组的 5 个元素排成 `A[j], A[j+g], A[j+2g], A[j+3g], A[j+4g]`（步长 g = ⌈n/5⌉），组内排序后，**所有组中位数天然落在 `A[p+2g .. p+3g-1]`**——于是「递归找中位数的中位数」直接在原数组中段进行，无需额外数组。这是第四版相对第三版「收集中位数到新数组」的改进。
+| 可确认与 `x` 的关系 | 满足条件的列中位数个数（含 `x`） | 每列能担保的元素 | 总数下界 |
+|---|---:|---|---:|
+| 不大于 `x` | `⌈g/2⌉` | 本列最小的 3 个 | `3⌈g/2⌉ ≥ 3g/2` |
+| 不小于 `x` | `⌊g/2⌋+1` | 本列最大的 3 个 | `3(⌊g/2⌋+1) ≥ 3g/2` |
 
-> 下面的代码用更直观的「中位数收集到前缀」写法（逻辑等价、易读），便于理解和对拍。
+两项都包含 `x`，不能把它们当成“严格小于”和“严格大于”的数目。互异元素按 `x` 分区时，递归的左侧不含任何 `≥ x` 的数，右侧不含任何 `≤ x` 的数。无论进哪侧，长度均至多为 `5g−3g/2 = 7g/2 ≤ 7n/10`。样例 `g=2` 时，光凭列次序便知道 `3,5,7` 不会进右侧，`7,9,10` 和 `8,11,12` 不会进左侧；`4,6` 与 `7` 的关系不必从列结构猜测，分区时自会比较。
 
----
+令 `T(n)` 表示长度**至多**为 `n` 的输入的最坏时间，则它单调不减。剥余数、排序 `g` 个固定长度的列、线性分区，合计 `O(n)`。另有**两项不同的递归代价**：中间行最多 `n/5`，目标侧最多 `7n/10`。取整后有
 
-## 四、代码实现（Java + Python）
+`T(n) ≤ T(⌊n/5⌋) + T(⌊7n/10⌋) + an`，其中 `a` 是常数，`n ≥ 5`。
 
-两个算法，0-indexed。RANDOMIZED-SELECT 复用第 7 章的 Lomuto 分区；SELECT 用「中位数收集到前缀」写法（修正了原笔记的错误实现）。
+归纳假设较小规模 `T(s) ≤ cs`，右边至多 `cn/5 + 7cn/10 + an = 9cn/10 + an`。取 `c ≥ 10a`，并增大到足以覆盖 `n ≤ 4` 的基例，就得到 `T(n) ≤ cn`。排完所有五元组本身就需线性工作（例如 `n` 是 5 的倍数时），故定理 9.3 的**最坏时间是 `Θ(n)`**。关键不是笼统地说“每次去掉三成”，而是两个子问题的规模系数和 `1/5+7/10=9/10 < 1`，余下的一成足以支付本层工作。
 
-### Java
+## Java 与 Python：保留局部秩，原地选择
+
+两份实现均约定非空输入、`1 ≤ i ≤ n`。成对求极值不修改输入；两个选择函数会重排数组，需要保留原序时由调用者复制。随机选择把唯一的递归改成循环；确定性选择只对中间行递归，追目标的那一侧用循环。这只是消去尾递归，列的步长、剥最小值的时机和递归的中位数秩均不变。
 
 ```java
-import java.util.*;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.Random;
 
 public class OrderStatistics {
-    // ===== RANDOMIZED-SELECT（§9.2）：第 k 小，k 为 0-indexed =====
-    public static int randomizedSelect(int[] a, int k) {
-        int lo = 0, hi = a.length - 1;
-        while (lo < hi) {
-            int q = randomPartition(a, lo, hi);
-            if (q == k) return a[q];
-            else if (k < q) hi = q - 1;
-            else lo = q + 1;
+    public static int[] minmax(int[] a) {
+        if (a.length == 0) throw new IllegalArgumentException("empty array");
+        int min = a[0], max = a[0], j = 1;
+        if (a.length % 2 == 0) {
+            if (a[1] < min) min = a[1]; else max = a[1];
+            j = 2;
         }
-        return a[lo];
-    }
-    private static int randomPartition(int[] a, int lo, int hi) {
-        swap(a, lo + ThreadLocalRandom.current().nextInt(hi - lo + 1), hi);
-        int x = a[hi], i = lo - 1;
-        for (int j = lo; j < hi; j++) if (a[j] <= x) swap(a, ++i, j);
-        swap(a, i + 1, hi);
-        return i + 1;
+        for (; j < a.length; j += 2) {
+            int small = a[j], large = a[j + 1];
+            if (small > large) { small = a[j + 1]; large = a[j]; }
+            if (small < min) min = small;
+            if (large > max) max = large;
+        }
+        return new int[]{min, max};
     }
 
-    // ===== SELECT（§9.3，中位数的中位数，最坏 Θ(n)）：第 k 小，k 为 0-indexed =====
-    public static int select(int[] a, int lo, int hi, int k) {
+    private static void checkRank(int[] a, int i) {
+        if (i < 1 || i > a.length) throw new IllegalArgumentException("invalid rank");
+    }
+
+    private static void swap(int[] a, int j, int k) {
+        int t = a[j]; a[j] = a[k]; a[k] = t;
+    }
+
+    // 按位置 t 的值分区；返回 q 左侧有 q−p 个不大于主元的元素。
+    private static int partition(int[] a, int p, int r, int t) {
+        swap(a, t, r);
+        int x = a[r], q = p;
+        for (int j = p; j < r; j++)
+            if (a[j] <= x) swap(a, q++, j);
+        swap(a, q, r);
+        return q;
+    }
+
+    public static int randomizedSelect(int[] a, int i, Random rng) {
+        checkRank(a, i);
+        int p = 0, r = a.length - 1;
+        while (p < r) {
+            int q = partition(a, p, r, p + rng.nextInt(r - p + 1));
+            int k = q - p + 1;
+            if (i == k) return a[q];
+            if (i < k) r = q - 1;
+            else { p = q + 1; i -= k; }
+        }
+        return a[p];
+    }
+
+    public static int select(int[] a, int i) {
+        checkRank(a, i);
+        return select(a, 0, a.length - 1, i);
+    }
+
+    private static int select(int[] a, int p, int r, int i) {
         while (true) {
-            if (hi - lo < 5) {                       // 小数组直接插排
-                insertSort(a, lo, hi);
-                return a[lo + k];
+            while ((r - p + 1) % 5 != 0) {
+                for (int j = p + 1; j <= r; j++)
+                    if (a[p] > a[j]) swap(a, p, j);
+                if (i == 1) return a[p];
+                p++; i--;
             }
-            int g = (hi - lo + 1) / 5;               // 5 元素组数
-            for (int j = 0; j < g; j++) {
-                insertSort(a, lo + 5 * j, lo + 5 * j + 4);
-                swap(a, lo + j, lo + 5 * j + 2);     // 组中位数收集到前 g 位
+            int g = (r - p + 1) / 5;
+            for (int j = p; j < p + g; j++) {
+                // 插入第 row 行的元素，只移动同一列的前驱。
+                for (int row = 1; row < 5; row++) {
+                    int k = j + row * g, value = a[k];
+                    while (k - j >= g && a[k - g] > value) {
+                        a[k] = a[k - g]; k -= g;
+                    }
+                    a[k] = value;
+                }
             }
-            int x = select(a, lo, lo + g - 1, g / 2);// 递归找中位数的中位数
-            int q = partitionAround(a, lo, hi, x);   // 围绕 x 分区
-            int rank = q - lo;
-            if (k == rank) return a[q];
-            else if (k < rank) hi = q - 1;
-            else { k -= rank + 1; lo = q + 1; }
+            int m = p + 2 * g;
+            int x = select(a, m, m + g - 1, (g + 1) / 2);
+            int t = m;
+            while (a[t] != x) t++;  // x 必在刚刚递归处理的中间行内
+            int q = partition(a, p, r, t), k = q - p + 1;
+            if (i == k) return a[q];
+            if (i < k) r = q - 1;
+            else { p = q + 1; i -= k; }
         }
     }
-    public static int select(int[] a, int k) { return select(a, 0, a.length - 1, k); }
-
-    // 围绕值 x 分区（先线性找到 x 的位置，再 Lomuto）
-    private static int partitionAround(int[] a, int lo, int hi, int x) {
-        int idx = lo; while (a[idx] != x) idx++;
-        swap(a, idx, hi);
-        int i = lo - 1;
-        for (int j = lo; j < hi; j++) if (a[j] <= x) swap(a, ++i, j);
-        swap(a, i + 1, hi);
-        return i + 1;
-    }
-    private static void insertSort(int[] a, int lo, int hi) {
-        for (int i = lo + 1; i <= hi; i++) {
-            int key = a[i], j = i - 1;
-            while (j >= lo && a[j] > key) { a[j + 1] = a[j]; j--; }
-            a[j + 1] = key;
-        }
-    }
-    private static void swap(int[] a, int i, int j) { int t = a[i]; a[i] = a[j]; a[j] = t; }
 
     public static void main(String[] args) {
-        int[] a = {3, 7, 2, 8, 1, 6, 5, 4};
-        for (int k = 0; k < a.length; k++)
-            System.out.printf("第 %d 小: rand=%d sel=%d%n", k + 1,
-                    randomizedSelect(a.clone(), k), select(a.clone(), k));
+        int[] a = {3,7,2,8,1,6,5,4,10,12,9,11};
+        int[] ends = minmax(a);
+        System.out.printf("min=%d max=%d%n", ends[0], ends[1]);
+        System.out.printf("random=%d select=%d%n",
+                randomizedSelect(a.clone(), 8, new Random(9)), select(a, 8));
     }
 }
 ```
-
-### Python
 
 ```python
 import random
 
 
-def randomized_select(a, k):
-    """RANDOMIZED-SELECT（§9.2）：第 k 小，k 为 0-indexed。"""
-    a = a[:]
-    lo, hi = 0, len(a) - 1
-    while lo < hi:
-        q = _random_partition(a, lo, hi)
-        if q == k:
-            return a[q]
-        elif k < q:
-            hi = q - 1
+def minmax(a):
+    if not a:
+        raise ValueError("empty array")
+    lo = hi = a[0]
+    j = 1
+    if len(a) % 2 == 0:
+        if a[1] < lo:
+            lo = a[1]
         else:
-            lo = q + 1
-    return a[lo]
+            hi = a[1]
+        j = 2
+    for j in range(j, len(a), 2):
+        small, large = a[j], a[j + 1]
+        if small > large:
+            small, large = large, small
+        if small < lo:
+            lo = small
+        if large > hi:
+            hi = large
+    return lo, hi
 
-def _random_partition(a, lo, hi):
-    pivot = random.randint(lo, hi)
-    a[pivot], a[hi] = a[hi], a[pivot]
-    x, i = a[hi], lo - 1
-    for j in range(lo, hi):
+
+def _partition(a, p, r, t):
+    a[t], a[r] = a[r], a[t]
+    x, q = a[r], p
+    for j in range(p, r):
         if a[j] <= x:
-            i += 1
-            a[i], a[j] = a[j], a[i]
-    a[i + 1], a[hi] = a[hi], a[i + 1]
-    return i + 1
+            a[q], a[j] = a[j], a[q]
+            q += 1
+    a[q], a[r] = a[r], a[q]
+    return q
 
 
-def select(a, k):
-    """SELECT（§9.3，中位数的中位数，最坏 Θ(n)）：第 k 小，k 为 0-indexed。"""
-    a = a[:]
-    lo, hi = 0, len(a) - 1
+def randomized_select(a, i, rng=random):
+    if not 1 <= i <= len(a):
+        raise ValueError("invalid rank")
+    p, r = 0, len(a) - 1
+    while p < r:
+        q = _partition(a, p, r, rng.randrange(p, r + 1))
+        k = q - p + 1
+        if i == k:
+            return a[q]
+        if i < k:
+            r = q - 1
+        else:
+            p, i = q + 1, i - k
+    return a[p]
+
+
+def select(a, i):
+    if not 1 <= i <= len(a):
+        raise ValueError("invalid rank")
+    return _select(a, 0, len(a) - 1, i)
+
+
+def _select(a, p, r, i):
     while True:
-        if hi - lo < 5:
-            a[lo:hi + 1] = sorted(a[lo:hi + 1])
-            return a[lo + k]
-        g = (hi - lo + 1) // 5
-        for j in range(g):
-            seg = slice(lo + 5 * j, lo + 5 * j + 5)
-            a[seg] = sorted(a[seg])
-            a[lo + j], a[lo + 5 * j + 2] = a[lo + 5 * j + 2], a[lo + j]
-        x = select(a[lo:lo + g], g // 2)            # 递归找中位数的中位数
-        q = _partition_around(a, lo, hi, x)
-        rank = q - lo
-        if k == rank:
+        while (r - p + 1) % 5:
+            for j in range(p + 1, r + 1):
+                if a[p] > a[j]:
+                    a[p], a[j] = a[j], a[p]
+            if i == 1:
+                return a[p]
+            p, i = p + 1, i - 1
+        g = (r - p + 1) // 5
+        for j in range(p, p + g):
+            for row in range(1, 5):
+                k = j + row * g
+                value = a[k]
+                while k - j >= g and a[k - g] > value:
+                    a[k] = a[k - g]
+                    k -= g
+                a[k] = value
+        m = p + 2 * g
+        x = _select(a, m, m + g - 1, (g + 1) // 2)
+        q = _partition(a, p, r, a.index(x, m, m + g))
+        k = q - p + 1
+        if i == k:
             return a[q]
-        elif k < rank:
-            hi = q - 1
+        if i < k:
+            r = q - 1
         else:
-            k -= rank + 1
-            lo = q + 1
-
-def _partition_around(a, lo, hi, x):
-    idx = a.index(x, lo, hi + 1)
-    a[idx], a[hi] = a[hi], a[idx]
-    i = lo - 1
-    for j in range(lo, hi):
-        if a[j] <= x:
-            i += 1
-            a[i], a[j] = a[j], a[i]
-    a[i + 1], a[hi] = a[hi], a[i + 1]
-    return i + 1
+            p, i = q + 1, i - k
 
 
 if __name__ == "__main__":
-    a = [3, 7, 2, 8, 1, 6, 5, 4]
-    for k in range(len(a)):
-        print(f"第 {k+1} 小: rand={randomized_select(a, k)} sel={select(a, k)}")
+    a = [3,7,2,8,1,6,5,4,10,12,9,11]
+    lo, hi = minmax(a)
+    print(f"min={lo} max={hi}")
+    print(f"random={randomized_select(a.copy(), 8)} select={select(a, 8)}")
 ```
 
-> **验证**：两实现对拍通过（见文末说明：随机数组对照 `Arrays.sort`/`sorted` 后取第 k 个）。注意 Python `select` 递归调用传 `a[lo:lo+g]` 的切片副本，逻辑等价于「在中位数集合上递归」。
+两份示例均输出 `min=1 max=12` 和 `random=8 select=8`。随机数只影响走到答案的路径，不改变答案。
 
----
+| 任务／实现 | 时间 | 除输入与输出外的空间 | 何时用 |
+|---|---|---|---|
+| 成对求 `min, max` | 最坏 `Θ(n)` | `Θ(1)` | 只需要两端，且在意比较次数 |
+| 随机选择（上面的循环） | 期望 `Θ(n)`，最坏 `Θ(n²)` | `Θ(1)` | 一次选择；不要求最坏线性保证 |
+| 确定性 `SELECT` | 最坏 `Θ(n)` | `O(lg n)` 递归栈 | 需要最坏保证；代码只为中间行入栈 |
+| 比较排序后取值 | 如堆排序最坏 `Θ(n lg n)` | 堆排序 `Θ(1)` | 还要得到全序，或将反复查询秩 |
+| 用容量为 `k` 的最大堆找第 `k` 小 | 最坏 `O(n lg(k+1))` | `Θ(k)` | 数据流，可不保存全部元素 |
 
-## 五、复杂度速查 + 易混点
+**重复值与保证。** 有相同键时，按排序后的位置计秩，重复出现的值也重复计数；上述二路分区仍返回正确的值。但若所有键都相等，`<=` 会把主元总放在最右边，随机找最小值也会花二次时间。切勿直接套用互异键下的规模证明。要保留该证明，可像原书脚注那样把值连同**原始**下标组成唯一比较键；另一个做法是三路分区成 `< x`、`= x`、`> x`，落入等值秩段就返回，只向严格小或严格大的一侧递归。
 
-### 5.1 速查
+## 习题与思考题：把比较所得的信息用足
 
-| 算法 | 平均 | 最坏 | 空间 | 备注 |
-|------|------|------|------|------|
-| 排序后取 | Θ(n lg n) | Θ(n lg n) | Θ(n) | 简单，杀鸡用牛刀 |
-| RANDOMIZED-SELECT | Θ(n) | Θ(n²) | Θ(lg n) | 实际首选，常数小 |
-| SELECT（BFPRT） | Θ(n) | Θ(n) | Θ(lg n) | 理论保证，常数大 |
-| 堆（找第 k 小） | Θ(n lg k) | Θ(n lg k) | Θ(k) | 适合 top-k / 流式 |
+- **9.1-1 至 9.1-3**：找次小值时保留淘汰赛记录。冠军至多亲手击败 `⌈lg n⌉` 人，次小值只能在其中，故最坏至多 `n+⌈lg n⌉−2` 次比较（`n≥2`）。要找既非最小也非最大的数，比较任意三个互异数取中位数，最坏 3 次即可。25 匹马、每场 5 匹仅知名次：5 场分组、1 场排组冠军；若冠军依次为 A1、B1、C1、D1、E1，A1 已是第一，只需第 7 场比较 A2、A3、B1、B2、C1 决出第二、三名。
+- **9.2-1 至 9.2-4**：用局部秩范围证明不递归到空段；将尾递归写为上面的循环。找最小值时，每次抽中当前最大值就是一条最坏路径；但对互异输入，每轮抽到各个秩的机会一样，故固定目标秩时，重排初始数组并不改变期望比较次数。
+- **9.3-1、9.3-2 与 9-6**：每列改为 7 个，可得系数和 `1/7+5/7<1`，仍是线性。若不剥余数，丢开至多 4 个不参与分组的元素，**分区仍须包含它们**；递归界会多出常数项。直接用三元组只得 `T(n) ≤ T(n/3)+T(2n/3)+O(n)`（略取整），给的是 `O(n lg n)` **上界**，不能据此断言非线性。思考题的 `SELECT3` 先凑足 9 的倍数，再在三元组中位数上做第二轮三元分组。每个第二轮中位数为两侧各担保至少 4 个原元素，所以主元递归规模为 `n/9`，目标侧至多 `7n/9`，系数和 `8/9<1`。
+- **9.3-3、9.3-6**：用最坏线性的选择得到互异键的精确中位数，再用于快排，每层总成本 `O(n)`，层数 `O(lg n)`。反过来，给定最坏线性的中位数黑盒，按它分区后只追需要的一半，即可在线性时间找任意秩。
+- **9.3-4、9.3-5**：将已知“小于”关系连成有向图；若某元素与所选元素没有可比较的路径，则可以调整相对次序，算法就不能证实所选秩。因此可以沿关系找出两侧，无需新增比较。五个数取中位数只需 6 次比较：先排好两对 `a<b, c<d`，再比较两对的大者，必要时交换两对的名字使 `b<d`。`d` 已大于 `a,b,c`，删去它后要找其余四个数的第二大。第 4 次比较将 `c` 和第五个数排成另一对；比较两对的大者以确定冠军，最后比较冠军的同对伙伴与另一对的大者即可。
+- **9.3-7 至 9.3-10**：东西主管道的高度取各井 `y` 坐标的中位数，可使南北支线总长最小：将最南与最北两两配对，主管道穿过每对之间就可同时取到各对距离和的下界。求 `k−1` 个分位点时，先选中间切点，再左右递归，每层总规模至多 `n`，共 `O(n lg k)`。找离中位数最近的 `k` 个数，先选中位数，再选距离的第 `k` 小；先收严格更近的，再从并列距离补足。两个等长有序数组的下中位数是合并后的第 `n` 小，可在 `O(lg n)` 内二分两数组各贡献多少个数到左半边。
+- **9-1、9-2**：按序输出最大的 `i` 个数。全排需 `O(n lg n)`；建最大堆后取 `i` 次是 `O(n+i lg n)`；先选第 `n−i+1` 小，分出最大的 `i` 个再排序，只需最坏 `O(n+i lg i)`。若简化随机选择，把 `i≤k` 的分支写成包含主元的 `A[p..q]`，当 `q=r` 时区间可能不缩短；虽仍可分析出线性期望，却失去每条执行路径都终止的保证。
+- **9-3 至 9-5**：权重归一化为 1 时，加权下中位数的左侧权重严格小于 `1/2`，右侧权重不超过 `1/2`；用普通中位数作主元并累加两侧权重，就能每轮至少淘汰半数元素，在线性时间定位权重越过或达到一半的位置。若要找很小的秩 `i`，先成对比较，仅在较小者（含落单者）中递归确定前 `i` 个，再把它们与各自伙伴合并，至多 `2i` 个候选便包含原来的前 `i` 个；固定 `i` 时比较上界为 `n+O(lg n)`。也可用指示变量记录每对元素是否在找给定秩时比较过，9-5 由此把随机选择的期望比较数上界改进到 `4n`。
 
-### 5.2 易混点
+章末注记将随机快选归于 Hoare，最坏线性的选择算法归于 Blum、Floyd、Pratt、Rivest、Tarjan（BFPRT）。二者的分水岭是**怎样得到足够好的主元**，而不是是否通过比较选答案。
 
-- **快排 vs 快选**：分区相同，但快排递归**两侧**（Θ(n lg n)），快选只递归**一侧**（Θ(n)）。一个字之差，复杂度量级不同。
-- **期望 Θ(n) ≠ 最坏 Θ(n)**：RANDOMIZED-SELECT 是前者（随机化保证），SELECT 是后者（确定性）。面试/竞赛一般用 RANDOMIZED-SELECT（够快、好写）；对抗场景才用 SELECT。
-- **「7n/10」是 SELECT 的命根**：分组 5 → pivot 至少比 3n/10 个元素大也比 3n/10 小 → 递归一侧最多 7n/10。1/5 + 7/10 = 9/10 < 1 是 Θ(n) 的关键。分组 3 时 1/3+2/3=1，不收敛。
-- **选择 ≠ 排序**：第 8 章的 Ω(n lg n) 下界只限排序；选择能 Θ(n)，因为它「不排全序」。
-- **第 k 大 ↔ 第 n−k+1 小**：LeetCode 215（第 K 大）即找第 n−k 小，直接套 quickselect。
+## 题型推荐
 
----
-
-## 六、LeetCode 关联 + 习题 + 思考题
-
-### 6.1 LeetCode 关联
-
-| 题目 | 难度 | 考点 | 用本章什么 |
-|------|------|------|-----------|
-| [215. 数组中的第 K 个最大元素](https://leetcode.cn/problems/kth-largest-element-in-an-array/) | 中 | quickselect | RANDOMIZED-SELECT（第 n−k 小） |
-| [347. 前 K 个高频元素](https://leetcode.cn/problems/top-k-frequent-elements/) | 中 | quickselect / 桶 | 第 k 频 |
-| [973. 最接近原点的 K 个点](https://leetcode.cn/problems/k-closest-points-to-origin/) | 中 | quickselect | 第 k 近 |
-| [4. 寻找两个正序数组的中位数](https://leetcode.cn/problems/median-of-two-sorted-arrays/) | 困 | 二分 | 对应习题 9.3-10 |
-| [480. 滑动窗口中位数](https://leetcode.cn/problems/sliding-window-median/) | 困 | 双堆 / 双指针 | 中位数维护 |
-
-### 6.2 习题快问快答（第四版编号）
-
-- **9.1-1**　第二小用 n + ⌈lg n⌉ − 2 次比较（锦标赛 + 冠军路径）。
-- **9.1-2**　n>2 个数中找「既非 min 也非 max」的元素，只需在 3 个元素里找中位数，**常数次比较**（3 个元素的中位数必非全局极值）。
-- **9.2-3**　把 RANDOMIZED-SELECT 改成**迭代**版（while 循环，每次只更新 lo/hi 一侧）——见上面 Java/Python 代码。
-- **9.2-4**　最坏情况下 RANDOMIZED-SELECT 的比较次数上界是 Θ(n²)（构造性：每次随机选到最差 pivot 的概率虽低但路径存在）。
-- **9.3-3**　如何让快排最坏 Θ(n lg n)？用 SELECT 找**精确中位数**作 pivot，每次分区严格对半：T(n) = 2T(n/2) + Θ(n)（SELECT 的 Θ(n)）= Θ(n lg n)。
-- **9.3-5**　5 个元素的中位数只需 **6 次比较**（先 4 次排出两对大小，再比较两个较大者，最后在剩下 3 个候选里找中位数）。
-- **9.3-6**　有一个「最坏 Θ(n) 返回中位数」的黑盒 → 用它做 pivot 即可在 Θ(n) 内找任意第 k 小（分区后只递归一侧）。
-- **9.3-7**　东西向主管道 + 各油井南北支线：最优位置是 y 坐标的**中位数**（L1），SELECT 线性时间。
-- **9.3-8**　找 k 个**分位数**（把有序集等分成 k 段的 k−1 个切点）：**O(n lg k)**——SELECT 出中间那个分位数，再对左右两半递归（不是 k−1 次独立 SELECT，那会变成 Θ(kn)）。
-- **9.3-9**　n 个数里离中位数最近的 k 个：先 SELECT 出中位数，再按 |x−m| 做第 k 小，Θ(n)。
-- **9.3-10**　两个等长有序数组找中位数：Θ(lg n) 二分（LC 4）。
-
-### 6.3 思考题要点
-
-- **9-1 Largest i numbers**：找最大 i 个数的期望时间——找到第 (n−i) 小需 Θ(n)，再在其中找前 i 大 Θ(i lg i)（若要排序）。
-- **9-3 Weighted median**：带权中位数（权重之和的分位点），仍可用 SELECT 思路 Θ(n)。
-- **9-4 Small order statistics**：分析找第 i 小的最坏比较次数 U_i(n) 的递推上界；i 固定时比完整 SELECT 的常数更好。不是「用大小为 k 的堆 Θ(k + n lg k)」。
-- **9-6 Select with groups of 3**：分组 3 时递归式 1/3 + 2/3 = 1 不收敛到线性——证明 5 是让 SELECT 保持线性的最小分组。
-
-### 章末注记
-
-SELECT 算法由 **Blum、Floyd、Pratt、Rivest、Tarjan（1973）** 提出，故称 **BFPRT**。它首次证明选择问题可在**最坏线性时间**解决，是「分治 + 递归选 pivot」的典范。quickselect 则由 Hoare（1961，与快排同期）提出。两者说明一个深刻事实：**选择比排序渐近更易**（Θ(n) vs Θ(n lg n)）。
+1. [215. 数组中的第 K 个最大元素](https://leetcode.cn/problems/kth-largest-element-in-an-array/)：第 `k` 大是第 `n−k+1` 小；传给本文函数的是从 1 开始的秩，而非从 0 开始的排序下标 `n−k`。有大量相同值时优先考虑三路分区。
+2. [973. 最接近原点的 K 个点](https://leetcode.cn/problems/k-closest-points-to-origin/)与 [347. 前 K 个高频元素](https://leetcode.cn/problems/top-k-frequent-elements/)：分别按距离平方、出现频数选切点；题目只要集合，不必再把选中的一侧排序。
+3. [4. 寻找两个正序数组的中位数](https://leetcode.cn/problems/median-of-two-sorted-arrays/)：利用已有序的条件做二分；注意此题总长为偶数时要求**中间两数的平均值**，与本章的约定不同。
+4. [480. 滑动窗口中位数](https://leetcode.cn/problems/sliding-window-median/)：一次性的选择变成窗口中反复插入与删除；与其每滑动一次重新分区，不如维护有序的两半。

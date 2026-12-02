@@ -1,0 +1,13 @@
+# 第二次调价前，树的出口只剩 r₃；最小松弛量 2 使 ℓ₂ 到 r₃ 的边变紧。
+...@reading-style
+vars: {d2-config: {layout-engine: dagre}}
+direction: right
+classes: {
+  vertex: {width: 63; height: 42; style: {font-size: 21; stroke-width: 1; border-radius: 5}}
+  endpoint: {width: 63; height: 42; style: {font-size: 21; bold: true; stroke-width: 3; border-radius: 5}}
+}
+l1: ℓ₁ · 7 {class: vertex}; l2: ℓ₂ · 8 {class: endpoint}; l3: ℓ₃ · 7 {class: vertex}
+r3: r₃ · 0 {class: endpoint}
+l1 -> r3: "3，差 4" {style: {stroke-dash: 4; font-size: 19}}
+l2 -> r3: "6，差 2" {style: {stroke-width: 3; bold: true; font-size: 19}}
+l3 -> r3: "3，差 4" {style: {stroke-dash: 4; font-size: 19}}

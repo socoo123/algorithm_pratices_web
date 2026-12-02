@@ -1,0 +1,29 @@
+# 把最优解的首场 a₂ 换成更早结束的 a₁，不会碰到从时刻 5 开始的 a₄。
+...@reading-style
+grid-columns: 1
+vertical-gap: 6
+classes: {
+  gap: {label: ""; height: 42; style: {fill: transparent; stroke-width: 0}}
+}
+old_title: "原方案：首场在 5 结束" {class: heading}
+old: {
+  class: [group; strip]
+  idle: {class: gap; width: 120}
+  first: "a₂" {class: [cell; outline]; width: 80}
+  next: "a₄" {class: cell; width: 80}
+}
+new_title: "交换后：首场在 4 结束" {class: heading}
+new: {
+  class: [group; strip]
+  idle: {class: gap; width: 40}
+  first: "a₁" {class: [cell; focus]; width: 120}
+  spare: {class: gap; width: 40}
+  next: "a₄" {class: cell; width: 80}
+}
+axis: {
+  class: [group; strip]
+  *.class: cell
+  *.width: 40
+  t0: "0"; t1: "1"; t2: "2"; t3: "3"; t4: "4"; t5: "5"; t6: "6"
+}
+axis_note: "每格从标出的时刻开始，长 1。" {class: note}

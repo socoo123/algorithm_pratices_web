@@ -1,593 +1,265 @@
 # 第四章：分治策略
 
-> **本章定位**：分治是算法设计的第一大范式——**归并排序、快速排序、二分查找全是它**。本章讲四件事：分治怎么想、复杂度怎么估（只记结论，不推公式）、五个必会应用（归并排序 / 二分查找 / 快速幂 / 斐波那契 / 最近点对）、配套 LeetCode 题单。
->
-> 📌 数学克制版：本章只用 `T(n)`、`Θ`、`log` 三个符号。递归式全部以「式子 → 结论」速查表给出，推导过程用递归树**画图直观看**，不做归纳证明。
+同样把矩阵的边长减半，为什么递归乘 8 次与三重循环一样慢，乘 7 次却能突破立方时间？本章先从两个算法的**实际操作**写出递归式，再用代入、递归树和主方法解它们。最后看一个主方法回答不了的问题：如果两棵子树的大小不同，怎么算？
 
----
+分治包含分解、递归求解、合并；到达基例就直接计算。可以只有一个子问题，也不要求子问题完全不共享数据。**每个调用承诺做什么、规模怎样严格缩小、除递归外还做了什么**，这三个问题比记住某一种递归式更重要。
 
-## 一、分治是什么
+## 4.1 方阵乘法：先定递归接口
 
-### 1.1 三步走
+设 `A、B、C` 是三个 `n × n` 稠密方阵，`n` 是**边长**而不是元素数。书中的 `MATRIX-MULTIPLY(A, B, C, n)` 不是把乘积赋给 `C`，而是把乘积**加进**已有的 `C`。对每个位置，取 `A` 的第 `i` 行与 `B` 的第 `j` 列配对：
 
-遇到大问题，**递归**地拆小：
-
-```mermaid
-flowchart LR
-    A["Divide 分解<br/>拆成若干个<br/>同类型小问题"] --> B["Conquer 解决<br/>递归解决小问题<br/>足够小就直接算"]
-    B --> C["Combine 合并<br/>把小问题的答案<br/>拼成大问题的答案"]
-
-    classDef step fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    class A,B,C step
+```text
+MATRIX-MULTIPLY(A, B, C, n)           // 原书下标 1..n，含两端
+    for i = 1 to n
+        for j = 1 to n
+            for k = 1 to n
+                C[i,j] = C[i,j] + A[i,k] · B[k,j]
 ```
 
-**什么时候能用分治**（三个条件同时满足）：
-1. 子问题和原问题**结构相同**（只是规模变小）；
-2. 子问题之间**互相独立**（各算各的，不共享中间结果——否则该用动态规划，见第五节）；
-3. 子问题的答案**能合并**出原问题的答案。
+内层循环完成前 `k` 项后，`C[i,j]` 恰是该位置的原值加上这 `k` 个乘积。每格做 `n` 次乘加，共 `n²` 格，单位成本算术下耗时 `Θ(n³)`。如果只要 `AB`，调用前把 `C` 置零即可；这额外的 `Θ(n²)` 不改变总阶。
 
-### 1.2 复杂度怎么估：递归式（只记结论）
+### 四个输出块，为什么是八次乘法？
 
-分治算法的耗时写成**递归式**：`T(n) = a·T(n/b) + f(n)`
-- `a` = 拆成几个子问题；`n/b` = 每个子问题的规模；`f(n)` = 分解 + 合并本身的代价。
+暂设 `n` 是 2 的正整数次幂或 `n = 1`。把每个矩阵看成四个象限：第一位下标为块行，第二位为块列，`11` 左上、`12` 右上、`21` 左下、`22` 右下。把上面的行乘列照搬到块上，**不要交换乘数顺序**：
 
-**不用解方程，画递归树一眼看**：以归并排序 `T(n) = 2T(n/2) + n` 为例——
+| 输出位置 | 第一次加进去 | 第二次加进去 |
+|---|---|---|
+| `C₁₁` | `A₁₁ B₁₁` | `A₁₂ B₂₁` |
+| `C₁₂` | `A₁₁ B₁₂` | `A₁₂ B₂₂` |
+| `C₂₁` | `A₂₁ B₁₁` | `A₂₂ B₂₁` |
+| `C₂₂` | `A₂₁ B₁₂` | `A₂₂ B₂₂` |
 
-```mermaid
-graph TD
-    r["n（合并 n 个元素）"] --> l1["n/2"] & r1["n/2"]
-    l1 --> q1["n/4"] & q2["n/4"]
-    r1 --> q3["n/4"] & q4["n/4"]
-    q1 -.-> dots["… 直到每份只剩 1 个"]
+![两个半阶乘积先后加进同一块 C₁₁，第二次调用必须保留第一次的结果](/clrs/figures/04-block-accumulation.svg)
 
-    r -.- s0["第 0 层合计：n"]
-    l1 -.- s1["第 1 层合计：n"]
-    q1 -.- s2["第 2 层合计：n"]
-    dots -.- s3["共 log n 层"]
+`MATRIX-MULTIPLY-RECURSIVE` 在 `n = 1` 时只做 `C₁₁ += A₁₁ · B₁₁`。否则对上表两列各做四次半阶递归。假设每次子调用都正确累加，那么两次更新后，每个输出块的增量正好是它所需的两项之和。这就从标量基例证明了任意层数的正确性。若基例误写成赋值，连全零起步的 `C` 都会丢掉第一项。
 
-    classDef root fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef node fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef sum fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class r root
-    class l1,r1,q1,q2,q3,q4,dots node
-    class s0,s1,s2,s3 sum
-```
-
-**每层加起来都是 n，共 log n 层 → 总代价 n·log n**。这就是 Θ(n log n) 的全部直觉。
-
-### 1.3 主定理速查表（背这三行就够）
-
-> 对 `T(n) = a·T(n/b) + f(n)`，比较「每层代价」随层数的变化：
-
-| 每层代价 | 规律 | 总复杂度 | 例子 |
-|---------|------|---------|------|
-| **逐层几何增长** | 叶子（最底层）占大头 | `Θ(n^(log_b a))` | 8 分矩阵乘法 `8T(n/2)+1 → Θ(n³)` |
-| **每层都一样** | 单层 × 层数 | `Θ(n^(log_b a)·log n)` | 归并 `2T(n/2)+n → Θ(n log n)` |
-| **逐层几何缩小** | 根（第一层）占大头 | `Θ(f(n))` | `2T(n/2)+n² → Θ(n²)` |
-
-速查口诀：**「谁贵听谁的」**——叶子贵 → 看叶子数；每层平摊 → 乘层数；根贵 → 就是 f(n)。
-
-### 1.4 常见递归式速查
-
-| 递归式 | 复杂度 | 对应算法 |
-|--------|--------|---------|
-| `T(n)=2T(n/2)+Θ(n)` | `Θ(n log n)` | 归并排序 |
-| `T(n)=T(n/2)+Θ(1)` | `Θ(log n)` | 二分查找 |
-| `T(n)=2T(n/2)+Θ(1)` | `Θ(n)` | 求数组最大值（分治版） |
-| `T(n)=T(n/2)+Θ(n)` | `Θ(n)` | 几何级数 `n+n/2+…` |
-| `T(n)=2T(n-1)+Θ(1)` | `Θ(2ⁿ)` | 汉诺塔（指数爆炸） |
-| `T(n)=T(n-1)+Θ(n)` | `Θ(n²)` | 快排最坏情况（第 7 章） |
-| `T(n)=T(n/3)+T(2n/3)+Θ(n)` | `Θ(n log n)` | 不平衡划分（如快排平均） |
-
----
-
-## 二、归并排序：分治的标准模板
-
-> LeetCode：[912 排序数组](https://leetcode.cn/problems/sort-an-array/)（中等）、[148 排序链表](https://leetcode.cn/problems/sort-list/)（中等）、[23 合并 K 个升序链表](https://leetcode.cn/problems/merge-k-sorted-lists/)（困难）、[剑指 Offer 51 逆序对](https://leetcode.cn/problems/shu-zu-zhong-de-ni-xu-dui-lcof/)（困难）
-
-### 2.1 直觉
-
-**拆到只有一个元素（天然有序），再两两合并成有序数组**。分解 trivial，功夫全在合并（merge）上。
-
-### 2.2 分解与合并示意图
-
-以 `[38, 27, 43, 3, 9, 82, 10]` 为例：
-
-```mermaid
-graph TD
-    A["38 27 43 3 9 82 10"] --> B["38 27 43 3"] & C["9 82 10"]
-    B --> D["38 27"] & E["43 3"]
-    C --> F["9 82"] & G["10"]
-    D --> H["38"] & I["27"]
-    E --> J["43"] & K["3"]
-    F --> L["9"] & M["82"]
-
-    H -.->|"合并"| D2["27 38"]
-    I -.->|"合并"| D2
-    J -.->|"合并"| E2["3 43"]
-    K -.->|"合并"| E2
-    L -.->|"合并"| F2["9 82"]
-    M -.->|"合并"| F2
-    D2 -.->|"合并"| B2["3 27 38 43"]
-    E2 -.->|"合并"| B2
-    F2 -.->|"合并"| C2["9 10 82"]
-    G -.->|"保留"| C2
-    B2 -.->|"合并"| A2["3 9 10 27 38 43 82"]
-    C2 -.->|"合并"| A2
-
-    classDef split fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef leaf fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef merged fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class A,B,C,D,E,F split
-    class H,I,J,K,L,M,G leaf
-    class D2,E2,F2,B2,C2,A2 merged
-```
-
-**合并两个有序数组**（merge）用双指针，各扫一遍，`Θ(n)`。一次 `[3, 27, 38, 43]` 和 `[9, 10, 82]` 的合并 trace：
-
-| 步骤 | 比较 | 取出 | 结果数组 |
-|------|------|------|---------|
-| 1 | 3 vs 9 | **3** | 3 |
-| 2 | 27 vs 9 | **9** | 3 9 |
-| 3 | 27 vs 10 | **10** | 3 9 10 |
-| 4 | 27 vs 82 | **27** | 3 9 10 27 |
-| 5 | 38 vs 82 | **38** | 3 9 10 27 38 |
-| 6 | 43 vs 82 | **43** | 3 9 10 27 38 43 |
-| 7 | 右半剩 82 | **82** | 3 9 10 27 38 43 82 |
-
-### 2.3 代码（0-indexed）
-
-**Java**：
+**Java：用原矩阵和左上角坐标表示子块。** 下标从 0 开始，左上角为 `(r,s)` 的块使用行 `[r,r+n)`、列 `[s,s+n)`；没有创建或复制任何子矩阵。两种语言的示例均约定三个矩阵同阶、输出各行互不重叠且不与输入共用存储。Java 示例假设结果及中间值在 `long` 范围内。
 
 ```java
 import java.util.Arrays;
 
-public class MergeSort {
-    public static void mergeSort(int[] arr, int left, int right) {
-        if (left >= right) return;                    // 只剩一个元素，天然有序
-        int mid = left + (right - left) / 2;          // Divide
-        mergeSort(arr, left, mid);                    // Conquer 左半
-        mergeSort(arr, mid + 1, right);               // Conquer 右半
-        merge(arr, left, mid, right);                 // Combine
+public class MatrixProduct {
+    public static void multiplyAdd(long[][] a, long[][] b, long[][] c) {
+        int n = a.length;
+        if (n == 0 || (n & (n - 1)) != 0)
+            throw new IllegalArgumentException("边长必须是正的 2 的幂");
+        addBlock(a, 0, 0, b, 0, 0, c, 0, 0, n);
     }
 
-    private static void merge(int[] arr, int left, int mid, int right) {
-        int[] tmp = new int[right - left + 1];        // 临时数组
-        int i = left, j = mid + 1, k = 0;
-        while (i <= mid && j <= right)                // 双指针取较小者
-            tmp[k++] = arr[i] <= arr[j] ? arr[i++] : arr[j++];
-        while (i <= mid) tmp[k++] = arr[i++];         // 左半剩余
-        while (j <= right) tmp[k++] = arr[j++];       // 右半剩余
-        System.arraycopy(tmp, 0, arr, left, tmp.length);
+    private static void addBlock(long[][] a, int ar, int ac,
+                                 long[][] b, int br, int bc,
+                                 long[][] c, int cr, int cc, int n) {
+        if (n == 1) {
+            c[cr][cc] += a[ar][ac] * b[br][bc];
+            return;
+        }
+        int h = n / 2;
+        // k 先取 0，再取 h：每轮给四个输出象限各加一项。
+        for (int k = 0; k < n; k += h)
+            for (int i = 0; i < n; i += h)
+                for (int j = 0; j < n; j += h)
+                    addBlock(a, ar+i, ac+k, b, br+k, bc+j, c, cr+i, cc+j, h);
     }
 
     public static void main(String[] args) {
-        int[] arr = {38, 27, 43, 3, 9, 82, 10};
-        mergeSort(arr, 0, arr.length - 1);
-        System.out.println(Arrays.toString(arr));     // [3, 9, 10, 27, 38, 43, 82]
+        long[][] a = {{1, 3}, {7, 5}}, b = {{6, 8}, {4, 2}};
+        long[][] c = {{1, 2}, {3, 4}};
+        multiplyAdd(a, b, c);
+        System.out.println(Arrays.deepToString(c));  // [[19, 16], [65, 70]]
     }
 }
 ```
 
-**Python**：
+跟踪左上角：原值 `1`，先加 `1 × 6` 得 `7`，再加 `3 × 4` 得 `19`。三个两次迭代的小循环只调度 8 个调用；分块只算坐标，返回时 `C` 已就位。故 `T(1) = Θ(1)`，`T(n) = 8T(n/2) + Θ(1)`。树深 `lg n`（`lg` 表示以 2 为底的对数），叶子有 `8^(lg n) = n³` 个，内部结点个数也在 `O(n³)` 内，总计 `Θ(n³)`。若分块时复制元素，递归式的非递归项变成 `Θ(n²)`；最后仍为立方阶，但不能把复制说成常数时间。
+
+## 4.2 Strassen：让一次乘法消失在每个内结点
+
+上面每次乘的不是两个数，而可能是两个巨大的块。Strassen 用线性组合共享不同输出块需要的项：**增加固定次数的块加减，省掉一次递归乘法**。仍计算 `C ← C + AB`，仍以一次标量乘加为基例。下面把书中的十个和差 `S₁…S₁₀` 直接写在乘式里；每个括号只计算一次，每个 `P` 是一个从零开始的乘积块。
+
+沿用 Java 示例的输入；此时各象限都是标量：
+
+| 乘积 | 递归调用的两个操作数 | 本例的值 |
+|---|---|---:|
+| `P₁` | `A₁₁ · (B₁₂ − B₂₂)` | 6 |
+| `P₂` | `(A₁₁ + A₁₂) · B₂₂` | 8 |
+| `P₃` | `(A₂₁ + A₂₂) · B₁₁` | 72 |
+| `P₄` | `A₂₂ · (B₂₁ − B₁₁)` | −10 |
+| `P₅` | `(A₁₁ + A₂₂) · (B₁₁ + B₂₂)` | 48 |
+| `P₆` | `(A₁₂ − A₂₂) · (B₂₁ + B₂₂)` | −12 |
+| `P₇` | `(A₁₁ − A₂₁) · (B₁₁ + B₁₂)` | −84 |
+
+| 输出块 | 加到原值上的增量 | 本例：原值 → 新值 |
+|---|---|---|
+| `C₁₁` | `P₅ + P₄ − P₂ + P₆` | `1 + 18 → 19` |
+| `C₁₂` | `P₁ + P₂` | `2 + 14 → 16` |
+| `C₂₁` | `P₃ + P₄` | `3 + 62 → 65` |
+| `C₂₂` | `P₅ + P₁ − P₃ − P₇` | `4 + 66 → 70` |
+
+为什么可行？以右上块为例，展开 `P₁ + P₂` 得 `A₁₁B₁₂ − A₁₁B₂₂ + A₁₁B₂₂ + A₁₂B₂₂`，中间两项抵消，剩下的正是 4.1 表中的两项。其他三行也是同样的分配律与抵消；证明没有假设矩阵乘法可交换。于是只要七个子调用算对乘积，四个输出块都会得到正确的增量。
+
+**Python：把七个乘积递归算到底。** 视图 `(矩阵, 起始行, 起始列)` 不复制元素；新的和差矩阵和乘积矩阵才分配空间。`_add_product` 与 Java 的 `addBlock` 履行同一个累加约定，所以内部的 `product` 必须给每个 `P` 准备零矩阵。
 
 ```python
-def merge_sort(arr):
-    if len(arr) <= 1:
-        return arr
-    mid = len(arr) // 2
-    left, right = merge_sort(arr[:mid]), merge_sort(arr[mid:])
-    return merge(left, right)
+from operator import add, sub
 
-def merge(left, right):
-    res, i, j = [], 0, 0
-    while i < len(left) and j < len(right):
-        if left[i] <= right[j]:
-            res.append(left[i]); i += 1
-        else:
-            res.append(right[j]); j += 1
-    return res + left[i:] + right[j:]
 
-if __name__ == "__main__":
-    print(merge_sort([38, 27, 43, 3, 9, 82, 10]))  # [3, 9, 10, 27, 38, 43, 82]
-```
+def _quarters(view, h):
+    m, r, c = view
+    return view, (m, r, c+h), (m, r+h, c), (m, r+h, c+h)
 
-### 2.4 复杂度与考点
 
-- 时间 `Θ(n log n)`（**最好最坏都一样**）；空间 `Θ(n)`（临时数组）；**稳定**排序（`<=` 时取左半，相等元素相对顺序不变）。
-- **逆序对计数**（剑指 51）：合并时，若右半元素先被取出，则左半剩余元素都和它构成逆序对，累加 `mid - i + 1` 即可——一行改动，分治的招牌应用。LC 493 翻转对是同一骨架，把判定改成 `nums[i] > 2 * nums[j]`。
+def _combine(x, y, op, h):
+    a, ar, ac = x
+    b, br, bc = y
+    return ([[op(a[ar+i][ac+j], b[br+i][bc+j]) for j in range(h)]
+             for i in range(h)], 0, 0)
 
----
 
-## 三、二分查找与变体：每次扔掉一半
+def _add_product(a, b, c, n):
+    out, r, s = c
+    if n == 1:
+        x, i, j = a
+        y, k, l = b
+        out[r][s] += x[i][j] * y[k][l]
+        return
+    h = n // 2
+    a11, a12, a21, a22 = _quarters(a, h)
+    b11, b12, b21, b22 = _quarters(b, h)
 
-> LeetCode：[704 二分查找](https://leetcode.cn/problems/binary-search/)（简单）、[34 查找首尾位置](https://leetcode.cn/problems/find-first-and-last-position-of-element-in-sorted-array/)（中等）、[35 搜索插入位置](https://leetcode.cn/problems/search-insert-position/)（简单）、[33 搜索旋转排序数组](https://leetcode.cn/problems/search-in-rotated-sorted-array/)（中等）、[153 寻找旋转排序数组最小值](https://leetcode.cn/problems/find-minimum-in-rotated-sorted-array/)（中等）、[875 爱吃香蕉的珂珂](https://leetcode.cn/problems/koko-eating-bananas/)（二分答案，中等）
+    def product(x, y):
+        p = [[0] * h for _ in range(h)]
+        _add_product(x, y, (p, 0, 0), h)
+        return p
 
-### 3.1 直觉
+    p1 = product(a11, _combine(b12, b22, sub, h))
+    p2 = product(_combine(a11, a12, add, h), b22)
+    p3 = product(_combine(a21, a22, add, h), b11)
+    p4 = product(a22, _combine(b21, b11, sub, h))
+    p5 = product(_combine(a11, a22, add, h), _combine(b11, b22, add, h))
+    p6 = product(_combine(a12, a22, sub, h), _combine(b21, b22, add, h))
+    p7 = product(_combine(a11, a21, sub, h), _combine(b11, b12, add, h))
 
-有序数组里查 target：和中间比一比，**不相等就扔掉不可能的一半**。每次规模减半：`T(n) = T(n/2) + Θ(1) → Θ(log n)`。
+    for i in range(h):
+        for j in range(h):
+            out[r+i][s+j]     += p5[i][j] + p4[i][j] - p2[i][j] + p6[i][j]
+            out[r+i][s+j+h]   += p1[i][j] + p2[i][j]
+            out[r+i+h][s+j]   += p3[i][j] + p4[i][j]
+            out[r+i+h][s+j+h] += p5[i][j] + p1[i][j] - p3[i][j] - p7[i][j]
 
-```mermaid
-graph LR
-    A["lo=0, hi=6<br/>target=9"] -->|"mid=3, a[3]=27 > 9"| B["扔掉右半<br/>hi=mid-1=2"]
-    B -->|"mid=1, a[1]=9"| C["命中，返回 1"]
 
-    classDef range fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef step fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef hit fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class A range
-    class B step
-    class C hit
-```
+def strassen_add(a, b, c):
+    n = len(a)
+    if n == 0 or n & (n - 1):
+        raise ValueError("边长必须是正的 2 的幂")
+    _add_product((a, 0, 0), (b, 0, 0), (c, 0, 0), n)
 
-### 3.2 标准二分 + 两个必会变体
-
-**Java**：
-
-```java
-public class BinarySearch {
-
-    /** 标准版：找到返回下标，找不到返回 -1（LC 704） */
-    public static int search(int[] a, int target) {
-        int lo = 0, hi = a.length - 1;
-        while (lo <= hi) {
-            int mid = lo + (hi - lo) / 2;             // 防溢出写法
-            if (a[mid] == target) return mid;
-            else if (a[mid] < target) lo = mid + 1;   // 扔掉左半
-            else hi = mid - 1;                        // 扔掉右半
-        }
-        return -1;
-    }
-
-    /** 左边界版：第一个 >= target 的下标（LC 34/35 的核心） */
-    public static int lowerBound(int[] a, int target) {
-        int lo = 0, hi = a.length;                    // 注意：开区间写法
-        while (lo < hi) {
-            int mid = lo + (hi - lo) / 2;
-            if (a[mid] >= target) hi = mid;           // mid 可能是答案，保留
-            else lo = mid + 1;
-        }
-        return lo;                                    // 全部小于 target 时返回 n
-    }
-
-    /** 旋转数组版：先判哪一半有序（LC 33） */
-    public static int searchRotated(int[] a, int target) {
-        int lo = 0, hi = a.length - 1;
-        while (lo <= hi) {
-            int mid = lo + (hi - lo) / 2;
-            if (a[mid] == target) return mid;
-            if (a[lo] <= a[mid]) {                    // 左半有序
-                if (a[lo] <= target && target < a[mid]) hi = mid - 1;
-                else lo = mid + 1;
-            } else {                                  // 右半有序
-                if (a[mid] < target && target <= a[hi]) lo = mid + 1;
-                else hi = mid - 1;
-            }
-        }
-        return -1;
-    }
-
-    public static void main(String[] args) {
-        int[] a = {3, 9, 10, 27, 38, 43, 82};
-        System.out.println(search(a, 9));                          // 1
-        int[] dup = {5, 7, 7, 8, 8, 10};
-        System.out.println(lowerBound(dup, 8));                    // 3（第一个 8）
-        int[] rot = {4, 5, 6, 7, 0, 1, 2};
-        System.out.println(searchRotated(rot, 0));                 // 4
-    }
-}
-```
-
-**Python**：
-
-```python
-def search(a, target):
-    """标准版：找到返回下标，找不到返回 -1（LC 704）"""
-    lo, hi = 0, len(a) - 1
-    while lo <= hi:
-        mid = (lo + hi) // 2
-        if a[mid] == target: return mid
-        elif a[mid] < target: lo = mid + 1
-        else: hi = mid - 1
-    return -1
-
-def lower_bound(a, target):
-    """左边界版：第一个 >= target 的下标（LC 34/35 的核心）"""
-    lo, hi = 0, len(a)
-    while lo < hi:
-        mid = (lo + hi) // 2
-        if a[mid] >= target: hi = mid
-        else: lo = mid + 1
-    return lo
-
-def search_rotated(a, target):
-    """旋转数组版：先判哪一半有序（LC 33）"""
-    lo, hi = 0, len(a) - 1
-    while lo <= hi:
-        mid = (lo + hi) // 2
-        if a[mid] == target: return mid
-        if a[lo] <= a[mid]:
-            if a[lo] <= target < a[mid]: hi = mid - 1
-            else: lo = mid + 1
-        else:
-            if a[mid] < target <= a[hi]: lo = mid + 1
-            else: hi = mid - 1
-    return -1
 
 if __name__ == "__main__":
-    print(search([3, 9, 10, 27, 38, 43, 82], 9))   # 1
-    print(lower_bound([5, 7, 7, 8, 8, 10], 8))     # 3
-    print(search_rotated([4, 5, 6, 7, 0, 1, 2], 0)) # 4
+    a, b = [[1, 3], [7, 5]], [[6, 8], [4, 2]]
+    c = [[1, 2], [3, 4]]
+    strassen_add(a, b, c)
+    print(c)  # [[19, 16], [65, 70]]
 ```
 
-### 3.3 易错点（面试必问）
-
-- **区间定义要一致**：`while (lo <= hi)` 配闭区间、`hi = mid - 1`；`while (lo < hi)` 配左闭右开、`hi = mid`。混用必死循环。
-- **mid 防溢出**：Java/C++ 写 `lo + (hi - lo) / 2`，别写 `(lo + hi) / 2`（Python 无所谓）。
-- **「二分答案」思维**：875（吃香蕉）、1011（运货）这类题，答案单调可判定 → 对**答案**二分，把「求最小可行解」变成「判定可行否」。
-
----
-
-## 四、快速幂：分治用在指数上
-
-> LeetCode：[50 Pow(x, n)](https://leetcode.cn/problems/powx-n/)（中等）、[372 超级次方](https://leetcode.cn/problems/super-pow/)（中等）
-
-### 4.1 直觉
-
-算 `a¹³` 不用乘 13 次：`a¹³ = a⁸ · a⁴ · a¹`——把指数写成二进制 `1101`，**每一位对应一个平方项**：
-
-```mermaid
-flowchart LR
-    A["a^13<br/>指数 1101"] --> B["a^1 = a<br/>第 0 位是 1，乘入"]
-    B --> C["a^2<br/>第 1 位是 0，跳过"]
-    C --> D["a^4<br/>第 2 位是 1，乘入"]
-    D --> E["a^8<br/>第 3 位是 1，乘入"]
-    E --> F["a^8 · a^4 · a^1<br/>= a^13"]
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef mul fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef skip fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2
-    classDef done fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class A start
-    class B,D,E mul
-    class C skip
-    class F done
-```
-
-每轮 base 自乘（`a → a² → a⁴ → a⁸`），指数右移一位，遇到 1 就乘进答案。乘法次数从 `O(n)` 降到 `O(log n)`。
-
-### 4.2 代码
-
-**Java**：
-
-```java
-public class FastPow {
-    /** 迭代版快速幂（LC 50），处理负指数 */
-    public static double pow(double x, long n) {
-        if (n < 0) { x = 1 / x; n = -n; }             // 负指数翻转
-        double result = 1, base = x;
-        while (n > 0) {
-            if (n % 2 == 1) result *= base;           // 当前位是 1 才乘入
-            base *= base;                             // base 平方
-            n /= 2;                                   // 指数右移
-        }
-        return result;
-    }
-
-    public static void main(String[] args) {
-        System.out.println(pow(2, 13));               // 8192.0
-        System.out.println(pow(2, -2));               // 0.25
-    }
-}
-```
-
-**Python**：
-
-```python
-def pow_(x, n):
-    """迭代版快速幂（LC 50），处理负指数。"""
-    if n < 0:
-        x, n = 1 / x, -n
-    result, base = 1.0, x
-    while n > 0:
-        if n & 1:
-            result *= base
-        base *= base
-        n >>= 1
-    return result
-
-if __name__ == "__main__":
-    print(pow_(2, 13))   # 8192.0
-    print(pow_(2, -2))   # 0.25
-```
-
-> 💡 同一个「折半平方」思想套在矩阵上就是**矩阵快速幂**（见下节斐波那契）。
-
----
-
-## 五、斐波那契：分治翻车的经典现场
-
-> LeetCode：[509 斐波那契数](https://leetcode.cn/problems/fibonacci-number/)（简单）、[70 爬楼梯](https://leetcode.cn/problems/climbing-stairs/)（简单）
-
-### 5.1 朴素递归为什么爆炸
-
-`fib(n) = fib(n-1) + fib(n-2)` 直接递归，看它的调用树：
-
-```mermaid
-graph TD
-    f5["fib(5)"] --> f4["fib(4)"] & f3a["fib(3)"]
-    f4 --> f3b["fib(3)"] & f2a["fib(2)"]
-    f3a --> f2b["fib(2)"] & f1a["fib(1)"]
-    f3b --> f2c["fib(2)"] & f1b["fib(1)"]
-
-    classDef root fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef once fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef dup fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    class f5 root
-    class f4 once
-    class f3a,f3b,f2a,f2b,f2c dup
-    class f1a,f1b dup
-```
-
-**紫色全是重复计算**：`fib(3)` 算 2 遍、`fib(2)` 算 3 遍……`n` 稍大就指数爆炸 `O(2ⁿ)`。
-
-> 🔑 **分治要求子问题独立**，这里 fib(4) 和 fib(3) 大量重叠——**子问题重叠 = 动态规划的信号**（第 14 章）。分治翻车，DP 接盘。
-
-### 5.2 三种写法对比
-
-```python
-# ① 朴素递归：O(2^n)，重复计算爆炸（反面教材）
-def fib_naive(n):
-    return n if n <= 1 else fib_naive(n - 1) + fib_naive(n - 2)
-
-# ② 迭代 DP：O(n) 时间 O(1) 空间，实用最优
-def fib(n):
-    a, b = 0, 1
-    for _ in range(n):
-        a, b = b, a + b
-    return a
-
-# ③ 矩阵快速幂：O(log n)，把 [F(n+1), F(n); F(n), F(n-1)] = [[1,1],[1,0]]^n
-def fib_matrix(n):
-    def mul(A, B):
-        return [[A[0][0]*B[0][0] + A[0][1]*B[1][0], A[0][0]*B[0][1] + A[0][1]*B[1][1]],
-                [A[1][0]*B[0][0] + A[1][1]*B[1][0], A[1][0]*B[0][1] + A[1][1]*B[1][1]]]
-    result, base, e = [[1, 0], [0, 1]], [[1, 1], [1, 0]], n
-    while e > 0:
-        if e & 1:
-            result = mul(result, base)
-        base, e = mul(base, base), e >> 1
-    return result[0][1]
-
-if __name__ == "__main__":
-    print([fib(i) for i in range(10)])         # [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
-    print(fib_matrix(10))                      # 55
-```
-
-| 方法 | 时间 | 空间 | 说明 |
-|------|------|------|------|
-| 朴素递归 | `O(2ⁿ)` | `O(n)` 栈 | 子问题重叠，分治翻车 |
-| 迭代 DP | `O(n)` | `O(1)` | 实用首选 |
-| 矩阵快速幂 | `O(log n)` | `O(1)` | 理论最优，超大型 `n` 用 |
-
----
-
-## 六、最近点对：分治压轴题（选读）
-
-**问题**：平面上 `n` 个点，找距离最近的两个点。暴力 `O(n²)`，分治 `O(n log n)`。
-
-### 6.1 思路（文字版）
-
-1. 按 x 坐标排序，从中间竖着切成左右两半；
-2. 递归求左半最近距离 `d_L`、右半 `d_R`，取 `d = min(d_L, d_R)`；
-3. **麻烦在跨界**：最近的两个点可能一个在左一个在右。但跨界点对必落在中间宽度 `2d` 的**竖条带**里，只需在条带内继续找；
-4. 条带内按 y 排序后，**每个点只需和后面 7 个点比**（直觉：条带左右两半各是 `d× d` 区域，里面两两距离都 `≥ d`，每半最多装 4 个点），所以合并只要 `Θ(n)`。
-
-```mermaid
-graph LR
-    subgraph L["左半（递归得 dL）"]
-        p1(("•")) --- p2(("•"))
-        p3(("•"))
-    end
-    subgraph S["中间条带 宽 2d"]
-        p4(("•"))
-        p5(("•"))
-    end
-    subgraph R["右半（递归得 dR）"]
-        p6(("•")) --- p7(("•"))
-    end
-
-    classDef strip fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    class p4,p5 strip
-
-    style L fill:#161722,stroke:#8be9fd,color:#f8f8f2
-    style S fill:#161722,stroke:#ff79c6,color:#f8f8f2
-    style R fill:#161722,stroke:#50fa7b,color:#f8f8f2
-```
-
-每层合并 `Θ(n)`、共 `log n` 层 → `T(n)=2T(n/2)+Θ(n)=Θ(n log n)`。
-
-### 6.2 代码骨架（Python）
-
-```python
-import math
-
-def closest_pair(points):
-    """points: [(x, y), ...]，返回最近点对距离。O(n log n)。"""
-    px = sorted(points)                                  # 按 x 排序
-    py = sorted(points, key=lambda p: p[1])              # 按 y 排序
-
-    def rec(px, py):
-        if len(px) <= 3:                                 # 小规模暴力
-            return min((dist(px[i], px[j])
-                        for i in range(len(px)) for j in range(i + 1, len(px))),
-                       default=math.inf)
-        mid = len(px) // 2
-        midx = px[mid][0]
-        left_x, right_x = px[:mid], px[mid:]
-        left_ids = {id(p) for p in left_x}             # 按对象归属划分 y 数组
-        left_y = [p for p in py if id(p) in left_ids]
-        right_y = [p for p in py if id(p) not in left_ids]
-        d = min(rec(left_x, left_y), rec(right_x, right_y))
-
-        strip = [p for p in py if abs(p[0] - midx) < d]  # 条带（保持 y 序）
-        for i in range(len(strip)):                      # 每点最多查后 7 个
-            for j in range(i + 1, min(i + 8, len(strip))):
-                d = min(d, dist(strip[i], strip[j]))
-        return d
-
-    def dist(a, b):
-        return math.hypot(a[0] - b[0], a[1] - b[1])
-
-    return rec(px, py)
-
-if __name__ == "__main__":
-    print(closest_pair([(0, 0), (3, 4), (1, 1), (10, 10)]))  # 1.4142135623730951
-```
-
-> 📌 此题面试罕见、竞赛经典；LeetCode 无直接对应题。记住结论即可：**分治 + 条带剪枝 = `O(n log n)`**。
-
----
-
-## 七、趣闻：Strassen 矩阵乘法
-
-朴素矩阵乘法 `Θ(n³)`。把矩阵切 4 块直接分治要 8 次递归乘法 → 还是 `Θ(n³)`，白拆。1969 年 Strassen 用一堆加减法凑出一个代数恒等式，把递归乘法从 **8 次压到 7 次** → `T(n) = 7T(n/2) + Θ(n²)`，查速查表第一行：`Θ(n^(log₂ 7)) ≈ Θ(n^(2.81))`。
-
-**启示**：分治的收益不只在「拆」，还在「拆完后能不能用代数技巧少递归一次」。细节对做题无用，记住 `n^(2.81)` 这个里程碑数字即可。
-
----
-
-## 八、总结
-
-### 8.1 分治 vs 动态规划 vs 减治
-
-| | 分治 | 动态规划 | 减治（减而治之） |
-|---|---|---|---|
-| 子问题 | **互相独立** | **大量重叠** | 只留一个子问题 |
-| 做法 | 全部递归求解再合并 | 记忆化 / 递推填表 | 每步扔掉一部分 |
-| 典型 | 归并排序、最近点对 | 斐波那契、背包 | 二分查找、快速幂 |
-
-### 8.2 本章 LeetCode 题单
-
-| 题号 | 题目 | 考点 |
-|------|------|------|
-| 912 | 排序数组 | 归并模板 |
-| 148 | 排序链表 | 归并 + 链表 |
-| 23 | 合并 K 个升序链表 | 两两归并 |
-| 剑指 51 / 493 | 逆序对 / 翻转对 | 归并计数 |
-| 704 | 二分查找 | 标准模板 |
-| 34 / 35 | 首尾位置 / 插入位置 | 左边界变体 |
-| 33 / 153 | 旋转数组 | 判哪半有序 |
-| 875 / 1011 | 吃香蕉 / 运货 | 二分答案 |
-| 50 | Pow(x, n) | 快速幂 |
-| 509 / 70 | 斐波那契 / 爬楼梯 | 分治翻车 → DP |
-
-### 8.3 一句话回顾
-
-- 分治 = 分解 → 递归 → 合并；**子问题必须独立**，重叠了就用 DP。
-- 复杂度不用推：画递归树看每层，套三行速查表「谁贵听谁的」。
-- 归并的功夫在 merge，二分的功夫在区间定义，快速幂的功夫在二进制拆解。
-
----
-
-*本章笔记按「应用导向」准则编写，CLRS 第四版第 4 章仅作参考。*
+一次非基例调用生成十个块和差，以八个块加减把七个 `P` 组合成四个增量，再把四个增量加到原 `C`。这里块边长为 `n/2`，每次块加减必须访问 `(n/2)²` 个位置，创建零块也要二次时间。因此 `T(n) = 7T(n/2) + Θ(n²)`。不要把固定**次数**的块运算当成固定**时间**。
+
+| 边长 `n` | 普通递归的标量乘法数 | Strassen 的标量乘法数 |
+|---:|---:|---:|
+| 1 | 1 | 1 |
+| 2 | 8 | 7 |
+| 4 | 64 | 49 |
+| 8 | 512 | 343 |
+
+Strassen 的叶子数是 `7^(lg n) = n^(lg 7)`。下面将证明这也是总时间的紧确阶：`Θ(n^(lg 7))`，其中 `lg 7 ≈ 2.80735`。可以写 `O(n^2.81)`，但舍入指数后不能写成紧确的 `Θ(n^2.81)`。小矩阵未必更快：多出的加法和分配对小规模很显著；实际实现可在固定阈值切回普通乘法。这里为数清叶子递归到 1，并按单位成本比较算术操作，不把任意精度整数的位运算也算成常数时间。
+
+非 2 的幂怎么办？对 `n ≥ 1`，可将 `A、B、C` 的右方和下方补零到最小的 2 的幂 `m`，算完取回左上 `n × n` 块。因 `n ≤ m < 2n`，补零只把边长放大常数倍。示例接口选择**拒绝**非幂次边长，而不是用整除悄悄漏掉最后一行或一列。
+
+## 4.3 代入法：猜阶，再证明同一个界
+
+递归式描述算法时，小规模耗时为正常数阶，每条递归路径都必须在有限步内到达已定义的基例。本书称这样的递归式为**算法递归式**；省略基例不等于没有基例。只给 `≤` 的递归不等式通常只能推出上界，给 `≥` 则相反；要得到 `Θ` 必须两头都成立。
+
+以 `T(n) = 2T(⌊n/2⌋) + Θ(n)` 为例，猜上界 `O(n lg n)`。把“猜测”改写成能检验的强归纳命题：**存在固定的 `c`，使所有足够大的 `n` 都有 `T(n) ≤ cn lg n`**。
+
+1. 取足够大的整数 `n₀ ≥ 2`，使非递归成本不超过 `dn`，其中 `d` 固定。对 `n ≥ 2n₀`，子规模 `⌊n/2⌋` 落在归纳范围内。
+2. 代入小规模的界：`T(n) ≤ 2c(n/2) lg(n/2) + dn = cn lg n − cn + dn`。取 `c ≥ d`，便回到**原来的** `cn lg n`。
+3. 增大 `c` 以覆盖有限个起始整数 `n₀ ≤ n < 2n₀`。这些 `n` 的 `n lg n` 都为正，故办得到。至此证明上界；不能凭这一步就宣布下界也成立。
+
+另一个实用技巧：`T(n) = 2T(n/2) + 1` 若直接猜 `T(n) ≤ cn`，会得到 `cn + 1`，不能收口。把假设**加强**为 `T(n) ≤ cn − 1`，就有 `2(cn/2 − 1) + 1 = cn − 1`；`c` 足够大可覆盖基例。两个子问题各给一次余量，刚好支付父结点的工作。仅写 `cn + 1 = O(n)` 并不等于证明了对同一个 `c` 有 `cn + 1 ≤ cn`。
+
+## 4.4 递归树：按层求和，不忘叶子
+
+一个结点只记该调用的**非递归成本**；若再写入整个 `T(n)`，就会把子树重复计费。先求一层的总和，再加所有层，包括基例。画几层能帮你猜，若要当作证明，还须说明一般层、停止深度和叶子成本。
+
+**等大但不等价的层。** 对 `T(n) = 3T(n/4) + Θ(n²)`，先取 `n` 为 4 的幂、基例为 1。设非递归项不超过 `cn²`：
+
+| 深度 | 结点个数 | 每个结点的规模 | 本层费用上界 |
+|---|---:|---:|---|
+| 0 | 1 | `n` | `cn²` |
+| 1 | 3 | `n/4` | `(3/16)cn²` |
+| `j < log₄ n` | `3^j` | `n/4^j` | `(3/16)^j · cn²` |
+| `log₄ n` | `n^(log₄ 3)` | 1 | `O(n^(log₄ 3))` |
+
+内部层的几何级数至多为 `cn²/(1 − 3/16)`；叶子总成本也不超过二次阶，而根本身就花 `Ω(n²)`，故总计 `Θ(n²)`。去掉幂次假设的实数递归也可用代入法验证上界：要证 `T(n) ≤ dn²`，只需 `(3d/16 + c)n² ≤ dn²`，选 `d ≥ 16c/13` 并覆盖基例即可。
+
+**不等大的子树。** 再看 `T(n) = T(n/3) + T(2n/3) + Θ(n)`。图中写的是子问题规模；对子问题规模求和，可估算该层的线性工作。
+
+![不等分递归树的前三层：子规模之和不变，但沿 n/3 的分支先到达基例](/clrs/figures/04-unequal-tree.svg)
+
+每次分裂保留规模之和。直到最短路径触底的前 `Θ(lg n)` 层，每层总规模正好为 `n`，贡献下界 `Ω(n lg n)`。之后有分支提前结束，内部结点每层总规模**至多**为 `n`；最长路径每次只缩到 `2/3`，也只有 `O(lg n)` 层。还要算叶子：若固定阈值为 `n₀`，除根外每片叶子的父规模至少是 `n₀`，故叶规模介于 `n₀/3` 与 `n₀` 之间（不含上端）。所有叶子规模之和为 `n`，所以有 `Θ(n)` 片，每片成本 `Θ(1)`。合起来才得到紧界 `Θ(n lg n)`，不是因为整棵树是一棵满二叉树。
+
+## 4.5 主方法：比较驱动函数与分水岭
+
+定理 4.1 针对 `T(n) = aT(n/b) + f(n)`：`a > 0`、`b > 1` 是常数，非递归成本 `f` 在充分大的实数上有定义且非负。对实际调用，`a` 是子问题数；定理也允许正实权重。整数版可将 `aT(n/b)` 写成 `a′T(⌊n/b⌋) + a″T(⌈n/b⌉)`，其中 `a′、a″ ≥ 0` 且 `a′ + a″ = a`。设 `p = log_b a`，**分水岭** `n^p` 来自叶子总成本。
+
+| 情形 | 要验证的条件 | 总时间 |
+|---|---|---|
+| 1：叶子给出紧界 | 存在 `ε > 0`，`f(n) = O(n^(p−ε))` | `Θ(n^p)` |
+| 2：临界区 | 存在常数 `k ≥ 0`，`f(n) = Θ(n^p · (lg n)^k)` | `Θ(n^p · (lg n)^(k+1))` |
+| 3：根给出紧界 | 存在 `ε > 0`，`f(n) = Ω(n^(p+ε))`；且对充分大的 `n` 有 `a f(n/b) ≤ c f(n)`，其中 `0 < c < 1` 固定 | `Θ(f(n))` |
+
+- **两种矩阵乘法**都属于情形 1。普通分块的 `p = 3`，驱动函数只是常数阶；Strassen 的 `p = lg 7`，驱动函数为二次阶，可以取 `ε = 0.8`。这补齐了从标量乘法数到总时间的证明。
+- **归并排序**有 `a = b = 2`、`f(n) = Θ(n)`，情形 2 的 `k = 0` 给出 `Θ(n lg n)`。若把非递归项改成 `n lg n`，则 `k = 1`，总计 `Θ(n(lg n)²)`；不是每一层费用都相等。
+- **情形 3 还要验正则性**。对 `3T(n/4) + n²`，`p = log₄ 3 < 1`，`3(n/4)² = (3/16)n²`，取 `c = 3/16` 即可。这要求子层工作统一按常数比例缩小，不只是根看起来很贵。
+
+**快查表有空档。** 在 `2T(n/2) + n/lg n` 中，`n/lg n` 比 `n` 小，却没有小一个 `n^ε`；情形 1 不成立，情形 2 又不允许 `k = −1`。不能因为“偏小”就报 `Θ(n)`。而 4.4 的不等分递归连形式都不符合主定理。
+
+## 4.6 连续主定理的证明：三种结果来自同一笔账
+
+这里的“连续”是指 `n` 可取正实数，不是要求函数连续。先按引理 4.2 把基例阈值定成 1：`0 < n < 1` 时 `T(n) = Θ(1)`，`n ≥ 1` 时才递归。对 `n ≥ 1`，设 `h = ⌊log_b n⌋ + 1`，恰有 `n/b^h < 1 ≤ n/b^(h−1)`。即使 `n` 是 `b` 的幂，也要多走一步：这里规模 **1 仍然递归**。
+
+- 叶层权重为 `a^h = Θ(n^p)`，基例总成本因此为 `Θ(n^p)`。当 `a` 是整数时权重就是结点数；非整数时同样可代数展开。
+- 内部深度 `j` 的费用为 `a^j f(n/b^j)`，取 `j = 0,…,h−1`。所以 `T(n) = Θ(n^p) + Σ a^j f(n/b^j)`：现在要界定的只是这一个和式。
+
+**引理 4.3 的三种估计**（把适用渐近界的起点吸收到基例阈值中）：
+
+1. **情形 1**：代入 `f(x) ≤ Cx^(p−ε)`。利用 `a = b^p`，第 `j` 层上界为 `C n^(p−ε) · b^(εj)`。这些**上界**成递增几何级数，总和由末项控制，为 `O(n^p)`；叶子已给出匹配下界。
+2. **情形 2**：`a^j (n/b^j)^p = n^p` 恰好抵消。剩下要加的是各层的 `(lg(n/b^j))^k`。总共 `Θ(lg n)` 层，每层至多 `O((lg n)^k)`；仅前半数的层就各自有 `Ω((lg n)^k)`，故和为 `Θ((lg n)^(k+1))`。乘回 `n^p` 就多出一个对数因子。
+3. **情形 3**：反复应用正则性，得到 `a^j f(n/b^j) ≤ c^j f(n)`。内部层总和不超过 `f(n)/(1−c)`，根本身又花 `f(n)`；多项式差距保证叶子项也不会超过它。
+
+最后恢复任意固定阈值 `n₀ > 0`。令 `U(x) = T(n₀x)`，则 `U` 的阈值是 1，驱动函数改成 `f(n₀x)`；三种条件在这一常数缩放下分别仍成立（第三种保留同一个 `c`）。对 `U` 用上述结论，再令 `x = n/n₀`，就得到定理 4.4。这证明的是实数版本；不能仅凭一棵整齐的实数树就宣称所有整数取整都无害。
+
+## 4.7 Akra–Bazzi：子问题按不同比例缩小时
+
+对算法递归式 `T(n) = f(n) + Σ aᵢ T(n/bᵢ)`，求和项数为固定正整数，每个 `aᵢ > 0`、`bᵢ > 1` 都是常数，`f` 在充分大的实数上有定义且非负。主方法只有一个 `b`，这里允许每一类子问题有自己的 `bᵢ`。
+
+**先判取整是否安全。** 书中给出的充分条件是驱动函数满足**多项式增长条件**：存在固定起点 `N`，对任意常数 `L ≥ 1`，都能找到 `d > 1`，使得只要 `n ≥ N` 且 `1 ≤ λ ≤ L`，就有 `f(n)/d ≤ f(λn) ≤ d f(n)`。它约束的是**一个常数倍范围内的波动**，不只是“有多项式上界”。例如 `n²` 的比值为 `λ²`，可以统一控制；`2^n` 光是把自变量翻倍，比值就无界。在此条件下，定理 4.5 允许每个递归参数分别上取整或下取整，整数解与实数解同阶。更一般地，参数偏差的绝对值若为 `O(n/(lg n)^(1+ε))`（某个固定 `ε > 0`），也不改变渐近解。
+
+**如何计算。** 对本节这类良性的驱动函数，先找 `p` 使 `Σ aᵢ / bᵢ^p = 1`。左侧关于 `p` 连续严格递减，从无穷大趋向 0，所以实根唯一。此时所有子问题的 `p` 次规模之和恰好等于父问题的 `p` 次规模。再把各尺度的额外工作累进来，得到
+
+`T(n) = Θ(n^p · (1 + ∫₁ⁿ f(x)/x^(p+1) dx))`。
+
+`1` 保留了基例贡献；积分下限也可以选一个足够大的固定常数，避免 `f` 在 1 附近未定义。原书给出这个方法而不证明一般公式。
+
+| 递归式 | 定出 `p` | 积分与结果 |
+|---|---|---|
+| `T(n/3) + T(2n/3) + n` | `1/3 + 2/3 = 1`，所以 `p = 1` | 积分 `∫₁ⁿ dx/x = ln n`，故 `Θ(n lg n)`，与不平衡树一致 |
+| `T(n/5) + T(7n/10) + n` | 令 `g(p) = (1/5)^p + (7/10)^p`。`g(0) = 2`、`g(1) = 0.9`，所以 `0 < p < 1` | 积分 `∫₁ⁿ x^(−p) dx = (n^(1−p)−1)/(1−p)`；乘回 `n^p` 得 `Θ(n)`，不必求根的小数值 |
+| `2T(n/2) + n/lg n` | `p = 1` | 从 2 起积分 `1/(x lg x)` 得 `Θ(lg lg n)`，总计 `Θ(n lg lg n)`，正好填上 4.5 的空档 |
+
+## 章末练习与迁移
+
+1. **跟踪累加接口。** 把两份代码示例的 `C` 先改为全零，确认乘积是 `[[18, 14], [62, 66]]`；保持原来的非零初值连续调用两次，应得 `[[37, 30], [127, 136]]`。为什么只有内部的 `P` 必须从零开始？
+2. **改变分块实现。** 若要做矩阵**加法**而非乘法，比较按坐标分块 `4T(n/2) + Θ(1)` 和每层复制子块 `4T(n/2) + Θ(n²)`；前者是 `Θ(n²)`，后者为何多一个 `lg n`？
+3. **验证你的猜测。** 用递归树猜 `4T(n/2) + n` 的阶，再试用 `T(n) ≤ cn² − dn` 证明上界。代回以后，`d` 至少要多大？别忘了基例。
+4. [归并排序 · 排序数组](https://leetcode.cn/problems/sort-an-array/)：两个半长子问题，线性合并，用情形 2；再看[翻转对](https://leetcode.cn/problems/reverse-pairs/)，对两个已排序子数组用单调指针**单独**统计 `左值 > 2 × 右值` 的跨区对，再正常合并。计数条件与取较小值的合并条件不同。
+5. [二分查找](https://leetcode.cn/problems/binary-search/)与[快速幂](https://leetcode.cn/problems/powx-n/)：二分每次只查一半；算 `a¹³` 时，先算一次 `a⁶`，平方后再乘 `a`。两者最坏情况下均只留一个半规模子问题，单位成本下耗时为对数阶。若把两份 `a⁶` 分开递归，为什么同一恒等式就会生成一棵线性规模的树？

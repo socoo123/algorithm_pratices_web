@@ -1,0 +1,22 @@
+# 排在相邻位置并不等于有依赖：箭头只对应实际先后约束，手表没有任何边。
+...@reading-style
+direction: down
+classes.item: {width: 76; height: 44; style: {font-size: 22; border-radius: 6; stroke-width: 2}}
+shorts: 内裤 {class: item}
+socks: 袜子 {class: item}
+shirt: 衬衫 {class: item}
+pants: 长裤 {class: item}
+shoes: 鞋 {class: item}
+belt: 腰带 {class: item}
+tie: 领带 {class: item}
+jacket: 外套 {class: item}
+watch: 手表 {class: [item; outline]; style.stroke-dash: 4}
+shorts -> pants
+shorts -> shoes
+socks -> shoes
+pants -> shoes
+pants -> belt
+shirt -> tie
+shirt -> belt
+belt -> jacket
+tie -> jacket

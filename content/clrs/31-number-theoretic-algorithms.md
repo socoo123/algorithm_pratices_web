@@ -1,831 +1,366 @@
-# 第 31 章：数论算法（Number-Theoretic Algorithms）——深度版
+# 第三十一章：数论算法
 
-## 一、开篇定位
+为什么同样是算 `7⁵⁶⁰ mod 561`，一个测试只看到余数 `1`，另一个却能肯定 561 是合数？差别不在于谁算得更准，而在于谁保留了**到达 1 之前的那个余数**。本章从带余除法出发，依次解决三个问题：怎样求逆、怎样在不同模数之间搬运计算、怎样从一串模幂中读出证据。
 
-本章回答一个问题：**大整数上的 gcd、逆元、幂、素性，怎么算得又对又快，以及 RSA 凭什么能加密？**数论一度被当成「漂亮但没用」的纯数学。公钥密码把局面翻过来：大素数**找得快**，两个大素数的积**拆不开**——前者让密钥能生成，后者让窃听者算不出私钥。
+规模要按**位数**算。正整数 `n` 的二进制长度 `β = ⌊lg n⌋ + 1`；多个输入则看它们的总编码长度。`lg` 是以 2 为底的对数，`ln` 是自然对数。试除到 `√n` 看似没有遍历到 `n`，最坏仍要做 `Θ(2^(β/2))` 次试除。下文分开报**算术运算次数**与**位运算次数**：学校式乘法、长除法对至多 `β` 位的数一次至多用 `O(β²)` 位运算，不能把一次大整数乘法当作一个机器指令。
 
-本章输入的「大」指的是**位数多**，不是个数多。一个 `β` 位整数的输入规模是 `β=Θ(lg n)`。试除到 `√(n)` 看起来像 `√(n)` 步，换成位数就是 `2^(β/2)`，指数时间。多项式时间必须是 `β` 的多项式，也就是 `lg n` 的多项式。加减乘除在本章仍按「一次算术运算」计数；若较真到位运算，`β` 位数乘除是 `Θ(β²)`（更快的乘法拉进来也不改主结论）。
+## 31.1 初等数论：公约数为什么是一种线性组合？
 
-与前后章节的关系：
+`d ∣ a` 表示存在整数 `k` 使 `a = kd`。每个整数都整除 0；原书列举一个非零数的约数时只列正约数。20 的约数是 `1, 2, 4, 5, 10, 20`，去掉 1 和自身，剩下的是非平凡约数。只有对 **大于 1 的整数**才分素数与合数：只有平凡约数的是素数，否则是合数；0、1、负数都不属于这两类。
 
-- **第 5 章**：Miller-Rabin 是「只错一边」的蒙特卡洛算法——报 COMPOSITE 一定对，报 PRIME 有 `≤ 2^(-s)` 的误差。第 1 章开篇就拿它当「不正确但可控」的例子；
-- **第 4 章分治**：反复平方 `a^(b)mod n` 是 `T(lg b)=Θ(lg b)` 次模乘，和 FFT 同一类「折半」；
-- **第 30 章 NTT**：模素数的单位根依赖 `ℤₚ*` 是循环群（31.6）。生成元存在当且仅当模数形状是 `2,4,p^(e),2p^(e)`；
-- **第 34 章**：大整数分解没有已知的多项式算法，这是 RSA 安全的经验支柱，不是定理。
+**同余不是相等，取模才产生代表元。** 给定整数 `a` 和正整数 `n`，带余除法唯一确定 `a = qn + r`，其中 `q = ⌊a/n⌋`、`0 ≤ r < n`。例如 `−4 = (−1)·7 + 3`，故 `−4 mod 7 = 3`。`a ≡ b (mod n)` 的意思是 `n ∣ (a−b)`；它也等价于两者余数相同。`[3]₇ = [−4]₇ = [10]₇` 是整个集合 `{3 + 7k : k ∈ ℤ}`，不是整数 3。`ℤₙ` 是这 `n` 个类的集合；下文习惯用 `0,…,n−1` 代表它们。
 
-做题定位：LeetCode **不考手写 RSA / Miller-Rabin**。能直接练的是 gcd / Bézout（365、914）、模幂（372）、筛素数（204）、lcm 容斥（878、1201）。本章要带走的三句话：**`gcd(a,n)=1` 才有模逆，扩展欧几里得一次求出**；**`ax≡ bpmod n` 有解当且仅当 `d∣ b`，解的个数恰好是 `d`**；**模幂用反复平方 `O(lg b)`，别真乘 `b` 次。**
+`gcd(a,b)` 是不全为 0 的两整数最大的非负公约数。它与次序、正负号无关，`gcd(a,0) = |a|`，另约定 `gcd(0,0) = 0`。例如 24 和 30 的公约数是 `1,2,3,6`，所以 gcd 为 6。直接比较约数不是算法的重点；关键在于，任何公约数都整除每一个整系数组合 `ax + by`。
 
-**本章主线**：整除与 Bézout → 欧几里得 / 扩展欧几里得 → 模线性方程与逆元 → CRT → 反复平方 → RSA → Miller-Rabin → Java + Python → 速查 / 易混 → 题单与习题。
+**Bézout 性质（定理 31.2）。** 在 `a,b` 不全为 0 时，所有 `ax + by` 的**最小正值**就是 gcd。为什么不是一个更大的倍数？设最小正值为 `h`。`a mod h = a − ⌊a/h⌋h` 仍是 `a,b` 的整系数组合，却在 `[0,h)` 内，只能等于 0；同理 `h ∣ b`。所以 `h` 是公约数；而 gcd 整除所有组合，当然也整除 `h`。两边合起来只可能相等。把给出 `h` 的两个系数同时乘以任一整数，就能构造 `h` 的任一整数倍；故**组合值的全体恰是 gcd 的所有整数倍**。
 
-```mermaid
-flowchart TD
-    q["大整数上的<br/>gcd / 幂 / 素性"] --> m["工具：Bézout"]
-    q --> a["31.1-31.2<br/>欧几里得"]
-    q --> b["31.4-31.5<br/>逆元与 CRT"]
-    q --> c["31.6-31.8<br/>模幂 / RSA / 素性"]
-    m --> m1["ax + by = gcd"]
-    a --> a1["O(lg b) 次除法"]
-    b --> b1["d 整除 b 才有解"]
-    c --> c1["反复平方 O(lg 指数)"]
+两个应用会贯穿全章：
 
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef prob fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef algo fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class q start
-    class m,a,b,c prob
-    class m1,a1,b1,c1 algo
-```
+- 当 `gcd(a,n) = 1` 时，可写成 `ax + ny = 1`。模 `n` 就得到 `ax ≡ 1`，所以 `x` 是 `a` 的乘法逆元。如果 `n ∣ ab`，再把同一等式乘 `b`，可推出 `n ∣ b`；**只有先核对互素，才能这样约去一个因子**。
+- 若素数 `p ∣ ab` 却不整除 `a`，则 `gcd(p,a) = 1`，上一条推出 `p ∣ b`。由此可解释唯一分解的“唯一”：把两种分解左右对照，一边的素数必等于另一边的某个素数，约去再重复；存在性来自反复把合数拆成两个更小的正因数。每个大于 1 的整数都唯一写成不同素数正整数次幂的乘积（不计次序），例如 `6000 = 2⁴·3·5³`。互素不要求任一数是素数，如 8 与 15。
 
----
+## 31.2 最大公约数：余数向下走，系数向上带
 
-## 二、核心思想：能写成 `ax+by` 的最小正数就是 gcd
+非负整数 `a,b` 在 `b > 0` 时满足 `gcd(a,b) = gcd(b, a mod b)`。写成 `a = qb + r` 就能双向证明：同时整除 `a,b` 就整除 `r = a−qb`，同时整除 `b,r` 也整除 `a`。所以保留的是**全部公约数**，并非碰巧保留最大值。每一步第二参数从 `b` 换成严格小于它的非负余数，终会到 0。
 
-大白话：两个数的公约数，一定也整除它们的任意整系数组合 `ax+by`。反过来，**最小的正组合恰好就是 `gcd(a,b)`**（Bézout）。于是：
+```text
+EUCLID(a, b)                         // a,b ≥ 0
+    if b == 0: return a
+    return EUCLID(b, a mod b)
 
-- `gcd(a,n)=1` 意味着存在 `x` 使得 `ax≡ 1pmod n`——`x` 就是模逆；
-- 模逆一旦有了，RSA 的私钥 `d=e⁻¹mod φ(n)` 就是一次扩展欧几里得；
-- `ax≡ bpmod n` 有解，当且仅当这个 gcd 整除 `b`。
-
-欧几里得算法不拆质因数（分解本身就没有多项式算法），只反复用 `gcd(a,b)=gcd(b,amod b)`，最坏 `O(lg b)` 次除法。
-
-```mermaid
-flowchart TD
-    gcd["gcd(a, n) = ax + ny"] --> inv{"d == 1?"}
-    inv -->|"是"| invok["x 就是 a 的模逆"]
-    inv -->|"否"| lin["ax ≡ b 有解<br/>当且仅当 d 整除 b"]
-    invok --> rsa["RSA: d = e 逆 mod φ(n)"]
-    lin --> crt["互素模数下<br/>方程组有唯一解"]
-    rsa --> pow["加密解密都是模幂"]
-    pow --> mr["找大素数：Miller-Rabin"]
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class gcd start
-    class inv,lin,crt,pow judge
-    class invok,rsa,mr good
-```
-
----
-
-## 三、整除、素数与唯一分解（31.1）
-
-记号 `d∣ a` 表示存在整数 `k` 使 `a=kd`。正整数 `a>1`：只有平凡因子 `1` 和 `a` 的叫**素数**；否则叫**合数**。`1` 是单位，既不是素数也不是合数。前 20 个素数：
-
-
-```
-2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71.
-```
-
-
-带余除法：对任意整数 `a` 和正整数 `n`，存在唯一 `q,r` 满足 `a=qn+r` 且 `0≤ r<n`。`r=amod n`。同余类 `[a]ₙ={a+kn}`，代表元取 `{0,1,…,n-1}`，这套代表元记作 `ℤₙ`。
-
-公约数的两条常用性质：
-
-- `d∣ a` 且 `d∣ b` `⇒` `d∣(ax+by)`；
-- `gcd(a,b)` 是 `{ax+by:x,y∈ℤ}` 里**最小的正元素**。
-
-因此任何公约数都整除 gcd；`gcd(an,bn)=n·gcd(a,b)`；若 `n∣ ab` 且 `gcd(a,n)=1`，则 `n∣ b`。
-
-`gcd(a,b)=1` 称**互素**。素数 `p` 整除乘积则必整除某一个因子。于是有唯一分解：`a=p₁^(e₁)⋯ p_r^(e_r)`，`pᵢ` 递增。例：`6000=2⁴· 3· 5³`。
-
-gcd 的几条代数性质（做题够用）：
-
-
-```
-gcd(a,b)=gcd(b,a)=gcd(|a|,|b|), gcd(a,0)=|a|, gcd(a,ka)=|a|.
-```
-
-
-约定 `gcd(0,0)=0`，好让上面几条普遍成立。
-
----
-
-## 四、欧几里得算法（31.2）
-
-### 4.1 直觉
-
-用质因数公式 `gcd=Π pᵢ^(min(eᵢ,fᵢ))` 要先分解，分解没有多项式算法。欧几里得只用一件事：
-
-
-```
-gcd(a,b)=gcd(b,amod b).
-```
-
-
-公约数集合不变：能整除 `a,b` 就能整除余数，反过来能整除 `b` 和余数就能整除 `a=qb+` 余数。第二参数严格变小，所以一定停。
-
-### 4.2 伪代码（1-indexed 风格；这里没有数组）
-
-```
-EUCLID(a, b)
-1  if b == 0
-2      return a
-3  else return EUCLID(b, a mod b)
-```
-
-trace：`gcd(30,21)`
-
-| 调用 | `a` | `b` | `amod b` |
-|------|-----|-----|------------|
-| 1 | 30 | 21 | 9 |
-| 2 | 21 | 9 | 3 |
-| 3 | 9 | 3 | 0 |
-| 4 | 3 | 0 | — |
-
-返回 3。递归 3 次。
-
-```mermaid
-flowchart TD
-    s["EUCLID(a, b)"] --> z{"b == 0?"}
-    z -->|"是"| r["return a"]
-    z -->|"否"| rec["EUCLID(b, a mod b)<br/>第二参数严格变小"]
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class s start
-    class z,rec judge
-    class r good
-```
-
-实战写成迭代即可（习题 31.2-4），常数空间：
-
-```
-while b ≠ 0:
-    a, b = b, a mod b
-return a
-```
-
-### 4.3 最坏情况是连续斐波那契
-
-若 `a>b≥ 1` 且 EUCLID 递归 `k≥ 1` 次，则 `a≥ Fₖ₊₂`、`b≥ Fₖ₊₁`（Lamé）。于是 `b<Fₖ₊₁` 时递归少于 `k` 次。紧例子：`EUCLID(Fₖ₊₁,Fₖ)` 恰好 `k-1` 次（`k≥ 2`）。
-
-`Fₖ~ φ^(k)/√(5)`，`φ=(1+√(5))/2`，所以递归次数 `O(lg b)`。两个 `β` 位数：`O(β)` 次算术运算；按朴素乘除是 `O(β³)` 位运算，思考题 31-2 能收到 `O(β²)`。
-
-更紧的上界（31.2-5）：`a>b≥ 0` 时至多 `1+log_φ b` 次递归，还能再换成 `1+log_φ(b/gcd(a,b))`。
-
-### 4.4 扩展欧几里得：顺手拿出 Bézout 系数
-
-不但要 `d=gcd(a,b)`，还要 `x,y` 满足 `d=ax+by`。模逆就是 `b=n` 且 `d=1` 的那个 `x`。
-
-```
 EXTENDED-EUCLID(a, b)
-1  if b == 0
-2      return (a, 1, 0)
-3  else (d', x', y') = EXTENDED-EUCLID(b, a mod b)
-4      (d, x, y) = (d', y', x' - ⌊a/b⌋ y')
-5      return (d, x, y)
+    if b == 0: return (a, 1, 0)
+    (d, x′, y′) = EXTENDED-EUCLID(b, a mod b)
+    return (d, y′, x′ − ⌊a/b⌋ · y′)
 ```
 
-递推理由：下一层给出 `d'=bx'+(amod b)y'`，而 `amod b=a-⌊ a/b⌋ b`，代回去：
+例如 `EUCLID(30,21)` 依次得到 `(21,9) → (9,3) → (3,0)`，三次递归后返回 3。普通版只需当前一对数即可迭代。扩展版多返回什么？下一层已知 `d = bx′ + (a−qb)y′`，重排就是 `d = ay′ + b(x′−qy′)`。因此 gcd 不变，系数换成 `(y′, x′−qy′)`。
 
+以书中图 31.1 的 `99,78` 为例。**左三列从上往下读，右两列从下往上读**；每行都满足 `ax + by = 3`。
 
-```
-d=ay'+b(x'-⌊ a/b⌋ y').
-```
+| a | b | 商 q | x | y |
+|---:|---:|---:|---:|---:|
+| 99 | 78 | 1 | −11 | 14 |
+| 78 | 21 | 3 | 3 | −11 |
+| 21 | 15 | 1 | −2 | 3 |
+| 15 | 6 | 2 | 1 | −2 |
+| 6 | 3 | 2 | 0 | 1 |
+| 3 | 0 | — | 1 | 0 |
 
+最后一次回代是 `(−11, 3−1·(−11)) = (−11,14)`。验算 `99·(−11) + 78·14 = −1089 + 1092 = 3`。这是**一组**系数，不要求唯一。
 
-所以 `x=y'`，`y=x'-⌊ a/b⌋ y'`。递归次数与 EUCLID 同阶 `O(lg b)`。
+**需要多少次除法？** Lamé 定理的关键是反向看：若 `a > b ≥ 1` 且做了 `k ≥ 1` 次递归调用（不计最初调用），则 `b ≥ Fₖ₊₁`、`a ≥ Fₖ₊₂`。最后一对正数至少是 `(2,1)`；每回推一层，由 `a = qb + r ≥ b + r`，最小所需输入至少按 Fibonacci 递推增长。反过来，对连续的 `(Fₖ₊₁,Fₖ)`，恰做 `k−1` 次调用（`k ≥ 2`，`F₀=0, F₁=1`）。因为 Fibonacci 数指数增长，对 `b ≥ 1` 的调用次数是 `O(1 + lg b)`；`a < b` 至多多走一次交换，`b = 0` 直接返回。
 
-原书图 31.1：`EXTENDED-EUCLID(99,78)` 返回 `(3,-11,14)`。
+两个至多 `β` 位的参数只需 `O(β)` 次算术。粗略逐次按 `O(β²)` 收费得到 `O(β³)` 位运算；思考题 31-2 对普通 EUCLID 按每步的**实际**商长计费，可以收紧到 `O(β²)`。若把两个参数同时乘同一个正整数，整条余数链也按比例放大，商和递归次数不变。习题 31.2-5 正是借此把 `a > b ≥ 1` 时的上界 `1 + log_φ b` 改为 `1 + log_φ(b/gcd(a,b))`（此处对数的底 `φ = (1+√5)/2` 是黄金比例）。求多个数的 gcd 可两两归约；求 lcm 时若有一个数为 0 则结果为 0，否则先除后乘 `|a/gcd(a,b) · b|`。
 
-| `a` | `b` | `⌊ a/b⌋` | `d` | `x` | `y` |
-|-----|-----|----------------------|-----|-----|-----|
-| 99 | 78 | 1 | 3 | **−11** | **14** |
-| 78 | 21 | 3 | 3 | 3 | −11 |
-| 21 | 15 | 1 | 3 | −2 | 3 |
-| 15 | 6 | 2 | 3 | 1 | −2 |
-| 6 | 3 | 2 | 3 | 0 | 1 |
-| 3 | 0 | — | 3 | 1 | 0 |
+## 31.3 模算术：加法能走遍哪些数，乘法能撤销哪些操作？
 
-核对：`99·(-11)+78· 14=-1089+1092=3`。
+同余可以相加、相减、相乘。例如把 `a,b` 分别换成 `a+kn,b+ℓn`，新旧乘积的差仍是 `n` 的倍数。因此可以在任意中间步骤取模，也可以在同余类上定义运算而不用担心挑错代表元。除法不同：能否撤销“乘 `a`”这一步，取决于 `a`。
 
-```mermaid
-flowchart TD
-    rec["下层: d = b x' + (a mod b) y'"] --> sub["a mod b = a − q b"]
-    sub --> plug["d = a y' + b (x' − q y')"]
-    plug --> xy["x = y'<br/>y = x' − q y'"]
+**群**要求运算封闭且满足结合律，有单位元，每个元素有逆元；再满足交换律就叫阿贝尔群。这里有两个有限阿贝尔群（乘法取 `n > 1`）：
 
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class rec start
-    class sub,plug judge
-    class xy good
-```
+| 运算 | 参加的元素 | 单位元 | 逆元 |
+|---|---|---|---|
+| 模 `n` 加法 | 全体 `ℤₙ`，共 `n` 个类 | 0 | `−a mod n` |
+| 模 `n` 乘法 | `ℤₙ*`：`ℤₙ` 中与 `n` 互素的类 | 1 | 用扩展欧几里得求 `a⁻¹ mod n` |
 
-两个以上参数：`gcd(a₀,…,aₙ)=gcd(a₀,gcd(a₁,…,aₙ))`，与顺序无关。lcm 用 `lcm(a,b)=|ab|/gcd(a,b)`，多个再两两归约（先除后乘，防溢出）。
+为什么乘法只取这一部分？若 `ab ≡ 1 (mod n)`，则 1 是 `a,n` 的整系数组合，必有 `gcd(a,n) = 1`；充分性由 Bézout 给出。两个单位的乘积仍是单位（把各自的逆乘起来就是它的逆）。例如 `ℤ₁₅* = {1,2,4,7,8,11,13,14}`；`8·11 ≡ 13 (mod 15)`，`7·13 ≡ 1 (mod 15)`，故模 15 的 `2/7` 表示 `2·13 ≡ 11`，不是整数除法。
 
-**LeetCode**：1979 数组 gcd；1071 字符串最大公因子；914 卡牌分组（所有计数的 gcd）；365 水壶（Bézout）。
+欧拉函数 `φ(n)` 计数 `ℤₙ*` 的大小。确定了 `n` 的不同素因数后，在 `0,…,n−1` 中排除这些素数的倍数，由容斥得到 `φ(n) = n · ∏(1−1/p)`，乘积对每个不同的素因数 `p` 只取一次。于是 `φ(p) = p−1`，`φ(pᵉ) = pᵉ⁻¹(p−1)`，`φ(45) = 45·(1−1/3)·(1−1/5) = 24`。**有公式不等于已知素因数**；代码里的试除求 `φ` 只用来核对小数。
 
----
+**子群和阶。** 有限群中，非空且对群运算封闭的子集就是子群：一个元素的反复运算必重复，消去共同部分能找到单位元和逆元。元素 `a` 生成的子群写作 `⟨a⟩`。最少正 `t` 次运算回到单位元时，前 `t` 项互异，往后以 `t` 为周期，所以 `ord(a) = t = |⟨a⟩|`。不要混淆两种“反复”：在加法群 `ℤ₆` 中反复加 2 得到 `2,4,0,2,…`；在乘法群 `ℤ₇*` 中反复乘 2 得到 `2,4,1,2,…`。
 
-## 五、模算术速览（31.3）
+Lagrange 定理说，子群的大小整除整个群的大小。直觉是把子群整体平移（乘法群中整体乘同一元素），得到的块要么完全相同、要么不交，所有块一样大且覆盖全群。因此元素的阶整除群的阶；**真子群至多占一半**。第一条在 §31.6 给出欧拉定理，第二条在 §31.8 把合数漏检的概率压到一半以下。
 
-非正式模型：每次算完把结果换成 `{0,1,…,n-1}` 里那个同余的。加减乘都合法；除法只对**与 `n` 互素**的元素合法。
+## 31.4 解模线性方程：一个特解，几个不同的余数？
 
-两个有限阿贝尔群：
+给定 `a,b,n`，`n > 0`，求 `ax ≡ b (mod n)` 在 `[0,n)` 内的所有解。令 `d = gcd(a,n)`。若有解，`b = ax + ny`，故必有 `d ∣ b`。反过来，扩展欧几里得给出 `d = ax′ + ny′`；若 `d ∣ b`，把等式乘 `b/d`，立即得到一个特解 `x₀ = x′·(b/d) mod n`。这也说明：加法群中由 `a` 生成的子群正好是 `{0,d,2d,…,n−d}`，有 `n/d` 个**可到达的右端**。
 
-| 群 | 集合 | 运算 | 单位元 | 逆 | 大小 |
-|----|------|------|--------|----|------|
-| `(ℤₙ,+)` | `{0,…,n-1}` | 模 `n` 加 | `0` | `-a≡ n-a` | `n` |
-| `(ℤₙ*,·)` | `{a:gcd(a,n)=1}` | 模 `n` 乘 | `1` | 扩展欧几里得 | `φ(n)` |
+**一个右端有几个原像？** 两个解相减给出 `n ∣ a(x−x₀)`。先把 `a,n` 都除以 `d`，利用 `a/d` 与 `n/d` 互素，得到 `n/d ∣ (x−x₀)`；反过来，相差 `n/d` 的倍数也一定都是解。所以**每个可达右端有 `d` 个不同的解**，不要把这两个计数颠倒。
 
-`ℤ₁₅*={1,2,4,7,8,11,13,14}`。例：`8· 11=88≡ 13pmod15`；`7⁻¹≡ 13pmod15`，因为 `7· 13=91≡ 1`。于是 `2/7≡ 2· 13≡ 11pmod15`。
-
-欧拉函数：
-
-
-```
-φ(n)=nΠ_p∣ n(1-1/p).
-```
-
-
-`p` 素数：`φ(p)=p-1`。`φ(p^(e))=p^(e-1)(p-1)`。例：`φ(45)=45·(1-1/3)·(1-1/5)=24`。`n` 合数时 `φ(n)<n-1`。
-
-Lagrange：有限群的子群大小整除群的阶。真子群至多一半——Miller-Rabin 误差分析就靠这一刀。由一个元素 `a` 反复做群运算得到的集合 `⟨ a⟩` 是子群，`ord(a)=|⟨ a⟩|`，且 `a^(|S|)=e`。
-
----
-
-## 六、模线性方程（31.4）
-
-求 `ax≡ bpmod n` 的全部解。这是 RSA 里算 `d` 的那一步，也是「什么时候有模逆」的完整版。
-
-### 6.1 直觉
-
-`axmod n` 能取到的值，正好是 `d=gcd(a,n)` 的倍数（在 `0..n-1` 里）。所以：
-
-- 有解 `⇔` `d∣ b`；
-- 有解时恰好 `d` 个解，相邻差 `n/d`。
-
-`d=1` 时解唯一；特别 `b=1` 时就是模逆。
-
-```mermaid
-flowchart TD
-    eq["ax ≡ b (mod n)"] --> d["d = gcd(a, n)"]
-    d --> chk{"d 整除 b?"}
-    chk -->|"否"| no["无解"]
-    chk -->|"是"| one["先找一个 x0"]
-    one --> all["再加 i 次 n/d<br/>共 d 个解"]
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef bad fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2
-    class eq start
-    class d,chk,one judge
-    class all good
-    class no bad
-```
-
-### 6.2 做法
-
-扩展欧几里得给出 `d=ax'+ny'`，于是 `ax'≡ dpmod n`。两边乘 `b/d`：
-
-
-```
-x₀=x'·(b/d)mod n
-```
-
-
-是一个解。其余：
-
-
-```
-xᵢ=x₀+i·(n/d)mod n, i=0,1,…,d-1.
-```
-
-
-```
+```text
 MODULAR-LINEAR-EQUATION-SOLVER(a, b, n)
-1  (d, x', y') = EXTENDED-EUCLID(a, n)
-2  if d | b
-3      x0 = x' · (b/d) mod n
-4      for i = 0 to d − 1
-5          print (x0 + i · (n/d)) mod n
-6  else print "no solutions"
+    (d, x′, y′) = EXTENDED-EUCLID(a, n)       // 原书取 a,n > 0
+    if d ∤ b: report "no solutions"; return
+    x₀ = x′ · (b/d) mod n
+    for i = 0 to d−1                          // 含两端
+        report (x₀ + i·(n/d)) mod n
 ```
 
-原书例子：`14x≡ 30pmod100`。`EXTENDED-EUCLID(14,100)=(2,-7,1)`，`2∣ 30`，`x₀=(-7)· 15≡ 95pmod100`。两个解：**95 和 45**。
+解 `14x ≡ 30 (mod 100)`：`2 = 14·(−7) + 100`，先乘 `30/2 = 15`，得 `x₀ = −105 mod 100 = 95`。周期为 `100/2 = 50`，第二个余数是 `145 mod 100 = 45`；再走 50 就回到 95。验算 `14·45 = 630`、`14·95 = 1330`，都余 30。相同左端若改求余 31，`2 ∤ 31`，便没有解。
 
-`O(lg n+d)` 次算术运算。
+![相差 50 的 45 和 95 经乘 14 后都落到模 100 的余数 30](/clrs/figures/31-linear-period.svg)
 
-**LeetCode**：365 水壶——能测出 `z` 当且仅当 `gcd(x,y)∣ z` 且 `z≤ x+y`（或 `z=0`）。
+图：输入走过 50，乘积就走过 `14·50 = 7·100`；变化在模 100 时消失。
 
----
+有解时，列全解需 `O(1 + lg n + d)` 次算术，其中 `d` 是输出本身的大小。`d = 1` 时任意右端恰有一解；对 `n > 1`，令 `b = 1` 就是在求乘法逆元，`d > 1` 时它不存在。把 `a,b` 归约到 `[0,n)` 不改变解集，所以负数和零也能纳入同一公式：`0x ≡ 0` 返回全部 `n` 个类，而 `0x ≡ 1 (mod n)` 在 `n > 1` 时无解。
 
-## 七、中国剩余定理（31.5）
+## 31.5 中国剩余定理：从各列余数拼回一个数
 
-孙子（约公元 100 年，《孙子算经》）的原题：除 3 余 2、除 5 余 3、除 7 余 2。一个解是 `x=23`，通解 `23+105k`。
+《孙子算经》的余数题是：除以 3、5、7 分别余 2、3、2。23 满足条件；全部答案为 `23 + 105k`。关键条件不是三个数**整体**的 gcd 为 1，而是模数**两两互素**。
 
-### 7.1 直觉
+设 `N = n₁⋯nₖ`，各 `nᵢ > 1` 两两互素。取余映射 `x ↦ (x mod n₁,…,x mod nₖ)` 把 `ℤ_N` 与各个余数组成的笛卡尔积一一对应，且可按分量做加、减、乘。正向只需取余，反向构造一组“只改一个坐标”的数：
 
-模数 `n₁,…,nₖ` **两两互素**，`n=n₁⋯ nₖ`。一个模 `n` 的数，等价于 `k` 个分别模 `nᵢ` 的数；加减乘可以**分量独立**做完再拼回来。好处：每个 `nᵢ` 更短，位运算更便宜；RSA 正确性证明也走这一步（先模 `p`、模 `q`，再拼回模 `n`）。
+1. `mᵢ = N/nᵢ` 含其他所有模数作为因数，所以在其他坐标为 0。
+2. `mᵢ` 与 `nᵢ` 互素；取 `cᵢ = mᵢ·(mᵢ⁻¹ mod nᵢ)`，其第 `i` 个坐标变成 1，其他仍为 0。
+3. 指定余数 `aᵢ` 后，`x = (Σ aᵢcᵢ) mod N` 正好命中每个坐标。这证明存在性。若两个数有同一组余数，差被每个 `nᵢ` 整除；两两互素意味着它们的乘积 `N` 也整除这个差，故模 `N` 唯一。
 
-### 7.2 拼回来的公式
+例：求 `x ≡ 2 (mod 5)` 且 `x ≡ 3 (mod 13)`。模数积为 65；`13·2 ≡ 1 (mod 5)`，`5·8 ≡ 1 (mod 13)`，因此 `c₁ = 26 ↔ (1,0)`、`c₂ = 40 ↔ (0,1)`。答案 `2·26 + 3·40 = 172 ≡ 42 (mod 65)`。核对 `42 mod 5 = 2`、`42 mod 13 = 3`。
 
-`mᵢ=n/nᵢ`（不含 `nᵢ` 的那些因子的积）。`mᵢ` 与 `nᵢ` 互素，所以 `mᵢ⁻¹mod nᵢ` 存在。令
+![模 65 的局部坐标表：从原点向下两行、向右三列到达 42](/clrs/figures/31-crt-coordinates.svg)
 
+图：截取书中余数表的左上角。在模 65 下向下一格加 26、向右一格加 40；格内是合并后的代表元，不是余数对的乘积。
 
-```
-cᵢ=mᵢ·(mᵢ⁻¹mod nᵢ),
-```
+原书定理不要求在大模数上完成所有运算：知道分解后，可以先在较短的各分量上独立计算，最后重组。**模数不互素时不能套这个逆元公式。** 对两个模数，写 `x = a₁ + n₁t`，第二个约束变成 `n₁t ≡ a₂−a₁ (mod n₂)`。由 §31.4，两余数模 `gcd(n₁,n₂)` 相同才有解；若相容，通解按 `lcm(n₁,n₂)` 重复，而非按乘积给出唯一类。例如 `x ≡ 1 (mod 4)` 且 `x ≡ 3 (mod 6)` 的解是 `9 + 12k`，模 24 有 9 和 21 两个代表；把第二个余数改成 2 就无解。
 
+## 31.6 元素的幂：可不可以降指数，怎样快速计算？
 
-则 `cᵢ≡ 1pmodnᵢ`，且 `j≠ i` 时 `cᵢ≡ 0pmodn_j`——一组「标准基」。解是
+**周期属于群里的元素。** 在 `ℤ₇*` 里，3 从零次幂开始依次得到 `1,3,2,6,4,5,1`，周期 6，跑遍所有单位；2 的序列却是 `1,2,4,1`，周期只有 3。一般地，`ordₙ(a)` 是最小的正整数 `t` 使 `aᵗ ≡ 1 (mod n)`，前提是 `gcd(a,n) = 1`。元素的阶整除 `φ(n)`，所以：
 
+- **欧拉定理**：`n > 1` 且 `gcd(a,n) = 1` 时，`a^φ(n) ≡ 1 (mod n)`。于是已知 `φ(n)` 时，`a^(φ(n)−1)` 代表 `a` 的逆；直接用扩展欧几里得不必知道 `φ(n)`。
+- **费马小定理**：对素数 `p`，`p ∤ a` 时 `a^(p−1) ≡ 1 (mod p)`；等价形式 `aᵖ ≡ a (mod p)` 对所有整数 `a` 成立，包括 `p ∣ a`。不能反过来因一个底满足等式就断言模数是素数。
 
-```
-x≡ a₁ c₁+⋯+aₖ cₖpmod n.
-```
+若 `ordₙ(g) = φ(n)`，`g` 叫原根，乘法群是循环群。对 `n > 1`，这恰发生在 `n = 2, 4, pᵉ, 2pᵉ`，其中 `p` 为奇素数、`e ≥ 1`。有原根时，每个单位 `a` 都等于某个 `gᶻ`（模 `n`）；指数 `z` 称为离散对数，它模 `φ(n)` 唯一，因为 `gˣ ≡ gʸ` 当且仅当 `x ≡ y (mod φ(n))`。若底不是原根，周期要改成底自身的阶。多项式变换需要恰好指定阶的单位根，也是在用这一点。
 
+**平方到 1 之前能是什么？** 对奇素数幂 `pᵉ`，`x² ≡ 1` 意味着 `pᵉ ∣ (x−1)(x+1)`。这两个因数相差 2，奇素数 `p` 不能同时整除它们；故整份 `pᵉ` 都在一边，`x ≡ 1` 或 `x ≡ −1`。若对 `n > 1` 找到别的平方根，就是合数的证据，如 `6² ≡ 1 (mod 35)` 而 6 既不是 1 也不是 34。**没找到**不说明是素数，例如 9 也是奇素数幂。
 
-原书例子：`a≡ 2pmod 5`，`a≡ 3pmod13`，`n=65`。
+### 反复平方不要求底可逆
 
-- `c₁=13·(13⁻¹mod 5)=13· 2=26`
-- `c₂=5·(5⁻¹mod 13)=5· 8=40`
-- `a=2· 26+3· 40=172≡ 42pmod65`
+求 `aᵇ mod n`，`b ≥ 0`、`n > 0`。偶指数只需先算**一次**半指数再平方；奇指数先剥去一个 `a` 就回到偶数。每次乘完都取模，所以不曾写下巨大的整数 `aᵇ`。下面沿用第四版的递归方向；零次幂按 1 处理，再取模以兼容 `n = 1`。
 
-核对：`42mod 5=2`，`42mod 13=3`。
-
-```mermaid
-flowchart LR
-    zn["Z_n 里的 a"] --> prod["k 元组<br/>a mod n_i"]
-    prod --> back["Σ a_i c_i<br/>拼回 a"]
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class zn start
-    class prod judge
-    class back good
-```
-
-两两互素时方程组 `x≡ aᵢpmodnᵢ` 模 `n` **唯一**。进一步：`x≡ apmodnᵢ` 对所有 `i` 成立 `⇔` `x≡ apmod n`。
-
-模数不互素时：先看每对 `aᵢ≡ a_jpmodgcd(nᵢ,n_j)`，不成立则无解；成立则解的模数是 lcm。两个方程的常用公式：`x=a₁+n₁ t`，代入第二个再解一次模线性方程。
-
-**LeetCode** 几乎不直接考 CRT 构造。竞赛里「模数两两互素的方程组」按上面公式套；模数不互素时先检查相容性。
-
----
-
-## 八、反复平方与欧拉 / 费马（31.6）
-
-### 8.1 阶、原根、欧拉定理
-
-在 `ℤₙ*` 里看幂次 `a⁰,a¹,a²,…pmod n`。`ordₙ(a)` 是使 `aᵀ≡ 1pmod n` 的最小正 `t`。
-
-| 定理 | 内容 |
-|------|------|
-| 欧拉 | `a^(φ(n))≡ 1pmod n`（`a∈ℤₙ*`） |
-| 费马 | `p` 素数 `⇒` `a^(p-1)≡ 1pmod p`（`anot≡ 0`）；也写成 `a^(p)≡ apmod p` |
-
-`ordₙ(g)=φ(n)` 时 `g` 是**原根**（生成元），`ℤₙ*` 是循环群。原书：模 7 时 3 是原根（幂次跑遍 `1..6`），2 不是（只有 `1,2,4`）。
-
-`ℤₙ*` 循环当且仅当 `n=2,4,p^(e),2p^(e)`（`p` 奇素数）。这就是第 30 章 NTT 选模数 `p=kn+1` 的数论背景：需要 `n` 次单位根，也就是阶为 `n` 的元素。
-
-离散对数：`g^(z)≡ apmod n` 的 `z=ind_n,g(a)`。`g^(x)≡ g^(y)pmod n⇔ x≡ ypmodφ(n)`。正向模幂容易，反向离散对数（一般 `n`）没有已知的多项式算法——Diffie-Hellman 走这条。
-
-非平凡平方根：模奇素数幂，`x²≡ 1` 只有 `± 1`。若模 `n` 出现 `xnot≡± 1` 但 `x²≡ 1`，则 `n` 必合数。例：`6²=36≡ 1pmod35`，而 `6not≡± 1`。Miller-Rabin 抓的就是这个。
-
-### 8.2 反复平方
-
-算 `a^(b)mod n`，不要乘 `b` 次：
-
-
-```
-a^(b)=
-1 b=0
-(a^(b/2))² b偶数
-a· a^(b-1) b奇数
-```
-
-
-奇数那步下一步一定偶数。所有运算模 `n`。
-
-```
+```text
 MODULAR-EXPONENTIATION(a, b, n)
-1  if b == 0
-2      return 1
-3  elseif b mod 2 == 0
-4      d = MODULAR-EXPONENTIATION(a, b/2, n)
-5      return (d · d) mod n
-6  else d = MODULAR-EXPONENTIATION(a, b − 1, n)
-7      return (a · d) mod n
+    if b == 0: return 1 mod n
+    if b is even:
+        d = MODULAR-EXPONENTIATION(a, b/2, n)
+        return d·d mod n
+    d = MODULAR-EXPONENTIATION(a, b−1, n)
+    return a·d mod n
 ```
 
-`β` 位输入：递归 `β` 到 `2β-1` 次，算术 `O(β)`，位运算 `O(β³)`。每个 0 比特一次递归，每个 1 比特两次（先减一再折半）。
+用同一组 `a = 7, b = 560, n = 561` 走一遍。表从基例向外读（即书中图 31.4 的回程），遇到正偶指数就将上一结果平方，遇到奇指数就乘 7，每步取模。
 
-原书图 31.4：`7⁵⁶⁰mod 561=1`（561 是 Carmichael 数，费马测试骗不过这一眼也看不出来）。
+| 指数 | 依次返回的余数 |
+|---|---|
+| `0 → 1 → 2 → 4 → 8` | `1 → 7 → 49 → 157 → 526` |
+| `16 → 17 → 34 → 35` | `103 → 160 → 355 → 241` |
+| `70 → 140 → 280 → 560` | `298 → 166 → 67 → 1` |
 
-迭代版（习题 31.6-4，实战就写这个）：从高位往下，维护 `d`，遇 1 先乘 `a` 再平方……更常见的是从低位：
+若 `b > 0` 有 `L` 位，需要 `L−1` 次折半和 `b` 的二进制中 1 的个数那么多次减一，合计 `L` 到 `2L−1` 次递归调用。可执行版从低位读指数：维护 `结果 · 当前底^剩余指数 ≡ 原底^原指数 (mod n)`。剩余指数为奇数就先把一个底乘入结果，再平方底、把指数整除 2；剩余指数为 0 时结果即答案。若从高位读，顺序不同：已有前缀 `h`，读到位 `v` 后要得到 `2h+v`，应**先平方结果，再按该位决定是否乘原底**。两种算法在 `β` 位输入上都只用 `O(β)` 次模乘、`O(β³)` 位运算，无需对底与模数作互素假设。
 
-```
-d = 1
-while b > 0:
-    if b odd: d = d * a mod n
-    a = a * a mod n
-    b = b / 2
-return d
-```
+## 31.7 RSA：两个模幂为何在整个余数集合上互逆？
 
-知道 `φ(n)` 时，`a⁻¹≡ a^(φ(n)-1)pmod n`（31.6-5）。扩展欧几里得通常更短，不必先算 `φ`。
+这里只研究书中**玩具数学模型**。消息是 `[0,n)` 中的整数，不是任意字节串。用 `P` 表示公开的变换、`S` 表示与它配对的逆变换。在加密的叙述里，用接收者的 `P` 将 `M` 变成 `C`，接收者用 `S` 还原；在签名的抽象叙述里，发送者算 `σ = S(M)`，验证者检查 `P(σ) = M`。前者关心谁能读，后者关心谁能验证，方向和目的不同。**两个变换在代数上互逆，只证明正确性，并不证明保密或签名安全。** 下面的整数运算不是实际加密或签名方案。
 
-**LeetCode**：50 是不取模的快速幂；372 Super Pow 是 `a^(b)mod 1337`，`b` 以十进制数组给出。
+### 用习题 31.7-1 的小整数逐步计算
 
----
+| 步骤 | 条件和算式 | 本例 |
+|---|---|---|
+| 选模数 | 两个不同的奇素数 `p,q`，`n = pq` | `p = 11, q = 29, n = 319` |
+| 数单位 | `φ(n) = (p−1)(q−1)` | `10·28 = 280` |
+| 选互逆指数 | `e > 1` 与 `φ(n)` 互素；`d` 为 `e` 模 `φ(n)` 的正逆元 | `e = 3, d = 187`，因为 `3·187 = 1 + 2·280` |
+| 公开方向 | `P(M) = Mᵉ mod n` | `P(100) = 1 000 000 mod 319 = 254` |
+| 逆方向 | `S(C) = Cᵈ mod n` | `S(254) = 254¹⁸⁷ mod 319 = 100` |
 
-## 九、RSA（31.7）
+公钥写作 `(e,n)`、私钥写作 `(d,n)`。容易用错的地方是**求指数的逆取模 280，应用指数取模 319**。模数与被求逆的数不同，两个取模动作不能交换。
 
-### 9.1 公钥框架
+**正确性（定理 31.36）。** 两个方向的复合都是 `Mᵉᵈ mod n`。由 `ed = 1 + k(p−1)(q−1)`，先只看模 `p`：
 
-每人一对 `(P,S)`：公钥公开，私钥自己留。两个函数互逆：
+1. 若 `p ∤ M`，费马给出 `M^(p−1) ≡ 1 (mod p)`，于是 `Mᵉᵈ ≡ M · (M^(p−1))^(k(q−1)) ≡ M (mod p)`。
+2. 若 `p ∣ M`，两边都余 0，根本不必用费马。模 `q` 同样分这两种情况。
+3. 两个分量都相同，由 CRT 的唯一性得到 `Mᵉᵈ ≡ M (mod pq)`，对**所有** `M ∈ ℤₙ` 成立。
 
+不能偷换成“对每个 `M` 套一次欧拉定理”，那会丢掉非单位。例如 `M = 11` 与 319 的 gcd 是 11，但 `P(11) = 55`、`S(55) = 11` 仍成立。小例中可以核对从 0 到 318 的全部消息。对 `β` 位模数，固定常数 `e` 的公开方向只需 `O(1)` 次模乘，`O(β)` 位指数 `d` 的逆方向需 `O(β)` 次；学校式位成本分别为 `O(β²)`、`O(β³)`。素性判断、已知两个素数求乘积、给定大合数求分解是不同问题；一般整数分解未有已知的经典多项式时间算法，这不是本节互逆定理的结论。
 
-```
-M=S(P(M))=P(S(M)).
-```
+## 31.8 素性测试：证人能定案，没找到证人不能定案
 
+**输入与代价。** 素数定理给 `π(n) ∼ n/ln n`，其中 `π(n)` 是不大于 `n` 的素数个数。从大致相同位长的整数中均匀独立取样，素数比例约 `1/ln n`；找一个 1024 位素数约需考察 `ln(2¹⁰²⁴) ≈ 710` 个随机整数，只取奇数则约减半。这说的是**候选数的分布**。另一种随机性是下文**给定一个候选数以后**，把哪些底拿来测试。确定性试除只需尝试 2 及不大于 `⌊√n⌋` 的奇数：若 `n = uv` 且两因数都大于 1，至少一个不超过 `√n`。它能给出因数，但最坏试除次数对位长是指数级。
 
-只有本人能算 `S(·)`——即使全世界都会算 `P(·)`。
+### 先问费马：最后一步是否为 1？
 
-加密：Bob 用 Alice 的公钥，`C=P_A(M)`；Alice 用私钥还原 `M=S_A(C)`。窃听者拿到 `C` 算不出 `M`。
+对奇数 `n > 2`，`PSEUDOPRIME(n)` 算 `2^(n−1) mod n`：若不等于 1 则报合数；若等于 1，只是通过了底 2 的测试。合数在底 `a ∈ {1,…,n−1}` 满足 `a^(n−1) ≡ 1 (mod n)`，称为**底 `a` 的伪素数**。例如 `341 = 11·31`，但 `2³⁴⁰ ≡ 1 (mod 341)`。再多换几个底并不能从根本上修补判据：**Carmichael 数**是对每个与它互素的底都通过费马测试的合数。`561 = 3·11·17` 就是一个：`2,10,16` 都整除 560，所以对任一单位 `a`，`a⁵⁶⁰` 在这三个素数模下都余 1，CRT 便给出模 561 也余 1。
 
-签名：Alice 发 `(M',σ)`，`σ=S_A(M')`；Bob 验 `M'stackrel?=P_A(σ)`。改一个比特就验不过。先签名再包一层对方公钥，就是「既签名又加密」。
+### Miller–Rabin：在平方链上找证人
 
-实践里消息太长：对称加密跑正文，RSA 只封对称密钥（混合加密）；签名先哈希再签指纹（抗碰撞哈希，如 256 位）。证书 = 可信机构对「Alice 的公钥是 `P_A`」的签名。
+书中 `MILLER-RABIN` 每轮独立均匀取整数 `a ∈ [2,n−2]`（两端都含），避免两个没有信息的底 `1,n−1`。**随机核心实际用于奇数 `n ≥ 5`，轮数 `s` 必须是正整数**；`n = 3` 虽是奇素数，该抽样区间却是空的。包装函数先处理 `n < 2`（不是素数，并不称为合数）、`2,3`（素数）和其余偶数（合数），才进入随机核心。
 
-```mermaid
-flowchart LR
-    m["明文 M"] --> enc["Bob: C = P_A(M)"]
-    enc --> ch["信道上只有 C"]
-    ch --> dec["Alice: M = S_A(C)"]
-    ch -.->|"窃听"| ev["得不到 M"]
+把 `n−1 = 2ᵗu`，其中 `u` 奇、`t ≥ 1`。从 `x₀ = aᵘ mod n` 开始做 `t` 次平方，始终有 `xᵢ = a^(2ⁱu) mod n`。如果 `n` 是素数，最后一项一定是 1，且第一次到达 1 时，不可能从非 `±1` 的数平方而来。这两种不可能事件都是**可复算的合数证据**。
 
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef bad fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2
-    class m start
-    class enc,ch judge
-    class dec good
-    class ev bad
-```
+```text
+WITNESS(a, n)                              // n ≥ 5 为奇数，2 ≤ a ≤ n−2
+    写 n−1 = 2ᵗu，其中 u 为奇数
+    x = MODULAR-EXPONENTIATION(a, u, n)
+    for i = 1 to t:
+        y = x² mod n
+        if y == 1 and x != 1 and x != n−1: return TRUE
+        x = y
+    return x != 1
 
-### 9.2 密钥与运算
-
-1. 随机选两个不同大素数 `p≠ q`（比如各 1024 位；2021 年常见模数 2048–4096 位）；
-2. `n=pq`，`φ(n)=(p-1)(q-1)`；
-3. 选小的奇数 `e`，与 `φ(n)` 互素（常用 3 或 65537）；
-4. `d=e⁻¹mod φ(n)`（31.4 节）；
-5. 公钥 `P=(e,n)`，私钥 `S=(d,n)`。
-
-
-```
-P(M)=M^(e)mod n, S(C)=C^(d)mod n.
+MILLER-RABIN(n, s)                         // 同上，s ≥ 1
+    for j = 1 to s:
+        a = RANDOM(2, n−2)
+        if WITNESS(a, n): return COMPOSITE
+    return PROBABLY_PRIME
 ```
 
+原书最后一个返回值写作 `PRIME`，这里强调它在随机核心的含义是“可能是素数”。全链都是 1，或者末尾是 1 且最后一个非 1 的数是 `n−1`，这一轮都**没有**证人；一个合数也可能出现这两种结果。若末尾不是 1，或平方链从非平凡平方根进入 1，这一轮就找到了证人。
 
-两边都是反复平方。`e` 常是常数，公钥运算 `O(1)` 次模乘、`O(β²)` 位运算；私钥 `O(β)` 次模乘、`O(β³)` 位运算。
+![对 561 从 7 的 35 次幂开始连续平方，最后从 67 而非正负 1 到达 1](/clrs/figures/31-witness-chain.svg)
 
-正确性：`ed=1+kφ(n)`。对素数 `p`，费马给出 `M^(ed)≡ Mpmod p`（`M≡ 0` 时两边都是 0，同样成立），模 `q` 同理。CRT 拼回来：`M^(ed)≡ Mpmod n`。
+图：把 §31.6 的模幂回程最后四次平方单独取出。`560 = 2⁴·35`，底 7 的序列为 `241 → 298 → 166 → 67 → 1`。费马只看末项，Miller–Rabin 却看见 `67² = 4489 = 8·561 + 1`，而 67 既不是 1 也不是 560。所以 7 是 561 的证人；相反，底 50 给 `50³⁵ mod 561 = 560`，下一项是 1，随后都是 1，本轮不能定案。
 
-安全的经验支柱：会分解 `n` 就会算 `φ(n)` 就会算 `d`。反过来「破 RSA 一定要分解」没有证明，但几十年没找到本质更容易的路。1024 位两个素数相乘，按现有分解算法（数域筛，时间大约 `exp((ln n)^(1/3)(lnln n)^(2/3))` 量级）不可行。
+### 为什么只会错一边？概率的条件是什么？
 
-习题 31.7-1（小数字走一遍）：`p=11`，`q=29`，`n=319`，`e=3`。`φ=280`，`d=3⁻¹mod 280=187`。`M=100` 的密文 `100³≡ 254pmod319`。
+对**每个固定的奇合数 `n`**，定理 31.39 证明在 `1,…,n−1` 中至少 `(n−1)/2` 个底是证人。先看理由：非证人的末项是 1，所以它一定可逆（`a^(n−2)` 就是逆）。若有单位不通过费马，所有通过费马的单位构成乘法封闭的**真子群**，非证人只能在里面。对 Carmichael 数这组单位太大，需用更细的平方信息：
 
----
+- 在所有单位的链上取仍能出现 `−1` 的最高层 `j`（底 `−1` 在第 0 层就给出一个）。每个非证人在第 `j` 层一定是 `±1`：要么一直为 1，要么在不晚于 `j` 处到过 `−1`，下一步便是 1。
+- 第 `j` 层等于 `±1` 的单位也构成子群。它不可能是全群：奇 Carmichael 数不是素数幂（若是 `pᵉ` 且 `e > 1`，原根的阶被 `p` 整除，不可能整除 `pᵉ−1`）。故可把 `n` 写成两个大于 1 的互素因子的积。选一个在第 `j` 层给 `−1` 的底，用 CRT 拼出一个单位，使它在第一分量模下等于该底，在第二分量模下等于 1；它的第 `j` 层是一负一正两个分量，不可能整体为 `±1`。这就找到了子群外的元素。
 
-## 十、素性测试（31.8）
+由 §31.3，两种情形下容纳所有非证人的子群都至多占单位群一半。去掉本来就不是证人的 `1,n−1` 更不会降低证人比例。于是素数必通过；固定合数有放回地**独立、均匀**抽 `s` 次底，全部漏掉证人的概率至多 `2⁻ˢ`（定理 31.40；更强分析可界到 `4⁻ˢ`）。重复同一个底 `s` 次没有这项保证。最坏 `O(sβ)` 次算术运算，`O(sβ³)` 位运算。
 
-### 10.1 素数密度
+注意条件的方向：上界是 **`Pr[通过 | 固定合数]`**，不是 `Pr[合数 | 通过]`。假设候选只在大于 1 的数中产生，先验素数比例为 `ρ > 0`，那么通过后仍为合数的概率至多 `(1−ρ)·2⁻ˢ / (ρ + (1−ρ)·2⁻ˢ)`。没有候选分布，就不能给后一种概率。这也解释了为什么素数密度和单侧误差要分别讲。素性判定另有确定性多项式算法（AKS），不是只有靠随机才有多项式时间；两者都不要求先分解输入。
 
-`π(n)=#{p≤ n素数}`。素数定理：`π(n)~ n/ln n`。在 `n` 附近随机抽一个整数，是素数的概率约 `1/ln n`，期望试 `ln n` 次能碰到一个。1024 位：`ln 2¹⁰²⁴≈ 710` 次；只试奇数再砍半。
+## 可运行实现：从 Bézout 系数到素性证人
 
-试除到 `√(n)` 是 `Θ(√(n))=Θ(2^(β/2))`，指数。它的优点是合数时能给出一个因子。本章只问「是不是素数」，不问因子——判断比分解容易得多。
+两份代码使用相同的例子，普通 gcd 取非负值。扩展版本保留 `ax + by = d` 所需的符号；模数必须为正，乘法逆与 CRT 的分量模数取大于 1。解方程返回 `[0,n)` 内全部解，空间与解数成正比；CRT 仅实现两两互素、非空、等长的输入。用固定种子的伪随机源是为了复现教学计算，不用于生成密钥。
 
-### 10.2 伪素数：几乎能用的费马测试
+### Java（17+）
 
-`n` 合数且 `aⁿ⁻¹≡ 1pmod n`，称 `n` 是以 `a` 为底的**伪素数**。费马：素数对所有 `a∈ℤₙ⁺` 都成立。于是一旦某 `a` 不满足，**一定合数**。
-
-```
-PSEUDOPRIME(n)          // n > 2 奇数
-1  if 2^{n-1} ≢ 1 (mod n)
-2      return COMPOSITE     // 确定
-3  else return PRIME        // 但愿
-```
-
-只错一种：把底为 2 的伪素数当成素数。`10⁴` 以下只有 22 个，最小四个 341、561、645、1105。随机 1024 位数被它判成素数、其实是底-2 伪素数的概率 `<10⁻⁴¹`。找随机大素数，实践里几乎够用。
-
-不够用的场合：输入不是随机的，或者碰上 **Carmichael 数**——合数，但对所有与 `n` 互素的 `a` 都有 `aⁿ⁻¹≡ 1pmod n`。最小三个：561、1105、1729。它们必须无平方因子且至少三个不同素因子，所以稀少（`10⁸` 以下 255 个），但费马测试加几个底也骗不掉它们。
-
-### 10.3 Miller-Rabin
-
-两处加强：随机抽多个底 `a`；在算 `aⁿ⁻¹` 的**最后几轮平方**里抓非平凡平方根。
-
-写 `n-1=2ᵀ u`，`u` 奇数。先算 `x₀=a^(u)mod n`，再平方 `t` 次得到 `xₜ=aⁿ⁻¹mod n`。序列 `X=⟨ x₀,…,xₜ⟩` 四种结局：
-
-| 序列形态 | 判定 |
-|----------|------|
-| 末尾不是 1 | 证人（费马失败） |
-| 全 1 | 非证人 |
-| 末尾是 1，最后一个非 1 是 `-1` | 非证人 |
-| 末尾是 1，最后一个非 1 不是 `± 1` | 证人（非平凡平方根） |
-
-```
-MILLER-RABIN(n, s)          // n > 2 奇数
-1  for j = 1 to s
-2      a = RANDOM(2, n − 2)
-3      if WITNESS(a, n)
-4          return COMPOSITE     // 确定
-5  return PRIME                 // 几乎肯定
-
-WITNESS(a, n)
-1  把 n−1 写成 2^t · u，t ≥ 1，u 奇数
-2  x0 = MODULAR-EXPONENTIATION(a, u, n)
-3  for i = 1 to t
-4      xi = x_{i−1}^2 mod n
-5      if xi == 1 and x_{i−1} ≠ 1 and x_{i−1} ≠ n−1
-6          return TRUE          // 非平凡平方根
-7  if xt ≠ 1
-8      return TRUE              // 费马失败
-9  return FALSE
-```
-
-原书例子：`n=561`，`n-1=16· 35`。底 `a=7` 时 `X=⟨ 241,298,166,67,1⟩`，`67²≡ 1` 但 `67not≡± 1`，抓到合数。费马测试 `7⁵⁶⁰≡ 1pmod561` 恰好被骗。
-
-报 COMPOSITE 永远正确。报 PRIME：合数的证人至少 `(n-1)/2` 个（更紧的界是 `3/4` 的 `a` 是证人），于是 `s` 次独立试验误差 `≤ 2^(-s)`。误差不依赖「坏输入」——Carmichael 数也被平方根测试拆穿。随机选 `β` 位数再测，先验「是素数」只有 `1/ln n`，1024 位大约先跑 9 次才能压过「大多数是合数」的先验；任意应用取 `s=50` 都过分够用。真在随机奇数里找素数，`s=3` 实践中就很少出错。
-
-`β` 位数：`O(sβ)` 次算术，`O(sβ³)` 位运算。
-
-确定性多项式素性测试 2002 年才有（AKS），实践仍用随机算法，更快。
-
-```mermaid
-flowchart TD
-    n["奇数 n > 2"] --> trials["抽 s 个随机底 a"]
-    trials --> w{"某个 a 是证人?"}
-    w -->|"是"| comp["COMPOSITE<br/>确定"]
-    w -->|"s 次都不是"| prime["PRIME<br/>误差至多 2 的负 s 次方"]
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef bad fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2
-    class n start
-    class trials,w judge
-    class prime good
-    class comp bad
-```
-
-**LeetCode**：204 计数质数用埃氏筛 `O(n loglog n)`，值域到 `5· 10⁶` 才是筛的主场；单个大数素性才轮到 Miller-Rabin。
-
----
-
-## 十一、代码实现（Java + Python）
-
-约定：本章几乎不碰数组下标。伪代码与实战都在整数上运算；Python 的 `%`、Java 的 `Math.floorMod` 给出非负余数。模乘在 `long` 里要求中间积不溢出：随机对拍把模数限制在 `2³⁰` 以内。
-
-下面两份从本文原样抽出即可编译运行；`main` 核对原书例子（99 与 78、14x≡30、CRT 42、RSA 254、561 的证人 7），并用随机对拍对照语言内置 `gcd` / `pow` / 试除。
-
-### 11.1 Java
+参数和模数用 `int`，乘法前先提升为 `long`；CRT 要求**模数乘积**能放入正 `int`，用带溢出检查的乘法建立乘积。这个类型范围是实现限制，不是数论定理的限制。
 
 ```java
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
-/**
- * CLRS 第 31 章：欧几里得、扩展欧几里得、模线性方程、CRT、模幂、Miller-Rabin、RSA 小例子。
- * 余数一律非负。模数请保持在 2^30 以内，保证 long 乘法不溢出。
- */
 public class NumberTheory {
+    record Bezout(long d, long x, long y) {}
 
-    static long gcd(long a, long b) {
-        a = Math.abs(a);
-        b = Math.abs(b);
-        while (b != 0) {
-            long t = a % b;
-            a = b;
-            b = t;
-        }
-        return a;
-    }
-
-    /** 返回 (d, x, y) 使 d = a x + b y。与原书 EXTENDED-EUCLID 一致。 */
-    static long[] extendedGcd(long a, long b) {
-        if (b == 0) return new long[] {a, 1, 0};
-        long[] r = extendedGcd(b, Math.floorMod(a, b));
-        long d = r[0], xp = r[1], yp = r[2];
-        long q = Math.floorDiv(a, b);
-        return new long[] {d, yp, xp - q * yp};
-    }
-
-    static long invMod(long a, long n) {
-        long[] t = extendedGcd(Math.floorMod(a, n), n);
-        if (t[0] != 1) throw new ArithmeticException("no inverse");
-        return Math.floorMod(t[1], n);
-    }
-
-    static long mulMod(long a, long b, long n) {
-        return Math.floorMod(a, n) * Math.floorMod(b, n) % n;
-    }
-
-    /** 迭代反复平方（习题 31.6-4）。0^0 按原书递归边界取 1。 */
-    static long modPow(long a, long b, long n) {
-        if (n == 1) return 0;
-        long d = 1;
-        a = Math.floorMod(a, n);
-        while (b > 0) {
-            if ((b & 1L) == 1L) d = mulMod(d, a, n);
-            a = mulMod(a, a, n);
-            b >>= 1;
-        }
-        return d;
-    }
-
-    static List<Long> solveAxBmodN(long a, long b, long n) {
-        long[] t = extendedGcd(a, n);
-        long d = t[0], xp = t[1];
-        List<Long> ans = new ArrayList<>();
-        if (b % d != 0) return ans;
-        long x0 = Math.floorMod(xp * (b / d), n);
-        long step = n / d;
-        for (int i = 0; i < d; i++) ans.add(Math.floorMod(x0 + i * step, n));
-        return ans;
-    }
-
-    /** 两两互素模数。a[i] ≡ x (mod mods[i])。 */
-    static long crt(long[] a, long[] mods) {
-        long n = 1;
-        for (long m : mods) n *= m;
-        long x = 0;
-        for (int i = 0; i < mods.length; i++) {
-            long mi = n / mods[i];
-            long yi = invMod(mi, mods[i]);
-            x = Math.floorMod(x + mulMod(mulMod(a[i], mi, n), yi, n), n);
+    static long gcd(int a, int b) {
+        long x = Math.abs((long) a), y = Math.abs((long) b);
+        while (y != 0) {
+            long r = x % y;
+            x = y;
+            y = r;
         }
         return x;
     }
 
-    static long eulerPhi(long n) {
-        long res = n, x = n;
-        for (long p = 2; p * p <= x; p++) {
-            if (x % p == 0) {
-                while (x % p == 0) x /= p;
-                res = res / p * (p - 1);
-            }
-        }
-        if (x > 1) res = res / x * (x - 1);
-        return res;
+    private static Bezout nonnegative(long a, long b) {
+        if (b == 0) return new Bezout(a, 1, 0);
+        Bezout r = nonnegative(b, a % b);
+        return new Bezout(r.d, r.y, r.x - (a / b) * r.y);
     }
 
-    static boolean witness(long a, long n) {
-        long u = n - 1, t = 0;
-        while ((u & 1L) == 0) { u >>= 1; t++; }
-        long prev = modPow(a, u, n);
+    static Bezout extendedGcd(int a, int b) {
+        Bezout r = nonnegative(Math.abs((long) a), Math.abs((long) b));
+        return new Bezout(r.d, a < 0 ? -r.x : r.x, b < 0 ? -r.y : r.y);
+    }
+
+    static int inverse(int a, int n) {
+        if (n <= 1) throw new IllegalArgumentException("modulus must exceed 1");
+        Bezout r = extendedGcd(a, n);
+        if (r.d != 1) throw new ArithmeticException("no inverse");
+        return Math.floorMod(r.x, n);
+    }
+
+    static List<Integer> solutions(int a, int b, int n) {
+        if (n <= 0) throw new IllegalArgumentException("positive modulus required");
+        Bezout r = extendedGcd(a, n);
+        if (b % r.d != 0) return List.of();
+        long x = Math.floorMod(r.x * (b / r.d), n), step = n / r.d;
+        List<Integer> out = new ArrayList<>();
+        for (long i = 0; i < r.d; i++, x = (x + step) % n) out.add((int) x);
+        return out;
+    }
+
+    static int crt(int[] residues, int[] mods) {
+        if (mods.length == 0 || mods.length != residues.length)
+            throw new IllegalArgumentException("need one residue per modulus");
+        int n = 1;
+        for (int m : mods) {
+            if (m <= 1) throw new IllegalArgumentException("modulus must exceed 1");
+            n = Math.multiplyExact(n, m);
+        }
+        int x = 0;
+        for (int i = 0; i < mods.length; i++) {
+            int m = n / mods[i];
+            long c = (long) m * inverse(m, mods[i]); // 0 ≤ c < n
+            x = Math.floorMod(x + residues[i] * c, n);
+        }
+        return x;
+    }
+
+    static int phi(int n) {
+        if (n < 1) throw new IllegalArgumentException("positive n required");
+        int count = n, rest = n;
+        for (int p = 2; p <= rest / p; p++) {
+            if (rest % p != 0) continue;
+            do { rest /= p; } while (rest % p == 0);
+            count -= count / p;
+        }
+        return rest == 1 ? count : count - count / rest;
+    }
+
+    static int modPow(int a, long b, int n) {
+        if (b < 0 || n <= 0) throw new IllegalArgumentException("need b >= 0, n > 0");
+        long result = 1 % n, base = Math.floorMod(a, n);
+        while (b > 0) {
+            if ((b & 1) != 0) result = result * base % n;
+            b >>= 1;
+            if (b != 0) base = base * base % n;
+        }
+        return (int) result;
+    }
+
+    // n−1 = 2^t · u；同一候选的所有底共用这次分解。
+    private static boolean witness(int a, int n, int t, int u) {
+        long x = modPow(a, u, n);
         for (int i = 0; i < t; i++) {
-            long cur = mulMod(prev, prev, n);
-            if (cur == 1 && prev != 1 && prev != n - 1) return true;
-            prev = cur;
+            long y = x * x % n;
+            if (y == 1 && x != 1 && x != n - 1) return true;
+            x = y;
         }
-        return prev != 1;
+        return x != 1;
     }
 
-    static boolean millerRabin(long n, int s, Random rng) {
+    static boolean probablyPrime(int n, int s, Random rng) {
+        if (s < 1) throw new IllegalArgumentException("positive round count required");
         if (n < 2) return false;
         if (n == 2 || n == 3) return true;
-        if ((n & 1L) == 0) return false;
-        for (int j = 0; j < s; j++) {
-            long a = 2 + Math.floorMod(rng.nextLong(), n - 3);
-            if (witness(a, n)) return false;
-        }
+        if ((n & 1) == 0) return false;
+        int t = Integer.numberOfTrailingZeros(n - 1), u = (n - 1) >> t;
+        for (int i = 0; i < s; i++)
+            if (witness(2 + rng.nextInt(n - 3), n, t, u)) return false;
         return true;
-    }
-
-    static boolean trialPrime(long n) {
-        if (n < 2) return false;
-        if (n == 2 || n == 3) return true;
-        if ((n & 1L) == 0) return false;
-        for (long d = 3; d * d <= n; d += 2)
-            if (n % d == 0) return false;
-        return true;
-    }
-
-    static void check(boolean cond, String msg) {
-        if (!cond) throw new AssertionError(msg);
-    }
-
-    static void eq(long a, long b, String msg) {
-        if (a != b) throw new AssertionError(msg + ": " + a + " != " + b);
     }
 
     public static void main(String[] args) {
-        eq(gcd(30, 21), 3, "euclid 30,21");
-        long[] xy = extendedGcd(99, 78);
-        eq(xy[0], 3, "ext d");
-        eq(xy[1], -11, "ext x");
-        eq(xy[2], 14, "ext y");
-        eq(99 * xy[1] + 78 * xy[2], 3, "bezout 99,78");
-
-        xy = extendedGcd(899, 493);
-        eq(xy[0], 29, "31.2-2 d");
-        eq(xy[1], -6, "31.2-2 x");
-        eq(xy[2], 11, "31.2-2 y");
-        xy = extendedGcd(8, 5); // 31.2-6, k=5, F6=8, F5=5
-        eq(xy[0], 1, "31.2-6 d");
-        eq(xy[1], 2, "31.2-6 x");
-        eq(xy[2], -3, "31.2-6 y");
-
-        List<Long> sol = solveAxBmodN(14, 30, 100);
-        check(sol.equals(Arrays.asList(95L, 45L)) || sol.equals(Arrays.asList(45L, 95L)),
-                "14x=30 mod 100: " + sol);
-        sol = solveAxBmodN(35, 10, 50);
-        List<Long> expect = Arrays.asList(6L, 16L, 26L, 36L, 46L);
-        check(sol.containsAll(expect) && expect.containsAll(sol), "31.4-1: " + sol);
-
-        eq(crt(new long[] {2, 3}, new long[] {5, 13}), 42, "crt 5,13");
-        eq(crt(new long[] {4, 5}, new long[] {5, 11}), 49, "31.5-1");
-        eq(crt(new long[] {1, 2, 3}, new long[] {9, 8, 7}), 10, "31.5-2");
-
-        eq(modPow(7, 560, 561), 1, "7^560 mod 561");
-        check(witness(7, 561), "7 witnesses 561");
-
-        long nRsa = 11L * 29L, phi = 10L * 28L, e = 3, d = invMod(e, phi);
-        eq(d, 187, "rsa d");
-        eq(modPow(100, e, nRsa), 254, "rsa enc");
-        eq(modPow(254, d, nRsa), 100, "rsa dec");
-        eq(eulerPhi(45), 24, "phi(45)");
-        eq(eulerPhi(319), 280, "phi(319)");
-
-        Random rng = new Random(31);
-        int s = 12;
-        for (long p : new long[] {2, 3, 5, 97, 561, 1105, 1729, 341, 645}) {
-            boolean mr = millerRabin(p, s, rng);
-            boolean tr = trialPrime(p);
-            if (tr) check(mr, "prime missed " + p);
-            if (p == 561 || p == 1105 || p == 1729 || p == 341 || p == 645)
-                check(!mr, "carmichael/pseudo " + p);
-        }
-
-        for (int t = 0; t < 400; t++) {
-            long a = rng.nextInt(1_000_000);
-            long b = rng.nextInt(1_000_000);
-            long g = gcd(a, b);
-            long[] bez = extendedGcd(a, b);
-            eq(bez[0], g, "ext gcd match");
-            eq(a * bez[1] + b * bez[2], g, "bezout random");
-            long n = 2 + rng.nextInt(50_000);
-            long aa = rng.nextInt(1_000_000);
-            long bb = rng.nextInt(1_000_000);
-            List<Long> xs = solveAxBmodN(aa, bb, n);
-            long dd = gcd(aa, n);
-            if (bb % dd != 0) check(xs.isEmpty(), "should be empty");
-            else {
-                check(xs.size() == dd, "d solutions");
-                for (long x : xs) eq(Math.floorMod(aa * x - bb, n), 0, "ax=b");
-            }
-            if (gcd(aa, n) == 1 && n > 1) {
-                long inv = invMod(aa, n);
-                eq(mulMod(aa, inv, n), 1, "inv");
-            }
-            long exp = rng.nextInt(20_000);
-            eq(modPow(aa, exp, n),
-                    java.math.BigInteger.valueOf(aa).modPow(
-                            java.math.BigInteger.valueOf(exp),
-                            java.math.BigInteger.valueOf(n)).longValue(),
-                    "modPow");
-        }
-
-        for (int t = 0; t < 300; t++) {
-            long n = 3 + rng.nextInt(20_000);
-            if ((n & 1) == 0) n++;
-            boolean mr = millerRabin(n, 16, rng);
-            boolean tr = trialPrime(n);
-            check(mr == tr, "mr vs trial " + n + " mr=" + mr + " tr=" + tr);
-        }
-
-        for (int t = 0; t < 80; t++) {
-            long n1 = 3 + rng.nextInt(80);
-            long n2 = 3 + rng.nextInt(80);
-            if (gcd(n1, n2) != 1) continue;
-            long a1 = rng.nextInt((int) n1);
-            long a2 = rng.nextInt((int) n2);
-            long x = crt(new long[] {a1, a2}, new long[] {n1, n2});
-            eq(Math.floorMod(x, n1), a1, "crt n1");
-            eq(Math.floorMod(x, n2), a2, "crt n2");
-        }
-
-        System.out.println("NumberTheory: all checks passed");
+        long g = gcd(30, 21);
+        List<Integer> xs = solutions(14, 30, 100);
+        int x = crt(new int[]{2, 3}, new int[]{5, 13});
+        assert g == 3 && extendedGcd(99, 78).equals(new Bezout(3, -11, 14));
+        assert xs.equals(List.of(95, 45)) && solutions(14, 31, 100).isEmpty();
+        assert x == 42 && phi(45) == 24;
+        int p = 11, q = 29, n = p * q, e = 3;
+        int d = inverse(e, (p - 1) * (q - 1)), c = modPow(100, e, n);
+        assert d == 187 && c == 254;
+        for (int m = 0; m < n; m++) assert modPow(modPow(m, e, n), d, n) == m;
+        assert modPow(7, 560, 561) == 1 && witness(7, 561, 4, 35);
+        assert !witness(50, 561, 4, 35) && probablyPrime(97, 8, new Random(31));
+        System.out.printf("gcd=%d; x=%d,%d; CRT=%d; RSA=%d%n", g, xs.get(0), xs.get(1), x, c);
     }
 }
 ```
 
-### 11.2 Python
+### Python（3.10+）
+
+Python 使用任意精度整数。为了不让大整数上的长余数链碰到解释器递归深度限制，扩展欧几里得改用迭代：给两行余数各带一对系数，更新余数 `r₀−q·r₁` 时，对两列系数做完全相同的行变换。
 
 ```python
-import random
+from math import prod
+from random import Random
+
 
 def gcd(a, b):
     a, b = abs(a), abs(b)
@@ -833,302 +368,151 @@ def gcd(a, b):
         a, b = b, a % b
     return a
 
-def extended_gcd(a, b):
-    if b == 0:
-        return a, 1, 0
-    d, xp, yp = extended_gcd(b, a % b)
-    return d, yp, xp - (a // b) * yp
 
-def inv_mod(a, n):
-    d, x, _ = extended_gcd(a % n, n)
+def extended_gcd(a, b):
+    r0, r1 = abs(a), abs(b)
+    x0, x1, y0, y1 = 1, 0, 0, 1
+    while r1:
+        q, r = divmod(r0, r1)
+        r0, r1 = r1, r
+        x0, x1 = x1, x0 - q * x1
+        y0, y1 = y1, y0 - q * y1
+    return r0, x0 if a >= 0 else -x0, y0 if b >= 0 else -y0
+
+
+def inverse(a, n):
+    if n <= 1:
+        raise ValueError("modulus must exceed 1")
+    d, x, _ = extended_gcd(a, n)
     if d != 1:
-        raise ZeroDivisionError("no inverse")
+        raise ValueError("no inverse")
     return x % n
 
-def mod_pow(a, b, n):
-    if n == 1:
-        return 0
-    d, a = 1, a % n
-    while b > 0:
-        if b & 1:
-            d = d * a % n
-        a = a * a % n
-        b >>= 1
-    return d
 
-def solve_ax_b_mod_n(a, b, n):
-    d, xp, _ = extended_gcd(a, n)
-    if b % d != 0:
+def solutions(a, b, n):
+    if n <= 0:
+        raise ValueError("positive modulus required")
+    d, x, _ = extended_gcd(a, n)
+    if b % d:
         return []
-    x0 = (xp * (b // d)) % n
-    step = n // d
+    x0, step = x * (b // d) % n, n // d
     return [(x0 + i * step) % n for i in range(d)]
 
+
 def crt(residues, mods):
-    n = 1
-    for m in mods:
-        n *= m
-    x = 0
-    for ai, ni in zip(residues, mods):
-        mi = n // ni
-        yi = inv_mod(mi, ni)
-        x = (x + ai * mi * yi) % n
+    if not mods or len(residues) != len(mods) or any(m <= 1 for m in mods):
+        raise ValueError("need one residue per modulus > 1")
+    n, x = prod(mods), 0
+    for a, ni in zip(residues, mods):
+        m = n // ni
+        x = (x + (a % ni) * m * inverse(m, ni)) % n
     return x
 
-def euler_phi(n):
-    res, x = n, n
-    p = 2
-    while p * p <= x:
-        if x % p == 0:
-            while x % p == 0:
-                x //= p
-            res = res // p * (p - 1)
+
+def phi(n):
+    if n < 1:
+        raise ValueError("positive n required")
+    count, rest, p = n, n, 2
+    while p * p <= rest:
+        if rest % p == 0:
+            while rest % p == 0:
+                rest //= p
+            count -= count // p
         p += 1
-    if x > 1:
-        res = res // x * (x - 1)
-    return res
+    return count if rest == 1 else count - count // rest
 
-def witness(a, n):
-    u, t = n - 1, 0
-    while u % 2 == 0:
-        u //= 2
-        t += 1
-    prev = mod_pow(a, u, n)
+
+def mod_pow(a, b, n):
+    if b < 0 or n <= 0:
+        raise ValueError("need b >= 0, n > 0")
+    result, base = 1 % n, a % n
+    while b:
+        if b & 1:
+            result = result * base % n
+        b >>= 1
+        if b:
+            base = base * base % n
+    return result
+
+
+def _witness(a, n, t, u):
+    x = mod_pow(a, u, n)
     for _ in range(t):
-        cur = prev * prev % n
-        if cur == 1 and prev not in (1, n - 1):
+        y = x * x % n
+        if y == 1 and x not in (1, n - 1):
             return True
-        prev = cur
-    return prev != 1
+        x = y
+    return x != 1
 
-def miller_rabin(n, s=12, rng=None):
+
+def probably_prime(n, s, rng):
+    if s < 1:
+        raise ValueError("positive round count required")
     if n < 2:
         return False
     if n in (2, 3):
         return True
     if n % 2 == 0:
         return False
-    rng = rng or random.Random()
+    t, u = 0, n - 1
+    while u % 2 == 0:
+        t, u = t + 1, u // 2
     for _ in range(s):
-        a = rng.randrange(2, n - 1)
-        if witness(a, n):
+        if _witness(rng.randrange(2, n - 1), n, t, u):
             return False
     return True
-
-def trial_prime(n):
-    if n < 2:
-        return False
-    if n in (2, 3):
-        return True
-    if n % 2 == 0:
-        return False
-    d = 3
-    while d * d <= n:
-        if n % d == 0:
-            return False
-        d += 2
-    return True
-
-
-def main():
-    assert gcd(30, 21) == 3
-    d, x, y = extended_gcd(99, 78)
-    assert (d, x, y) == (3, -11, 14)
-    assert 99 * x + 78 * y == 3
-    d, x, y = extended_gcd(899, 493)
-    assert (d, x, y) == (29, -6, 11)
-    assert extended_gcd(8, 5) == (1, 2, -3)
-
-    sol = solve_ax_b_mod_n(14, 30, 100)
-    assert set(sol) == {95, 45}
-    assert set(solve_ax_b_mod_n(35, 10, 50)) == {6, 16, 26, 36, 46}
-
-    assert crt([2, 3], [5, 13]) == 42
-    assert crt([4, 5], [5, 11]) == 49
-    assert crt([1, 2, 3], [9, 8, 7]) == 10
-    assert mod_pow(7, 560, 561) == 1
-    assert witness(7, 561)
-
-    n_rsa, e = 11 * 29, 3
-    dlt = inv_mod(e, 10 * 28)
-    assert dlt == 187
-    assert mod_pow(100, e, n_rsa) == 254
-    assert mod_pow(254, dlt, n_rsa) == 100
-    assert euler_phi(45) == 24
-
-    rng = random.Random(31)
-    for p in (2, 3, 5, 97, 561, 1105, 1729, 341, 645):
-        mr, tr = miller_rabin(p, 12, rng), trial_prime(p)
-        if tr:
-            assert mr
-        if p in (561, 1105, 1729, 341, 645):
-            assert not mr
-
-    for _ in range(400):
-        a = rng.randint(0, 1_000_000)
-        b = rng.randint(0, 1_000_000)
-        g = gcd(a, b)
-        d, x, y = extended_gcd(a, b)
-        if a or b:
-            assert d == g and a * x + b * y == g
-        n = rng.randint(2, 50_000)
-        aa, bb = rng.randint(0, 1_000_000), rng.randint(0, 1_000_000)
-        xs = solve_ax_b_mod_n(aa, bb, n)
-        dd = gcd(aa, n)
-        if bb % dd:
-            assert xs == []
-        else:
-            assert len(xs) == dd
-            assert all((aa * x - bb) % n == 0 for x in xs)
-        if gcd(aa, n) == 1 and n > 1:
-            assert aa * inv_mod(aa, n) % n == 1
-        exp = rng.randint(0, 20_000)
-        assert mod_pow(aa, exp, n) == pow(aa, exp, n)
-
-    for _ in range(300):
-        n = rng.randint(3, 20_000) | 1
-        assert miller_rabin(n, 16, rng) == trial_prime(n)
-
-    for _ in range(80):
-        n1, n2 = rng.randint(3, 80), rng.randint(3, 80)
-        if gcd(n1, n2) != 1:
-            continue
-        a1, a2 = rng.randrange(n1), rng.randrange(n2)
-        x = crt([a1, a2], [n1, n2])
-        assert x % n1 == a1 and x % n2 == a2
-
-    print("NumberTheory: all checks passed")
 
 
 if __name__ == "__main__":
-    main()
+    g, xs = gcd(30, 21), solutions(14, 30, 100)
+    x = crt([2, 3], [5, 13])
+    assert g == 3 and extended_gcd(99, 78) == (3, -11, 14)
+    assert xs == [95, 45] and not solutions(14, 31, 100)
+    assert x == 42 and phi(45) == 24
+    p, q, e = 11, 29, 3
+    n, d = p * q, inverse(e, (p - 1) * (q - 1))
+    c = mod_pow(100, e, n)
+    assert d == 187 and c == 254
+    assert all(mod_pow(mod_pow(m, e, n), d, n) == m for m in range(n))
+    assert mod_pow(7, 560, 561) == 1 and _witness(7, 561, 4, 35)
+    assert not _witness(50, 561, 4, 35) and probably_prime(97, 8, Random(31))
+    print(f"gcd={g}; x={xs[0]},{xs[1]}; CRT={x}; RSA={c}")
 ```
 
----
+Java 用 `java -ea NumberTheory` 开启断言，Python 不加 `-O`。两个入口的输出都是 `gcd=3; x=95,45; CRT=42; RSA=254`。随机函数的布尔值 `true/True` 表示“通过”，不可解释为得到了一个可验证的素数证明。
 
-## 十二、复杂度速查 + 易混点对比
+## 复杂度与适用条件速查
 
-### 12.1 速查表
+下表的 `β` 是各输入整数位长的上界；除最后一行外，`n` 为正模数。CRT 行假设乘积模数 `N` 也至多 `β` 位。
 
-| 问题 | 算术运算 | 位运算（`β` 位，朴素乘除） |
-|------|----------|--------------------------------|
-| EUCLID / 扩展欧几里得 | `O(lg b)` | `O(β²)`（思考题 31-2） |
-| 模逆 `a⁻¹mod n` | `O(lg n)` | 同扩展欧几里得 |
-| `ax≡ bpmod n` 全部解 | `O(lg n+d)` | `d=gcd(a,n)` 个解 |
-| CRT（`k` 个两两互素模数） | `O(klg n)` | 每个逆元一次扩展欧几里得 |
-| 模幂 `a^(b)mod n` | `O(lg b)=O(β)` | `O(β³)` |
-| 试除素性 | `Θ(√(n))` | 指数 `2^(Θ(β))` |
-| Miller-Rabin | `O(sβ)` | `O(sβ³)`，误差 `≤ 2^(-s)` |
-| RSA 公钥（`e=O(1)`） | `O(1)` 次模乘 | `O(β²)` |
-| RSA 私钥 | `O(β)` 次模乘 | `O(β³)` |
-| 找一个 `β` 位素数 | 期望 `O(β)` 次 MR | 素数定理：约 `ln 2^(β)` 次试验 |
+| 问题 | 算术运算上界 | 条件或位成本 |
+|---|---|---|
+| 普通 / 扩展欧几里得 | `O(β)` | 普通版迭代只存常数个整数；朴素逐步估算 `O(β³)` 位，普通版摊细为 `O(β²)` 位 |
+| 模逆 | 一次扩展欧几里得 | 要求 `n > 1` 且 `gcd(a,n) = 1` |
+| 列全模方程解 | `O(1 + lg n + d)` | `d = gcd(a,n)`；不相容时不枚举 |
+| CRT | `O(k(1 + lg N))` | `k` 次取逆足够，给出的是模 `N` 的一个代表元 |
+| 模幂 | `O(1 + lg(b+1))` 次模乘 | `b ≥ 0`，`O(β³)` 位 |
+| RSA 数学变换 | 固定 `e` 时 `O(1)`；至多 `β` 位的 `d` 需 `O(β)` 次模乘 | `O(β²)` / `O(β³)` 位，不含生成参数 |
+| Miller–Rabin | `O(sβ)` | `O(sβ³)` 位；固定合数在独立均匀选底下误通过的概率有界 |
 
-### 12.2 易混点对比
+## 习题与延伸练习
 
-| 易混点 | 辨析 |
-|-------|------|
-| `gcd(0,0)` | 定义为 0，好让 `gcd(a,0)=‖a‖` 普遍成立 |
-| 公约数 vs 因子 | 因子 = 非平凡除数。20 的因子是 2,4,5,10，不含 1 和 20 |
-| 互素 vs 素数 | 互素是一对的关系，`gcd=1`。8 和 15 都合数但互素 |
-| `ℤₙ` vs `ℤₙ*` | 前者 `n` 个、做加法；后者 `φ(n)` 个与 `n` 互素的、做乘法 |
-| 有模逆 `⇔` 互素 | `gcd(a,n)=1`。`a=2,n=4` 没有逆 |
-| `ax≡ b` 解的个数 | 不是 0 或 1。是 0 或 `d=gcd(a,n)` |
-| CRT 模数必须互素？ | 两两互素才唯一模 `n`。不互素要先查 `aᵢ≡ a_jpmodgcd` |
-| 欧拉 vs 费马 | 费马是欧拉在 `n=p` 时的特例，`φ(p)=p-1` |
-| 原根不一定存在 | 只在 `n=2,4,p^(e),2p^(e)` 时 `ℤₙ*` 循环 |
-| 伪素数 vs Carmichael | 伪素数相对某个底；Carmichael 对所有互素底都骗过费马 |
-| Miller-Rabin 报 PRIME | 仍可能错，概率 `2^(-s)`。报 COMPOSITE 不错 |
-| 素性 vs 分解 | 判断素数（随机）多项式；分解没有已知多项式算法 |
-| RSA 破译 = 分解？ | 分解 ⇒ 破译。反过来未证，只是没有找到本质更容易的攻击 |
-| 快速幂乘了又平方 | 从低位：奇数才乘进答案，然后底数自乘、指数折半。不要写成 `b` 次循环 |
+**书中习题：把条件代回去。**
 
-```mermaid
-flowchart TD
-    q["手头的数论题"] --> t{"要算什么?"}
-    t -->|"两数最大公因子"| g["迭代欧几里得"]
-    t -->|"模逆 / ax≡b"| e["扩展欧几里得"]
-    t -->|"多组余数"| c["CRT 或先查相容"]
-    t -->|"a 的 b 次方 mod n"| p["反复平方"]
-    t -->|"是不是素数"| m["Miller-Rabin / 小 n 用筛"]
-    t -->|"加密小消息"| r["RSA 模幂"]
+- 31.1-2、31.1-14：若素数只有有限多个，它们的积加一的任意素因数都不在表内；不要误说积加一自身必为素数。灯泡题中，第 `i` 盏被按的次数是 **`i` 的正约数个数**，不是 `⌊n/i⌋`；约数能成对，只有平方数有一个落单的平方根，最后亮的是编号为平方数的灯。
+- 31.2-2、31.2-6：`EXTENDED-EUCLID(899,493) = (29,−6,11)`。连续 Fibonacci 数既能让递归特别深，又便于验系数：`8·2 + 5·(−3) = 1`。
+- 31.4-1 至 31.4-3：`35x ≡ 10 (mod 50)` 恰有 `6,16,26,36,46` 五个解。特解先对 `n/d` 而非 `n` 取余也可，改变的只是枚举起点。不互素时不能直接约去系数：`6·2 ≡ 6·7 (mod 10)` 而 `2 ≢ 7 (mod 10)`。
+- 31.5-1 至 31.5-3：模 5 余 4、模 11 余 5 给 `49 + 55k`；模 9、8、7 余 1、2、3 给 `10 + 504k`。若某数是单位，分量上的逆拼回后就是整体的逆，因为每一对分量相乘都等于 1。
+- 31.8-1、31.8-2：奇数 `n > 1` 既非素数又非素数幂时，可在两个互素因子上分别选 `+1,−1`，CRT 拼出的就是 1 的非平凡平方根。`561` 的三个素因数给出 `lcm(2,10,16) = 80 ∣ 560`，可与正文的 Carmichael 例子相互核对。
 
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class q start
-    class t judge
-    class g,e,c,p,m,r good
-```
+**章末思考题。** 31-1 的二进制 gcd 用奇偶、减法和折半代替取余：两个都是偶数先同时除 2 并记住共同的 2；一奇一偶只除偶数；两个奇数不等时用较大者与较小者之差的一半替换较大者。31-2 将长除法按商的位数收费，说明整条余数链不能按最昂贵的一步重复收费。31-3 比较 Fibonacci 的朴素递归、记忆化和二阶矩阵快速幂：单位算术下分别是指数、线性、对数，而写出 `Fₙ` 本身就需要 `Θ(n)` 位，最后一个界不能直接当成位耗时。31-4 考察奇素数 `p` 模下的**非零**平方剩余：每个平方恰来自 `x` 和 `−x` 两个非零根，故有 `(p−1)/2` 个。当 `p = 4k+3` 且 `a` 是非零平方剩余时，`a^(k+1) mod p` 给出一个平方根；并非对任意模数都能这样开方。
 
----
+**题型推荐。**
 
-## 十三、LeetCode 题单 + 习题快问快答
-
-### 13.1 LeetCode 题单
-
-定位语：**不考手写 RSA 和 Miller-Rabin**。力扣能练的是 gcd / Bézout、模运算、快速幂、筛素数。大整数素性与 CRT 构造出现在竞赛多于力扣。
-
-| 题号 | 题目 | 难度 | 考点 |
-|-----|------|------|------|
-| 1979 | 找出数组的最大公约数 | 易 | 两端的 gcd，再推广到全体 |
-| 1071 | 字符串的最大公因子 | 易 | 长度的 gcd；串要能被前缀重复拼出 |
-| 914 | 卡牌分组 | 易 | 所有频次的 gcd `≥ 2` |
-| 365 | 水壶问题 | 中 | Bézout：能测 `z` iff `gcd(x,y)∣ z` 且 `z≤ x+y` |
-| 149 | 直线上最多的点数 | 难 | 斜率 `(dy,dx)` 除以 gcd 后当哈希键 |
-| 204 | 计数质数 | 中 | 埃氏筛；试除单个没问题，计数必须筛 |
-| 50 | Pow(x, n) | 中 | 反复平方，注意 `n` 是负的、`-2³¹` |
-| 372 | Super Pow | 中 | `a^(b)mod 1337`，`b` 是十进制数组；欧拉降幂或按位模幂 |
-| 509 | 斐波那契数 | 易 | 思考题 31-3 的矩阵幂 `O(lg n)` |
-| 878 | 第 N 个神奇数字 | 难 | 容斥：能被 `a` 或 `b` 整除的个数用 lcm |
-| 1201 | 丑数 III | 中 | 三个数的容斥 + 二分，lcm 防溢出 |
-| 2654 | 使数组元素全部变为 1 | 中 | 相邻 gcd 能传到 1 当且仅当全体 gcd 为 1 |
-| 2543 | 检查一个点是否可达 | 中 | 操作不改变「能约成」的 gcd 形态 |
-| 523 | 连续的子数组和 | 中 | 前缀和模 `k` 第一次重复 |
-| 974 | 和可被 K 整除的子数组 | 中 | 同余类计数 |
-| 1010 | 总持续时间可被 60 整除 | 中 | `tmod 60` 配对成 0 |
-
-竞赛向：扩展欧几里得求逆（模素数也可用费马 `a^(p-2)`）、CRT 合并、Miller-Rabin 判素数、Pollard Rho 分解。NTT 模数常用 `998244353=2²³· 119+1`，原根 3（第 30 章）。
-
-### 13.2 习题快问快答（第四版编号）
-
-- **31.1-1** `a>b>0`，`c=a+b`，则 `cmod a=b`。
-- **31.1-2** 无穷多素数：若只有 `p₁,…,pₖ`，则 `P=p₁⋯ pₖ+1` 不被任何一个整除。
-- **31.1-4** `0<k<p` 素数 `⇒gcd(k,p)=1`（否则 `p` 有非平凡因子）。
-- **31.1-6** 素数 `p` 整除 `binompk`（`0<k<p`），于是 `(a+b)^(p)≡ a^(p)+b^(p)pmod p`。
-- **31.1-7** `a∣ b⇒ (xmod b)mod a=xmod a`；同余模 `b` 可降到模 `a`。CRT 分量运算靠它。
-- **31.1-14** 第 `i` 盏被按 `n/i` 次。最终亮着的是平方数（约数成对，平方数多一个）。
-- **31.2-2** `EXTENDED-EUCLID(899,493)=(29,-6,11)`。`899·(-6)+493· 11=29`。
-- **31.2-3** `gcd(a,n)=gcd(a+kn,n)`。因此 `a≡ 1pmod n⇒gcd(a,n)=1`。
-- **31.2-5** 递归 `≤ 1+log_φ b`，再换成 `1+log_φ(b/gcd(a,b))`。
-- **31.2-6** 约定 `F₀=0,F₁=1`。`k≥ 2` 时返回 `(1,(-1)^(k+1)Fₖ₋₂,(-1)^(k) Fₖ₋₁)`。例：`k=5` 时 `(F₆,F₅)=(8,5)→(1,2,-3)`。
-- **31.2-8** `lcm(a,b)=|ab|/gcd(a,b)`；多个两两归约。
-- **31.3-4** `φ(p^(e))=p^(e-1)(p-1)`。
-- **31.3-5** `a∈ℤₙ*` 时 `x↦ axmod n` 是 `ℤₙ*` 上的置换（可逆，乘 `a⁻¹`）。
-- **31.4-1** `35x≡ 10pmod50`。`d=5∣ 10`。`x₀=6`，五个解 **6, 16, 26, 36, 46**。
-- **31.4-2** `gcd(a,n)=1` 时可约掉 `a`（乘逆）。反例：`6· 2≡ 6· 7pmod10` 但 `2not≡ 7`。
-- **31.4-3** 改成 `x₀=x'(b/d)mod(n/d)` **仍然正确**：得到的是同一条公差 `n/d` 的等差数列里另一个起点，再模 `n` 后集合不变。原书写模 `n` 只是少一次心算。
-- **31.5-1** `x≡ 4pmod 5`、`x≡ 5pmod11` `⇒` `x≡ 49pmod55`。
-- **31.5-2** 余 1,2,3 除以 9,8,7 `⇒` `x≡ 10pmod504`。
-- **31.5-3** 互素时逆元也可以分量做：`(a⁻¹mod n)↔(aᵢ⁻¹mod nᵢ)`。
-- **31.6-5** `a⁻¹≡ a^(φ(n)-1)pmod n`。
-- **31.7-1** `d=187`，密文 `254`。
-- **31.7-3** RSA 乘性：`P(M₁)P(M₂)≡ P(M₁M₂)`。若能解密 1% 的密文，随机乘一个已知明文再问预言机，高概率落到那 1% 里，再除掉辅助明文。
-- **31.8-1** `n` 非素数幂则存在非平凡 `x²≡ 1pmod n`（CRT 在两个因子上分别取 `± 1` 的混搭）。
-- **31.8-2** Carmichael：无平方因子且至少三素因子。`λ(n)=lcm(φ(pᵢ^(eᵢ)))` 整除 `n-1`。`561=3· 11· 17`，`λ=80∣ 560`。
-- **31.8-3** 非平凡平方根 `x` 给出真因子 `gcd(x-1,n)` 和 `gcd(x+1,n)`。
-
-### 13.3 思考题选
-
-- **31-1 二进制 gcd**：同偶则提出 2；一奇一偶则偶数除 2；两奇则 `(a-b)/2`。只减、判奇偶、右移，无取模。仍 `O(lg a)`。硬件上有时比欧几里得更快。
-- **31-2 欧几里得位运算**：一次除法 `O((1+lg q)lg b)` 位；势能 `μ(a,b)=(1+lg a)(1+lg b)` 每步下降，总分 `O(β²)`。
-- **31-3 斐波那契三种算法**：(a) 朴素递归指数；(b) 记忆化 `O(n)`；(c) `[ 0 1 ] [ 1 1 ]ⁿ` 快速幂 `O(lg n)` 次乘。计入位数后乘法 `Θ(β²)`，`Fₙ` 有 `Θ(n)` 位，矩阵幂更贵。
-- **31-4 二次剩余**：模奇素数恰好 `(p-1)/2` 个。勒让德符号 `(a/p)≡ a^((p-1)/2)pmod p`，一次模幂就能判。`p=4k+3` 时平方根是 `a^(k+1)mod p`。非剩余：随机试到勒让德为 `-1`，期望常数次。
-
-### 13.4 章末注记
-
-欧几里得《几何原本》第 7 卷（约公元前 300 年），可能更早到 Eudoxus。CRT 的特殊情形归孙子，秦九韶 1247 年推广，欧拉 1734 年给出一般形式。RSA 是 Rivest–Shamir–Adleman 1977；公钥思想是 Diffie–Hellman 1976。Miller–Rabin 是最快的随机素性测试之一；AKS（2002）给出确定性多项式算法，实践仍用随机。大整数分解目前最好的通用算法是数域筛；Lenstra 椭圆曲线法对小素因子更敏感。
-
----
+- [卡牌分组](https://leetcode.cn/problems/x-of-a-kind-in-a-deck-of-cards/)与[水壶问题](https://leetcode.cn/problems/water-and-jug-problem/)：前者将频次数组归约为一个 gcd；后者在容量界以外还需检查目标是否为两个容量的 gcd 的倍数。
+- [超级次方](https://leetcode.cn/problems/super-pow/)：把十进制指数从高位读入，前缀 `h` 后接数字 `v` 等于 `10h+v`，所以用 `result¹⁰ · aᵛ` 更新。这样即使 `a` 不与 1337 互素也不需降幂。
+- [第 N 个神奇数字](https://leetcode.cn/problems/nth-magical-number/)：二分的计数用容斥，需要 lcm 而非直接乘积；[字符串的最大公因子](https://leetcode.cn/problems/greatest-common-divisor-of-strings/)除了长度的 gcd，还需检查重复拼接是否相容。
+- [计数质数](https://leetcode.cn/problems/count-primes/)：枚举区间内全部素数可用筛；它和判定单个以二进制给出的大整数是否为素数是不同任务。
 
 ## 参考资料
 

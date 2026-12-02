@@ -1,0 +1,17 @@
+# 箭头沿实例变换方向；图和数值问题共享同一个起点。
+...@reading-style
+grid-rows: 4
+horizontal-gap: 45
+vertical-gap: 39
+classes.node: {style: {font-size: 22; border-radius: 5}; height: 44}
+cs: CIRCUIT-SAT {class: [node; focus]}
+sat: SAT {class: node}
+subset: SUBSET-SUM {class: node}
+three: 3-CNF-SAT {class: [node; focus]}
+cover: VERTEX-COVER {class: node}
+clique: CLIQUE {class: node}
+ham: HAM-CYCLE {class: node}
+tour: TSP 判定 {class: node}
+cs -> sat -> three
+three -> clique -> cover -> ham -> tour
+three -> subset

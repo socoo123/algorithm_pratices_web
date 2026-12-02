@@ -1,0 +1,11 @@
+# 最后一条边 b—c 闭合已有的路径，不把两个不同分量接起来。
+...@reading-style
+direction: down
+classes: {
+  vertex: {shape: circle; width: 44; height: 44; style: {font-size: 22; bold: true}}
+}
+a: a {class: vertex}; b: b {class: vertex}; c: c {class: vertex}; d: d {class: vertex}
+e: e {class: vertex}; f: f {class: vertex}; g: g {class: vertex}
+h: h {class: vertex}; i: i {class: vertex}; j: j {class: vertex}
+a -- c; a -- b; b -- c: {style: {stroke-dash: 3; stroke-width: 3}}; b -- d
+e -- f -- g; h -- i

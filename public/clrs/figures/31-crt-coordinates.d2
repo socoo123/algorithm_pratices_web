@@ -1,0 +1,14 @@
+# 模 65 的局部坐标表：向下加 26、向右加 40，只改变一个分量。
+...@reading-style
+grid-columns: 1
+vertical-gap: 5
+col: "列 j = x mod 13　→" {class: heading}
+row: "行 i = x mod 5　↓" {class: note}
+table: {
+  class: group; grid-rows: 4; grid-gap: 0
+  axis: "i / j" {class: [cell; outline]}
+  j0: 0 {class: [cell; outline]}; j1: 1 {class: [cell; outline]}; j2: 2 {class: [cell; outline]}; j3: 3 {class: [cell; outline]}
+  i0: 0 {class: [cell; outline]}; a00: 0 {class: cell}; a01: 40 {class: cell}; a02: 15 {class: cell}; a03: 55 {class: cell}
+  i1: 1 {class: [cell; outline]}; a10: 26 {class: cell}; a11: 1 {class: cell}; a12: 41 {class: cell}; a13: 16 {class: cell}
+  i2: 2 {class: [cell; outline]}; a20: 52 {class: cell}; a21: 27 {class: cell}; a22: 2 {class: cell}; a23: 42 {class: [cell; focus]}
+}

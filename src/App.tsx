@@ -1,6 +1,5 @@
 import { Component, lazy, Suspense, type ErrorInfo, type ReactNode } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { AuroraBackground } from './components/AuroraBackground';
 import { SiteHeader } from './components/SiteHeader';
 import { ProgressProvider } from './hooks/useProgress';
 import { BankIndexRedirect, BankPage } from './pages/BankPage';
@@ -50,7 +49,6 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { error: Error
 function AppShell() {
   return (
     <>
-      <AuroraBackground />
       <SiteHeader />
       <AppErrorBoundary>
         <Suspense

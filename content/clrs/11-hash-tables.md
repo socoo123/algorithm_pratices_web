@@ -1,61 +1,18 @@
-# 第十一章：哈希表
+# 第十一章：哈希表（Hash Tables）
 
-> **本章定位**：很多应用只需要一个支持「插入、查找、删除」三种操作的动态集合（字典）——编译器的符号表、Python 的 `dict`、Java 的 `HashMap` 都是。哈希表是解决字典问题最实用的结构：**最坏情况查找要 Θ(n)（不如链表好），但在合理假设下平均只要 O(1)**。
->
-> 与前后章节的关系：本章是第 10 章基本数据结构的直接应用（链地址法用的就是第 10 章的链表）；第 12、13 章的 BST / 红黑树也能实现字典，且是有序的（支持 MIN / SUCCESSOR 等），代价是 O(lg n)——**哈希表牺牲顺序，换来平均 O(1)**。需要有序就回头看红黑树，不需要顺序就用哈希表。
+编译器读到一个变量名，要知道它有没有声明、声明记录在哪里，并不需要知道它按字典序排第几。这样的动态集合只要求 **INSERT、SEARCH、DELETE**。能不能不沿着链表比较 n 个名字，而是直接算出该去哪里找？
 
----
-
-## 一、核心思想：把「比较查找」变成「计算定位」
-
-普通数组下标访问是 O(1) 的——因为位置是**算出来**的，不是**找出来**的。哈希表把这个思想推广：不拿键直接当下标（键的宇宙太大），而是用一个**哈希函数** `h` 把键 `k` 算成槽位号 `h(k)`：
-
-```
-h: U → {0, 1, ..., m-1}
-```
-
-- `U`：键的宇宙（可能巨大甚至无限，如所有字符串）
-- `m`：哈希表的槽数（通常远小于 |U|）
-- `h(k)`：键 `k` 的哈希值，元素就存放在槽 `h(k)` 里
-
-因为 |U| > m，必然有两个不同的键映射到同一槽——这叫**冲突（collision）**。设计再好的哈希函数也不可能完全避免冲突，所以本章一半内容在讲**冲突解决**：链地址法（§五）与开放定址法（§六）。
-
-```mermaid
-graph LR
-    subgraph U["键宇宙 U（巨大）"]
-      k1["k1"]
-      k2["k2"]
-      k3["k3"]
-      k4["k4"]
-      k5["k5"]
-    end
-    subgraph T["哈希表 T[0 .. m-1]（小）"]
-      s1["槽 h(k1)"]
-      s2["槽 h(k2)=h(k5)<br/>冲突!"]
-      s3["槽 h(k3)"]
-      s4["槽 h(k4)"]
-    end
-    k1 --> s1
-    k2 --> s2
-    k5 --> s2
-    k3 --> s3
-    k4 --> s4
-
-    classDef key fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef slot fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef clash fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2
-    class k1,k2,k3,k4,k5 key
-    class s1,s3,s4 slot
-    class s2 clash
-```
-
-图中 k2 与 k5 映射到同一槽（红色 = 发生冲突，对应 CLRS 图 11.2），其余键各占各的槽。
+本章按第四版的顺序回答：**11.1 直接寻址表**（第 273–274 页）、**11.2 哈希表与链地址法**（第 275–282 页）、**11.3 哈希函数**（第 282–293 页）、**11.4 开放定址法**（第 293–301 页）、**11.5 实际机器上的选择**（第 301–307 页）。第 308–311 页是思考题与注记。全文槽号从 **0** 开始，`T[0..m−1]` 两端都包含。散列即哈希；说「期望常数」时，要问清楚：**对什么取期望，表可以装多满，一次探测究竟花多少？**
 
 ---
 
-## 二、直接寻址表：哈希表的起点（§11.1）
+## 11.1 直接寻址表：用空间换确定的时间
 
-**思想**：当键宇宙 U = {0, 1, ..., m-1} 很小（比如员工工号只有 4 位）时，直接用键当数组下标，槽 `k` 存键为 `k` 的元素（或指向它的指针），没有就存 NIL。
+假设键是互异的整数，全集 `U = {0, …, m−1}`。分配 m 个槽：键 k 存在时，`T[k]` 指向它的记录（键和卫星数据）；不存在时存 `NIL`。原书图 11.1 中 `U = {0, …, 9}`，实际键集 `K = {2, 3, 5, 8}`：
+
+| 槽号 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| T | — | — | →2 | →3 | — | →5 | — | — | →8 | — |
 
 ```
 DIRECT-ADDRESS-SEARCH(T, k)   return T[k]
@@ -63,336 +20,244 @@ DIRECT-ADDRESS-INSERT(T, x)   T[x.key] = x
 DIRECT-ADDRESS-DELETE(T, x)   T[x.key] = NIL
 ```
 
-三个操作都是 **O(1) 最坏时间**。例：U = {0..9}，实际键集 K = {2, 3, 5, 8}：
+找 5 只读 `T[5]`；删除键为 5 的记录只清空这一格；以后再找 5 就得到 `NIL`。不需要经过别的键，所以三者都是**最坏 Θ(1)**，不包括最初分配和清空表的时间。记录也可以直接存在槽中：下标已经给出了键，但仍要能区分「空」与「值恰好为零」。若只问成员资格，甚至每个键只需一位。
 
-| 槽 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
-|----|---|---|---|---|---|---|---|---|---|---|
-| 内容 | NIL | NIL | →x(2) | →x(3) | NIL | →x(5) | NIL | NIL | →x(8) | NIL |
+代价是按**可能的键数**而非实际记录数付费：32 位无符号键共有 2³² 个，即使只存四个键，按每槽 8 字节算也要 32 GiB。免去逐格初始化不是免去地址空间：习题 11.1-4 可额外紧凑存放活键 `S[0..n−1]`，让 `T[k]` 给出候选位置 j，只有 `0 ≤ j < n` 且 `S[j] = k` 才算存在。初始化仅令 `n = 0`；删除时用末项填洞并更新其反向索引。
 
-**致命局限**：U 一大就完了——存 32 位整数键要 2³² 个槽（16 GB 指针），字符串键更是无限宇宙。而且实际存的键集 K 往往远小于 U，绝大部分槽浪费。
+## 11.2 哈希表：槽位可以共享
 
-> **哈希表 = 直接寻址 + 哈希函数压缩**：存储开销从 Θ(|U|) 降到 Θ(|K|)，代价是 O(1) 从「最坏保证」降级为「平均保证」，且必须处理冲突。
+改用函数 `h: U → {0, …, m−1}`。现在只分配 m 个槽，即使 U 大到列不出来也能建表；同一个键在同一张表中必须总算到同一处。若 `|U| > m`，至少有两个**可能的**键落到同槽（鸽巢原理），不是说当前几个键一定冲突。碰到相同槽号仍要比对实际键，不能把「哈希值相同」当成「记录相同」。
 
-> 工程技巧（习题 11.1-2/11.1-4）：若无卫星数据，可用 **m 位的位向量**代替指针数组；若数组巨大无法初始化，可用「栈数组 + 双向指针对拍」实现 O(1) 初始化的直接寻址。
+### 链地址法：同槽不覆盖，挂成一条链
 
----
-
-## 三、哈希函数（§11.3）
-
-### 3.1 好哈希函数的标准
-
-1. **确定性**：同一键每次算出同一哈希值（否则存进去就找不回来）。
-2. **快**：O(1) 时间可算。
-3. **近似均匀**：尽量把键均匀撒到 m 个槽里。
-
-理论上的理想模型叫**独立均匀哈希（independent uniform hashing）**：每个键独立地等概率落到任一槽（又称**随机预言机** random oracle）。它不可实现，但它是分析性能的假设基准——后文所有「平均 O(1)」结论都在这个假设下成立。
-
-### 3.2 除法哈希：`h(k) = k mod m`
-
-最简单、最快（一次取余）。**m 的选择是关键**：
-
-- **选质数，且不太接近 2 的幂**（CLRS 的建议）。例如存约 2000 个键、α 目标 3 左右，取 m = 701（质数，离 512 和 1024 都不近）。
-- **反例**：m = 2ᵖ 时 `k mod m` 只取 k 的最低 p 位——若键是「高位相同、低位规律」的数据（如内存地址的低几位总有对齐模式），大量键挤进少数槽。
-
-### 3.3 乘法哈希：`h(k) = ⌊m · (kA mod 1)⌋`
-
-两步：用常数 A（0 < A < 1）乘 k 取小数部分，再乘 m 向下取整。**优点：对 m 不敏感**，m 取多少都行。Knuth 推荐黄金分割的分数部分：
+`T[j]` 是一条链表的头指针，空链用 `NIL`。**不变式：每个已存元素 x 恰在 `T[h(x.key)]` 那条链中。** 不同桶互不相干，搜索只用看一个桶。三个操作直接复用第 10 章：
 
 ```
-A ≈ (√5 − 1)/2 ≈ 0.6180339887
+CHAINED-HASH-INSERT(T, x)   LIST-PREPEND(T[h(x.key)], x)
+CHAINED-HASH-SEARCH(T, k)   return LIST-SEARCH(T[h(k)], k)
+CHAINED-HASH-DELETE(T, x)   LIST-DELETE(T[h(x.key)], x)
 ```
 
-例（习题 11.3-4，已用代码核对）：m = 1000，A = (√5−1)/2，h(61)=700，h(62)=318，h(63)=936，h(64)=554，h(65)=172——连续的键被打散到不相邻的槽。
+设 `m = 9`、`h(k) = k mod 9`，按习题 11.2-2 依次插入 `5, 28, 19, 15, 20, 33, 12, 17, 10`。槽号依次是 `5, 1, 1, 6, 2, 6, 3, 8, 1`。跟踪槽 1：先是 `28`，头插 19 后是 `19 → 28`，最后头插 10：
 
-### 3.4 multiply-shift：乘法哈希的工程版（第四版重点）
+![槽 1 的链头是 10，后继依次是 19、28](/clrs/figures/11-chain-head.svg)
 
-浮点运算慢且精度有坑。实际用整数实现：取 m = 2ˡ（l ≤ 机器字长 w），选 w 位整数 a = A·2ʷ，则
+**图 11-A｜** 箭头从链头指向后继。查找 19 比较 10、19 即成功；查找不存在的 37（也余 1）必须比较 10、19、28，走到链尾才失败。
 
-```
-h_a(k) = (k·a mod 2ʷ) ≫ (w − l)
-```
+| 槽 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|---|
+| 链（头 → 尾） | — | 10 → 19 → 28 | 20 | 12 | — | 5 | 33 → 15 | — | 17 |
 
-即：w 位乘 w 位得 2w 位积，**丢掉高 w 位 r1，取低 w 位 r0 的最高 l 位**。只要乘法、取模（溢出自动完成）、逻辑右移三条机器指令。
+头插是**最坏 Θ(1)**，前提是已知是新元素，不必先查重。按**节点指针**删除且用双向链表时，两侧邻居均已知，也是最坏 Θ(1)；若给的是键，必须先找，若只用单链表，一般还要找前驱。文末字典的 `put` 支持更新旧键、`remove` 接受键，两者都要检查链，而不是直接享受这两个最坏常数界。
 
-```mermaid
-graph TD
-    k["k（w 位）"] --> mul["×"]
-    a["a = A·2ʷ<br/>（w 位）"] --> mul
-    mul --> r1["r1：积的高 w 位<br/>（丢弃）"]
-    mul --> r0["r0：积的低 w 位"]
-    r0 --> h["取 r0 的最高 l 位<br/>h = r0 ≫ (w−l)"]
+### 平均链长不是最长链长
 
-    classDef input fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef proc fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef drop fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2
-    classDef out fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class k,a input
-    class mul proc
-    class r1 drop
-    class r0 proc
-    class h out
-```
+**装载因子 `α = n/m`** 是 n 个元素在 m 个桶中的平均链长，可以超过 1。如果都进同一桶，查找最坏仍为 `Θ(n)`，与普通链表一样。空间为 `Θ(m+n)`；当 `m = Θ(n)` 才既有线性空间，又保持常数平均链长。
 
-原书例子（已用代码核对）：k = 123456，w = 32，l = 14（m = 16384），a = 2654435769（Knuth 建议值）→ ka = 76300·2³² + 17612864，r0 = 17612864 的高 14 位是 **67**。
+为分析搜索，先假设**独立均匀散列**：每个不同的键独立、等概率地选择一个槽，一旦选定就固定下来，再查同一个键不重抽。这是随机预言机的理想模型，不是每次调用随机数生成器。假设计算哈希和比较键各用常数时间：
+
+- **查找失败（定理 11.1）。** 对尚未存入的固定键 k，每个已存键与它同槽的概率都是 `1/m`。把 n 个碰撞指示量相加，期望比较 `n/m = α` 个键；加上定位桶的成本，时间为 `Θ(1+α)`。
+- **查找成功（定理 11.2）。** 从 n 个已存键中等概率选目标。若选中第 i 个插入的键（i 从 1 起），挡在它前面的只能是后来插入且同槽的键。期望比较 `1+(n−i)/m` 个键。对 i 取平均得 `1+(n−1)/(2m)`，即 `1+α/2−α/(2n)`；时间仍为 `Θ(1+α)`。这不是在均匀挑桶：较长的链有更多可能被选中的目标。
+
+于是链地址只要求 `n = O(m)` 就能得到期望常数查找。它不要求完全无冲突。反过来，独立均匀模型下 n 个不同键的**期望冲突对数**是 `n(n−1)/(2m)`；**至少一次冲突的概率**则是 `1−∏(1−i/m)`（`i = 0, …, n−1`，`n ≤ m`）。365 个槽中有 22 个键时约为 47.57%，23 个时约为 50.73%。约 `√m` 个键就值得准备处理冲突，这和「平均链仍很短」并不矛盾。
+
+## 11.3 哈希函数：随机性从哪里来？
+
+### 11.3.1 静态散列：先选定函数
+
+固定函数本身没有概率，表现取决于输入分布。例如对独立均匀分布于 `[0,1)` 的实数键，`⌊mk⌋` 等概率落入 m 个槽；实际键常是有规律的整数或字符串，不一定有这个便利。
+
+| 方法 | 怎样得到槽号 | 何时要小心 |
+|---|---|---|
+| 除法 | `h(k) = k mod m`，如 `100 mod 12 = 4` | `m = 2ᵖ` 只看低 p 位，对齐地址的低位恰有规律。选不太靠近 2 的幂的质数可能有帮助，但不是均匀性的证明 |
+| 一般乘法 | `h(k) = ⌊m · (kA−⌊kA⌋)⌋`，`0 < A < 1` | m 可以与 A 分开选。取 `A = (√5−1)/2`、`m = 1000`，键 `61..65` 分别落在 `700, 318, 936, 554, 172` |
+| 乘移（multiply-shift） | `m = 2ˡ`，选 w 位正整数 a，令 `A = a/2ʷ`。算 `r₀ = (ka) mod 2ʷ`，再取 `⌊r₀/2ʷ⁻ˡ⌋` | 保留**低字的高 l 位**，不是整个乘积的高位，也不是低 l 位。固定 a 仍没有随机保证 |
+
+原书图 11.4 的数值例：`k = 123456`、`a = 2654435769`、`w = 32`、`l = 14`。乘积是 `76300 · 2³² + 17612864`，将后者逻辑右移 18 位得到槽 **67**。
+
+![64 位乘积舍弃高字 76300，从低字 17612864 的高 14 位得到 67](/clrs/figures/11-multiply-shift.svg)
+
+**图 11-B｜** 上排是两个字，下排只展开低字；粗框标出下一步保留的部分。
 
 ```java
-int multiplyShift(int k, int a, int l) {
-    return (k * a) >>> (32 - l);   // Java int 溢出即自动 mod 2^32
+class WordHash {
+    // k、a 是 32 位位型；0 ≤ bits ≤ 32。long 能表示全部无符号结果。
+    static long multiplyShift(int k, int a, int bits) {
+        long low = Integer.toUnsignedLong(k * a);
+        return low >>> (32 - bits);
+    }
 }
 ```
 
 ```python
-def multiply_shift(k, a, l, w=32):
-    return ((k * a) % (1 << w)) >> (w - l)
+def multiply_shift(k, a, bits, w=32):
+    # 输入是 w 位字，0 ≤ bits ≤ w；Python 整数不会自行回绕。
+    return ((k * a) & ((1 << w) - 1)) >> (w - bits)
 ```
 
-### 3.5 字符串与长键：多项式滚动哈希
+### 11.3.2 随机散列：先固定键，再随机选函数
 
-把字符串看成「p 进制数」，用 Horner 法则边乘边取模，O(长度) 且不溢出：
+固定 h 若恰与输入规律吻合，会让一批键挤进同一槽。随机散列把选择权换到算法一边：**独立于输入键，在建表时从有限族 H 中均匀抽一个 h**，此后该表的插、查、删都用它。随机的是整张表的函数，不是每次查找的结果。
+
+若对任意固定的不同键 `x ≠ y` 都有 `Prₕ[h(x) = h(y)] ≤ 1/m`，就称这个族为**全域（通用）散列族**。于是失败查找的期望比较数至多是 `n/m`；成功查找前的额外比较也只需相加两两碰撞的概率。**推论 11.3：** 从空的 m 槽表出发，用链地址处理任意预先固定的 s 次字典操作，其中插入次数 `n = O(m)`，总时间期望 `Θ(s)`。不要求输入键本身随机；也不是选定 h 后每次操作都保证常数，更不涵盖看过 h 的结果才故意挑下一批键的情形。
+
+### 11.3.3 分清单个槽、碰撞与联合分布
+
+| 对从 H 均匀抽出的 h，问什么？ | 保证 |
+|---|---|
+| 均匀：固定一个键 k、一个槽 q | `Pr[h(k) = q] = 1/m` |
+| ε-全域：固定两个不同键 x、y | `Pr[h(x) = h(y)] ≤ ε`；`ε = 1/m` 就是全域 |
+| d-独立：固定 d 个互异的键与 d 个指定槽（槽可重复） | 同时得到所有指定输出的概率为 `1/mᵈ` |
+
+2-独立蕴含全域，因为相同输出可以是 m 个槽中的任一个，概率 `m · 1/m² = 1/m`。反过来未必：若 U 正好有 m 个槽号，只有恒等映射的族从不碰撞，当然全域，但每个键的落点完全固定。**只控制碰撞对已足以分析链，不足以控制一整段连续槽都被占满的概率。** 后者在 11.5 分析线性探测时很重要。
+
+### 11.3.4 怎样构造这样的族？
+
+**先在质数域内打散，再压到任意 m 个槽。** 取质数 `p > m`，互异键都是 `[0,p−1]` 内的整数。独立均匀取 `a ∈ {1, …, p−1}`、`b ∈ {0, …, p−1}`，定义 `hₐ,ᵦ(k) = ((ak+b) mod p) mod m`。例如 `p = 17, m = 6, a = 3, b = 4` 时，键 8 的中间值是 `28 mod 17 = 11`，落槽 `11 mod 6 = 5`。**需要是质数的是 p，不是 m。**
+
+为什么全域（定理 11.4）？固定不同的 x、y，模 p 后的两个结果一定不同，否则 `a(x−y) ≡ 0 (mod p)`。反过来，给出任意两个不同的余数，就能用 `(x−y)` 的模逆唯一解回 a、b。于是余数对均匀遍历所有**有序、互不相等**的对。固定第一个余数，在第二个的 `p−1` 个选择里，最多 `⌈p/m⌉−1 ≤ (p−1)/m` 个会在模 m 后与它相等；碰撞概率至多 `1/m`。
+
+**更便宜的随机乘移。** 在全部 w 位奇数中均匀抽 a，再做 11.3.1 的乘移。该族保证碰撞概率至多 `2/m`（定理 11.5）：损失的是碰撞界的常数因子，不是运行时间的阶。切勿因为某个固定乘数在一个样例上能打散连续整数，就给那个固定函数同样的保证。
+
+### 11.3.5 长键：不能把一整串字符当成一个机器字
+
+一种办法是把字符当成数字，从左到右更新 `q = (Bq + c) mod m`。Horner 法只保留前缀的余数，不用构造巨大整数；固定字长实现仍要保证乘加的中间值装得下。首次处理 L 个字符需 `Θ(L)`，比较两个长键也未必是常数。可以在节点里缓存哈希值，先排除哈希不等的键，再比较可能相等的字符串。Java 的 `String.hashCode()` 就按 UTF-16 码元以 31 为基数乘加，在 32 位字上回绕；相等键必须有相同哈希值，反之不成立，键存放期间也不能改变参与哈希和相等判断的内容。
+
+若希望对长键也有概率界，习题 11.3-6 把**固定长度** d 的向量当成模质数 p 的多项式系数，均匀选求值点 b。两不同向量之差是非零多项式，根最多 `d−1` 个，故碰撞概率至多 `(d−1)/p`；变长输入还要编码长度，不能只补零。另一种思路是把任意字节串的 SHA-256 摘要解释成整数再模 m，把一个固定长度的随机盐放在输入前可得到一族函数。这是对理想随机预言机的**工程近似**，不等于证明独立均匀。
+
+## 11.4 开放定址法：把「一个槽号」变成「一串槽号」
+
+元素全放在槽数组里，不再给每个节点存链指针。对固定键 k，探测 `h(k,0), …, h(k,m−1)`；这 m 项要是槽 `0..m−1` 的一个**排列**，否则明明有空槽也可能找不到。每槽最多一项，故 `α ≤ 1`，表满时已有键仍能查，但新键无法插入。以下是**无删除、键不存在才调用 INSERT** 的原书操作，两个循环都包含 `m−1`：
 
 ```
-h(s) = (((s[0]·p + s[1])·p + s[2])·p + ... ) mod m
+HASH-INSERT(T, k)
+    for i = 0 to m−1
+        q = h(k, i)
+        if T[q] == NIL
+            T[q] = k
+            return q
+    error "hash table overflow"
+
+HASH-SEARCH(T, k)
+    for i = 0 to m−1
+        q = h(k, i)
+        if T[q] == k
+            return q
+        if T[q] == NIL
+            return NIL
+    return NIL
 ```
 
-Java 的 `String.hashCode()` 就是这个公式：**p = 31，且不取模**（int 溢出自然回绕，效果等同于 mod 2³²）。选 31 因为它是质数且 `31*x = (x<<5) - x` 能被编译器优化。
+**搜索不变式：** 查到 k 之前，沿它当初插入的同一条路径前进。如果 k 已在后面，插入时一定经过了当前槽；所以在当前槽看到从未占用的 `NIL`，就能断定 k 不在表里。遍历 m 次的限制保证满表查缺失键也会停。
 
-> **hashCode / equals 契约**（写 Java 必考）：`equals` 相等 ⇒ `hashCode` 必须相等；哈希冲突时靠 `equals` 在链上逐个确认。两个方法要么都重写，要么都不重写。复合键用 `Objects.hash(f1, f2, ...)`（内部就是 `31·h1 + h2` 的组合）。
+### 双重散列与线性探测
 
-### 3.6 全域哈希（universal hashing）：防恶意输入
+双重散列取 `h(k,i) = (h₁(k) + i·h₂(k)) mod m`：起点、步长都依赖键。回到起点的最小步数是 `m/gcd(m,h₂(k))`，所以步长必须与 m **互质**。例如 `m = 10`、步长 4，从槽 1 只能走 `1 → 5 → 9 → 3 → 7 → 1`。常用两种搭配：m 为质数，步长取 `1..m−1`；或 m 为 2 的幂，步长恒奇数。**线性探测**是步长固定为 1 的特例，走到表尾折回槽 0。作为对照，另有二次探测 `h₁(k)+c₁i+c₂i²` 再模 m，系数与容量选不好也会漏槽；第四版本节分析的具体方法是双重散列和线性探测。
 
-固定哈希函数的死穴：**对手若知道 h，可以故意构造 n 个全部同槽的键**，把查找拖回 Θ(n)（哈希洪水攻击）。
+**跟原书图 11.5 算。** `m = 13`，`h₁(k) = k mod 13`，`h₂(k) = 1+(k mod 11)`，每一行接着上行插入：
 
-对策（类比快速排序的随机化）：**程序启动时从一族哈希函数里随机挑一个**，对手无法预判。函数族 H 称为**全域（universal）**，若任取两个不同的键 k1 ≠ k2，随机选 h ∈ H 时
+| 键 | 起点 | 步长 | 依序探测（最后一个为空槽） |
+|---|---|---|---|
+| 79 | 1 | 3 | 1 |
+| 69 | 4 | 4 | 4 |
+| 72 | 7 | 7 | 7 |
+| 98 | 7 | 11 | 7 → 5 |
+| 50 | 11 | 7 | 11 |
+| 14 | 1 | 4 | 1（79）→ 5（98）→ 9 |
 
+此时若删除 98 并把槽 5 写成 `NIL`，再查 14 会在槽 5 错报不存在。通用办法是墓碑 `DELETED`：**查找经过它不能停；已知新键可占用它；支持更新的字典必须先确认后面没有同键。** 文末实现先记第一个墓碑，继续探测，找到旧键就原地更新，否则才用墓碑插入。删到只剩一个活键也可能留下一大片墓碑，所以仅用 `α = 活键数/m` 已不足以预测查找时间。
+
+### 探测次数：把模型的条件写在界旁边
+
+假设**无删除，`α < 1`，独立均匀排列散列**：每个不同键独立地、等概率选定 m! 个排列之一，同一个键则总用相同排列。注意两个层次：**是排列**保证能找遍表；**是独立均匀的排列**才支持下面的期望界。线性探测至多产生 m 个排列；双重散列的起点与步长至多给 m² 种组合。它们都不能直接套用这个理想模型的数值保证。
+
+| 操作 | 在上述条件下的期望探测次数上界 | α = 1/2 | α = 3/4 | α = 9/10 |
+|---|---|---|---|---|
+| 失败查找或插入新键（定理 11.6、推论 11.7） | `1/(1−α)` | 2 | 4 | 10 |
+| 成功查找（定理 11.8，还须等概率查已存键，`n > 0`） | `ln(1/(1−α))/α` | < 1.387 | < 1.849 | < 2.559 |
+
+**失败界怎么来？** 第一次探测一定发生。若前 j 次都撞到占用槽，下一次仍撞到占用槽的条件概率是 `(n−j)/(m−j) ≤ α`，因为没有重复探测。需要第 `i+1` 次探测的概率至多 `αⁱ`；把各次探测发生的概率相加，至多 `1+α+α²+… = 1/(1−α)`。插入新键正是一次失败查找再写入找到的空槽，无需多探一次。
+
+**成功界为什么小？** 查某个键重走它插入时的路径。第 `i+1` 个键插入前只占了 i 格，它的期望次数至多 `m/(m−i)`。对 `i = 0..n−1` 取平均得到 `(m/n) · Σ 1/j`（`j = m−n+1..m`），用从 `m−n` 到 m 的 `1/x` 积分作上界就得到表中对数。**空槽比例要与 0 保持常数距离**，才能给失败查找与插入常数上界；仅说 `n = O(m)` 没有用，满表时它照样成立。
+
+## 11.5 实际机器上的选择：一次探测不等于一次主存访问
+
+### 11.5.1 线性探测：聚集、缓存与无墓碑删除
+
+线性探测有**一次聚集**：若一个空槽前面紧挨 i 个已占用槽，下一键的起点均匀时，选中这 `i+1` 个位置中任何一个都会填上它。该空槽被填的概率为 `(i+1)/m`，长段因此更容易变长。只数槽探测次数的 RAM 模型中，一般双重散列比较有利。
+
+在分层内存里，寄存器、缓存、主存的访问代价不同；一次缓存未命中调入的不是单个槽，而是一整个块。沿用 11.4 的 13 槽示例，在两种策略下都先插 `79, 69, 72, 98, 50`，**再加一个键 2**（占槽 2），最后都插 14。假设表首与 64 字节块对齐，槽连续紧排，每槽 16 字节，则槽 0–3 在块 A，4–7 在 B，8–11 在 C：
+
+![插入 14：线性探测访问 1、2、3，同属块 A；双重散列访问 1、5、9，依次属于块 A、B、C](/clrs/figures/11-cache-probes.svg)
+
+**图 11-C｜** 两边都是三次探测。线性探测先撞 79 和 2 才写槽 3；双重散列先撞 79 和 98 才写槽 9。若这些块起初都不在缓存且本次操作期间没有被逐出，前者只需调入一个块，后者需要三个。不是所有相邻槽都一定在同块，也不能仅凭此图断言任意机器上线性探测都更快。
+
+**定理 11.9** 给出的不是 11.4 的探测次数公式：若起点函数 `h₁` 从 **5-独立**族选取且 `α ≤ 2/3`，线性探测的查找、插入、删除都用**期望常数时间**。更一般地 `α = 1−ε` 时有 `O(1/ε²)` 的期望时间界。这里要控制长占用段，不能把仅有两键碰撞保证的全域族当成 5-独立族。
+
+**删除为什么能不留墓碑？** 所有键都沿同一方向循环走。设洞在 q，后面槽 s 里的键为 k。从 k 的起点到槽 j 的探测序号是 `g(k,j) = (j−h₁(k)) mod m`。仅当 `g(k,q) < g(k,s)` 时，查找 k 会**先遇洞再遇 k**，必须把 k 搬到 q；否则留下 k，继续扫描。移动后 s 成为新洞，遇到一个空槽时后面的键都不依赖这个洞，便可停止。模距离在跨过数组末尾时仍正确，不能直接比较两个下标大小。
+
+原书图 11.6：`m = 10`，`h₁(k) = k mod 10`，依次插 `74, 43, 93, 18, 82, 38, 92`，落点为 `4, 3, 5, 8, 2, 9, 6`。删除槽 3 的 43：74 在自己的起点 4，不动；93 从起点 3 才能走到槽 5，故从 5 搬到 3；92 起点为 2，它的路径也经过新洞 5，故从 6 搬到 5。槽 7 为空，修复结束。
+
+![局部槽 2 至 7 的三个状态，93 从 5 搬到 3，92 从 6 搬到 5，最终的洞在 6](/clrs/figures/11-linear-delete.svg)
+
+**图 11-D｜** 横杠是空槽，粗框突出当前步骤。每次搬动都让相应键的搜索更早成功，而非把遇到的所有键都往前挪。
+
+```python
+def linear_probing_hash_delete(table, q):
+    """整数键，起点 k % m，None 表示空；q 是待删键所在的槽。"""
+    m = len(table)
+    table[q] = None
+    s = (q + 1) % m
+    while table[s] is not None:
+        k = table[s]
+        if (q - k) % m < (s - k) % m:
+            table[q], table[s] = k, None
+            q = s
+        s = (s + 1) % m
 ```
-Pr[h(k1) = h(k2)] ≤ 1/m
+
+这是原书 `LINEAR-PROBING-HASH-DELETE(T, q)` 的单循环写法。双重散列的不同键可能用不同步长；从洞起顺着数组往后扫，不能得知哪些键的探测路径经过它，因此不能照搬这段删除法。
+
+### 11.5.2 层次内存上的哈希函数：用寄存器里的计算换访存
+
+如果少碰一次远处的缓存块就能省下一次慢访问，那么多做几次寄存器乘加未必贵。第四版用受 RC6 启发的 **wee** 函数说明这点。设机器字长 w 为偶数，参数 a 为随机奇数字，b 为随机字，书中建议 `r = 4` 轮。定义 `f_c(x) = swap((2x²+cx) mod 2ʷ)`，`swap` 交换一个字的高低两半。奇数 c 使每轮成为一个置换：若两输入 x、y 的二次式相等，它们的差为 `(x−y)(2(x+y)+c)`；后一因子是奇数、在模 2ʷ 下可逆，所以只能是 x = y。交换半字也可逆。
+
+对 t 位输入，系数取 `c = a+2t`，把**长度**而不只是补零后的数值带入，而且 c 仍是奇数。短输入从 `k+b` 开始做 r 轮再模 m。多字输入从低字到高字切分，最高字不足 w 位补零；把上一字混完的状态带到下一字。下列 Python 即原书 `WEE(k, a, b, t, r, m)` 的逐字版本（加法与乘法按 w 位字解释）：
+
+```python
+def wee(k, a, b, t, r, m, w=64):
+    # k 是 t 位非负输入（允许前导零）；w 为正偶数，a 为奇数，m > 0。
+    mask = (1 << w) - 1
+    half = w // 2
+    q = b
+    c = a + 2 * t
+    for _ in range((t + w - 1) // w):
+        q = ((k & mask) + q) & mask
+        k >>= w
+        for _ in range(r):
+            x = (2 * q * q + c * q) & mask
+            q = ((x << half) & mask) | (x >> half)
+    return q % m
 ```
 
-**数论构造**（CLRS 式 11.3）：取质数 p 大于所有键，随机取 a ∈ {1..p−1}、b ∈ {0..p−1}，
+用小字长手算：`w = 8, a = 3, b = 5, r = 4, m = 13`。输入 `0x306` 的位长指定为 `t = 12`，字从低到高为 `0x06, 0x03`，`c = 27`。第一字加初值后为 11，四轮得 `177 → 214 → 165 → 145`；第二字加 145 后为 148，四轮得 `203 → 181 → 144 → 3`，故槽号是 **3**。空输入 `t = 0` 没有字，按 `WEE` 的循环直接返回 `b mod m`。
 
-```
-h_ab(k) = ((a·k + b) mod p) mod m
-```
-
-这个族是全域的（定理 11.4），且 m 任意（不必是质数）。例：p = 17, m = 6，h₃,₄(8) = (28 mod 17) mod 6 = 11 mod 6 = **5**。
-
-**实践推荐**：multiply-shift 族（a 为随机奇数）是 **2/m-全域**的（定理 11.5）——冲突率上界放宽一倍，但算得快得多，多数场景划算。
-
-> **结论（推论 11.3）**：链地址 + 全域哈希，任意 s 个操作（含 n = O(m) 次插入）的期望总时间 Θ(s)——对手选什么键都没用。
+这里有两条不同的结论：一是**性能实测**，书中作者在 2019 MacBook Pro 的大表上报告，一次 wee 求值比随机探测一槽快 2–10 倍，不能当作任意机器的保证；二是**随机性假设**，书中基于单字混合近似随机预言机来讨论长输入的近似 5-独立性，并未证明这几个乘加就是严格的 5-独立族，更不是推荐拿教学函数保护秘密数据。
 
 ---
 
-## 四、冲突为什么不可避免：生日悖论
+## 把两种冲突策略写成字典
 
-著名反直觉事实：**23 个人的群体，至少两人同天生日的概率超过 50%**。翻译成哈希语言：365 个槽、随机插入 23 个键，冲突概率已经过半。
+以下 Java、Python 各给出链地址和双重散列两个版本。它们实现按键更新、查找和删除，不实现有序遍历。默认链表 **9 桶**，到 `n > m` 才翻倍，便于复现 11.2；开放定址初始 **13 槽**，用 `h₁ = hash mod m`、`h₂ = 1+(hash mod (m−2))`，初始时就能复现 11.4 的 1 → 5 → 9。哈希值可为负，槽号须非负。这里选确定函数来重演例子，不声称它们满足随机模型。
 
-```
-P(至少一次冲突) ≈ 1 − e^(−n²/2m)
-P = 50% 时  n ≈ √(2m·ln2) ≈ 1.18·√m
-```
+链表扩容时按**新**槽数分配原有节点，不用重新查重。开放定址分别记活键数 `size` 与含墓碑的非空槽数 `used`；仅占用从未使用的槽才增加 `used`。若下一次插入会把 `used` 推过 `3m/4`，活键不多（插入后至多半满）就按原容量重建以清掉墓碑，否则扩到约两倍大的质数表。更新已有键和复用墓碑都不触发扩容。这样探测必遇 `NIL`，扩容后也不会刚插几项就又要重建。这些阈值是实现策略，不是书中定理；翻倍搬迁的均摊成本也不等于每次操作的最坏成本。
 
-| m（槽数） | n = √m 时冲突概率 | 冲突率达 50% 的 n |
-|-----------|------------------|-------------------|
-| 365 | ≈ 39% | 23（生日悖论本尊） |
-| 1 000 | ≈ 39% | 38 |
-| 1 000 000 | ≈ 39% | 1 178 |
-
-（已用精确公式 `1 − Π(m−i)/m` 数值核对。）**记住量级：插入约 √m 个键就很可能有冲突**。所以「冲突解决」不是边角料，而是哈希表的核心设计。
-
----
-
-## 五、链地址法（chaining，§11.2）
-
-### 5.1 结构与操作
-
-**思想**：同槽的元素串成一条链表，槽里只存链表头指针。可以把它看成「非递归版分治」：哈希函数把 n 个元素随机分成 m 组，每组近似 n/m 个，各组独立用链表管理。
-
-```mermaid
-graph LR
-    subgraph T["桶数组 T[0..m-1]"]
-      t0["T[0]"]
-      t1["T[1]"]
-      t2["T[2]"]
-      t3["T[3]"]
-    end
-    t0 --> n1["k1"] --> n4["k4"] --> nil1["NIL"]
-    t1 --> nil2["NIL"]
-    t2 --> n2["k2"] --> n5["k5"] --> n7["k7"] --> nil3["NIL"]
-    t3 --> n3["k3"] --> nil4["NIL"]
-
-    classDef slot fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef key fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef nil fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2
-    class t0,t1,t2,t3 slot
-    class n1,n4,n2,n5,n7,n3 key
-    class nil1,nil2,nil3,nil4 nil
-```
-
-伪代码（复用第 10 章的链表操作）：
-
-```
-CHAINED-HASH-INSERT(T, x)   LIST-PREPEND(T[h(x.key)], x)      // 头插
-CHAINED-HASH-SEARCH(T, k)   return LIST-SEARCH(T[h(k)], k)
-CHAINED-HASH-DELETE(T, x)   LIST-DELETE(T[h(x.key)], x)       // 给的是元素指针
-```
-
-- **插入 O(1)** 最坏（头插；若要求「键已存在则不插」，需先查找）。
-- **删除 O(1)** 最坏——前提是**双向链表**且已知元素指针；只有单链表时删除退化为查找同款 O(链长)。
-- **查找**正比于链长，是分析的重点。
-
-### 5.2 装载因子与平均性能
-
-**装载因子 α = n/m**（平均每条链的长度；α 可以小于、等于或大于 1）。
-
-| 操作 | 最坏 | 平均（独立均匀哈希假设） |
-|------|------|--------------------------|
-| 插入 | O(1) | O(1) |
-| 删除（双向链 + 元素指针） | O(1) | O(1) |
-| 查找（成功或失败） | Θ(n)（全部同槽） | **Θ(1 + α)** |
-
-结论的含义（定理 11.1 / 11.2）：只要 **n = O(m)**（α 是常数），所有字典操作平均 O(1)。成功查找的精确期望是 `1 + α/2 − α/(2n)`——比失败查找略省，因为目标元素必然在某个非空链上。
-
-> 习题 11.2-3（Marley 教授）：把每条链改成**有序**——成功/失败查找、删除的渐进复杂度不变（失败查找可提前停但只是常数收益），插入却从 O(1) 变 Θ(1+α)。**不划算**。
-
-### 5.3 一次完整插入示例（习题 11.2-2，已用代码核对）
-
-m = 9，h(k) = k mod 9，依次插入 5, 28, 19, 15, 20, 33, 12, 17, 10（头插法，新元素在链首）：
-
-| 槽 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
-|----|---|---|---|---|---|---|---|---|---|
-| 链 | NIL | 10→19→28 | 20 | 12 | NIL | 5 | 33→15 | NIL | 17 |
-
----
-
-## 六、开放定址法（open addressing，§11.4）
-
-### 6.1 核心思想
-
-所有元素都躺在表本身里：**没有链表、没有指针**。冲突了，就按某个由键决定的**探测序列**挨个找下一个槽。省下的指针空间让同样的内存能开更多槽、冲突更少；而且连续探测对 CPU 缓存友好（§6.6）。
-
-哈希函数升级为带探测序号：`h: U × {0,1,...,m−1} → {0,1,...,m−1}`，要求对每个键，探测序列 `⟨h(k,0), h(k,1), ..., h(k,m−1)⟩` 是 {0..m−1} 的一个**排列**（保证表满之前总能找到空槽）。注意开放定址的 **α ≤ 1**。
-
-```
-HASH-INSERT(T, k)                HASH-SEARCH(T, k)
-  i = 0                            i = 0
-  repeat                           repeat
-    q = h(k, i)                      q = h(k, i)
-    if T[q] == NIL                   if T[q] == k
-      T[q] = k                         return q
-      return q                       i = i + 1
-    else i = i + 1                 until T[q] == NIL or i == m
-  until i == m                     return NIL
-  error "hash table overflow"
-```
-
-查找能提前终止的原理：k 的查找路径与当初插入路径完全相同，**遇到空槽说明 k 当初就该放这里——它不在表里**。
-
-### 6.2 三种探测方式
-
-| 方式 | 公式 | 探测序列（起点 p = h₁(k)） | 不同序列数 | 问题 |
-|------|------|---------------------------|-----------|------|
-| 线性探测 | h(k,i) = (h₁(k) + i) mod m | p, p+1, p+2, ... | 仅 m 种 | **一次聚集**：连续占用段像滚雪球 |
-| 二次探测 | h(k,i) = (h₁(k) + c₁i + c₂i²) mod m | p, p+c₁+c₂, p+2c₁+4c₂, ... | m 种 | 常数选不好会漏探槽（不能覆盖全表） |
-| 双重哈希 | h(k,i) = (h₁(k) + i·h₂(k)) mod m | p, p+h₂, p+2h₂, ... | Θ(m²) 种 | 要求 **h₂(k) 与 m 互质** |
-
-- 线性探测就是 h₂(k) ≡ 1 的双重哈希。
-- 保证互质的两种实用方案：**m 取 2 的幂 + h₂(k) 恒为奇数**；或 **m 取质数 + h₂(k) ∈ [1, m−1]**，例如 `h₁(k) = k mod m`，`h₂(k) = 1 + (k mod (m−1))`。
-- 双重哈希的 Θ(m²) 个序列最接近理想的「均匀排列哈希」（m! 个），实践表现最好。
-
-### 6.3 双重哈希示例（CLRS 图 11.5，已用代码核对）
-
-m = 13，h₁(k) = k mod 13，h₂(k) = 1 + (k mod 11)。依次插入 79, 69, 72, 98, 50：
-
-| 槽 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
-|----|---|---|---|---|---|---|---|---|---|---|----|----|----|
-| 键 | — | 79 | — | — | 69 | 98 | — | 72 | — | — | — | 50 | — |
-
-（98：h₁ = 7 被 72 占，步长 h₂ = 11，(7+11) mod 13 = 5，落槽 5。）
-
-再插入 **14**：h₁(14) = 1（被 79 占），h₂(14) = 4 → 槽 5（被 98 占）→ 槽 **9**（空，落位）。探测路径 1 → 5 → 9。
-
-### 6.4 删除：开放定址的阿喀琉斯之踵
-
-**不能直接置 NIL**——那会切断别人的查找链（见 §6.1 的终止原理）。
-
-**方案一：DELETED 墓碑**。删除时置特殊标记；查找跳过它继续探测，插入遇到它可以复用。代价：查找时间不再只取决于 α（墓碑也挡路），墓碑多了要整体重哈希清理。**需要频繁删除时，书上建议直接用链地址法。**
-
-**方案二：线性探测专属的无墓碑删除**（§11.5.1，第四版新增）。线性探测的所有键沿同一方向循环探测，删除后可以**把后面的键往前挪**填补空缺。判据：槽 q 空出来后，后续槽 q′ 里的键 k′ 需要前移，当且仅当 `g(k′, q) < g(k′, q′)`（其中 `g(k, q) = (q − h₁(k)) mod m` 是「到达槽 q 的探测序号」——即插入 k′ 时槽 q 曾被探测过）。
-
-```
-LINEAR-PROBING-HASH-DELETE(T, q)
-  while TRUE
-    T[q] = NIL                       // 腾出槽 q
-    q′ = q
-    repeat
-      q′ = (q′ + 1) mod m            // 线性探测找下一个键
-      k′ = T[q′]
-      if k′ == NIL
-        return                       // 遇到空槽结束
-    until g(k′, q) < g(k′, q′)       // k′ 插入时曾路过槽 q？
-    T[q] = k′                        // 前移填补
-    q = q′                           // q′ 成为新的空缺
-```
-
-示例（CLRS 图 11.6，已用代码核对）：m = 10，h₁(k) = k mod 10，插入 74, 43, 93, 18, 82, 38, 92 后删除槽 3 的 43——**93 从槽 5 前移到 3，92 从槽 6 前移到 5**，其余不动：
-
-| 槽 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
-|----|---|---|---|---|---|---|---|---|---|---|
-| 删除前 | — | — | 82 | **43** | 74 | 93 | 92 | — | 18 | 38 |
-| 删除后 | — | — | 82 | **93** | 74 | **92** | — | — | 18 | 38 |
-
-（验证：93 原本 mod 10 = 3，槽 3 空出后若不挪它就再也找不到它。）
-
-### 6.5 开放定址的平均性能
-
-理想假设升级为**独立均匀排列哈希**：每个键的探测序列等概率是 m! 个排列之一。且假设无删除、α < 1。
-
-| 操作 | 期望探测次数上界 | α = 0.5 | α = 0.75 | α = 0.9 |
-|------|------------------|---------|----------|---------|
-| 失败查找 / 插入（定理 11.6、推论 11.7） | **1/(1−α)** | 2 | 4 | 10 |
-| 成功查找（定理 11.8） | **(1/α)·ln(1/(1−α))** | 1.387 | 1.848 | 2.559 |
-
-直觉（把证明浓缩成一句话）：第一次探测必发生；以概率 ≈ α 撞上占用槽才有第二次；以概率 ≈ α² 才有第三次……期望 ≈ 1 + α + α² + ⋯ = 1/(1−α)。
-
-> α 越接近 1，失败查找爆炸得越快（0.9 → 10 次，0.99 → 100 次）。**这就是开放定址实现里 α 上限常取 0.7~0.75 的原因。**
-
-### 6.6 一次聚集与缓存：理论 vs 实践的反转
-
-线性探测的软肋是**一次聚集（primary clustering）**：长占用段越长越容易变长（空槽前面有 i 个占用槽时，它被下一个元素占中的概率是 (i+1)/m），平均查找被拖长。理论上双重哈希更优。
-
-但第四版 §11.5 指出实践反转：**线性探测的连续探测基本落在同一缓存块里**，而双重哈希每次探测都可能换缓存行。配一个足够随机的哈希函数（定理 11.9：h₁ 为 5-独立且 α ≤ 2/3 时，线性探测期望常数时间，操作时间 O(1/ε²)，α = 1−ε），线性探测在现代分层内存机器上反而常是最快的选择。这也是 Python dict、许多高性能哈希表采用开放定址的原因。
-
----
-
-## 七、再哈希与动态扩容
-
-装载因子超过阈值（链地址常取 0.75，开放定址常取 0.7~0.75）时，开一张约 2 倍大的新表，把所有键**重新计算槽位**搬过去（键的哈希值随 m 变化，无法整体平移）。
-
-**均摊 O(1)**：容量翻倍意味着两次扩容之间至少又插入了 Θ(m) 个元素；把扩容的 O(m) 平摊到它们头上，每次插入只多出 O(1)。几何级数 1 + 2 + 4 + ⋯ + n < 2n 一句话说清。
-
-### 链地址 vs 开放定址
-
-| 特性 | 链地址法 | 开放定址法 |
-|------|----------|------------|
-| 存储 | 槽数组 + 链表节点（额外指针） | 纯数组 |
-| α 限制 | 可 > 1 | 必须 < 1 |
-| 删除 | 简单 O(1)（双向链 + 指针） | 墓碑污染 / 仅线性探测可无墓碑删除 |
-| 缓存友好 | 差（指针跳转） | **好**（线性探测最佳） |
-| 最坏查找 | Θ(n) | Θ(n)（全表探测） |
-| 适用 | 删除频繁、键数波动大（Java `HashMap`） | 内存敏感、删除少（Python `dict`） |
-
----
-
-## 八、代码实现（Java + Python）
-
-约定：可运行代码用 0-indexed（实战惯例）；哈希函数用「扰动 + 取模」（Java 风格），开放定址的 m 取质数使 h₂ ∈ [1, m−1] 自动互质。两个实现均已通过 **50 轮 × 20 000 次随机增删查、逐操作与 `HashMap` / `dict` 对拍**。
-
-### 8.1 Java：链地址法
+### Java：链地址法
 
 ```java
 /**
  * 链地址法哈希表（简化教学版）
- * 桶数组 + 单链表，头插法；装载因子超过 0.75 时容量翻倍并重哈希。
+ * 桶数组 + 单链表，头插法；默认 9 桶，超过每桶平均 1 项时扩容。
  */
 public class ChainedHashMap<K, V> {
 
@@ -408,8 +273,7 @@ public class ChainedHashMap<K, V> {
         }
     }
 
-    private static final int INIT_CAPACITY = 8;
-    private static final double MAX_LOAD = 0.75;
+    private static final int INIT_CAPACITY = 9;
 
     private Node<K, V>[] table;
     private int size;
@@ -419,11 +283,9 @@ public class ChainedHashMap<K, V> {
         table = (Node<K, V>[]) new Node[INIT_CAPACITY];
     }
 
-    /** 扰动函数：混合 hashCode 的高低位，再取模定位桶 */
+    /** floorMod 使负的 hashCode 也得到合法槽号；键不能为 null。 */
     private int indexFor(Object key) {
-        int h = key.hashCode();
-        h ^= (h >>> 16);
-        return (h & 0x7fffffff) % table.length;
+        return Math.floorMod(key.hashCode(), table.length);
     }
 
     public V get(Object key) {
@@ -445,7 +307,7 @@ public class ChainedHashMap<K, V> {
         }
         table[idx] = new Node<>(key, value, table[idx]);  // 头插法
         size++;
-        if (size > table.length * MAX_LOAD) {
+        if (size > table.length) {
             resize();
         }
     }
@@ -475,165 +337,111 @@ public class ChainedHashMap<K, V> {
     @SuppressWarnings("unchecked")
     private void resize() {
         Node<K, V>[] old = table;
-        table = (Node<K, V>[]) new Node[old.length * 2];
-        size = 0;
+        table = (Node<K, V>[]) new Node[Math.multiplyExact(old.length, 2)];
         for (Node<K, V> head : old) {
-            for (Node<K, V> e = head; e != null; e = e.next) {
-                put(e.key, e.value);   // 用新容量重新定位
+            while (head != null) {
+                Node<K, V> next = head.next;  // 改链之前保存旧后继
+                int idx = indexFor(head.key);
+                head.next = table[idx];
+                table[idx] = head;
+                head = next;
             }
         }
     }
 }
 ```
 
-### 8.2 Java：开放定址法（双重哈希 + 墓碑）
+### Java：开放定址法（双重散列 + 墓碑）
 
 ```java
-/**
- * 开放定址法哈希表（双重哈希 + DELETED 墓碑标记）
- * m 取质数，h2(k) 落在 [1, m-1] 自动与 m 互质；
- * 已用槽（含墓碑）达到 0.75m 时扩容到下一个约 2 倍的质数。
- */
 public class OpenAddressingHashMap<K, V> {
+    private static final Object DELETED = new Object();
+    private Object[] keys = new Object[13], values = new Object[13];
+    private int size, used;
 
-    private static final Object DELETED = new Object();  // 墓碑标记
-    private static final double MAX_LOAD = 0.75;
-
-    private Object[] keys;     // null=空槽, DELETED=墓碑, 其余=键
-    private Object[] values;
-    private int m;             // 桶数（质数）
-    private int size;          // 有效元素数
-    private int used;          // 非空槽数（含墓碑）
-
-    public OpenAddressingHashMap() {
-        m = 11;
-        keys = new Object[m];
-        values = new Object[m];
+    // 返回同键所在槽；若不存在，返回可插入的槽。null 是空槽，不接受 null 键。
+    private int slot(Object key) {
+        int h = key.hashCode(), m = keys.length;
+        int q = Math.floorMod(h, m), step = 1 + Math.floorMod(h, m - 2);
+        int firstDeleted = -1;
+        while (keys[q] != null) {
+            if (keys[q] == DELETED) {
+                if (firstDeleted < 0) firstDeleted = q;
+            } else if (keys[q].equals(key)) {
+                return q;
+            }
+            q = (int) (((long) q + step) % m);
+        }
+        return firstDeleted >= 0 ? firstDeleted : q;
     }
 
-    private int h1(Object key) {
-        return (key.hashCode() & 0x7fffffff) % m;
-    }
-
-    private int h2(Object key) {
-        return 1 + (key.hashCode() & 0x7fffffff) % (m - 1);
+    private boolean live(int q) {
+        return keys[q] != null && keys[q] != DELETED;
     }
 
     @SuppressWarnings("unchecked")
     public V get(Object key) {
-        int h1 = h1(key), h2 = h2(key);
-        for (int i = 0; i < m; i++) {
-            int q = (h1 + i * h2) % m;
-            if (keys[q] == null) {
-                return null;                       // 遇到空槽：提前终止
-            }
-            if (keys[q] != DELETED && keys[q].equals(key)) {
-                return (V) values[q];
-            }
-        }
-        return null;
+        int q = slot(key);
+        return live(q) ? (V) values[q] : null;
     }
 
     public void put(K key, V value) {
-        if (used >= m * MAX_LOAD) {
-            resize();
-        }
-        int h1 = h1(key), h2 = h2(key);
-        int firstDeleted = -1;
-        for (int i = 0; i < m; i++) {
-            int q = (h1 + i * h2) % m;
-            if (keys[q] == null) {                 // 空槽：插入（优先用墓碑位）
-                int pos = (firstDeleted >= 0) ? firstDeleted : q;
-                keys[pos] = key;
-                values[pos] = value;
-                size++;
-                used++;
-                return;
+        int q = slot(key);
+        if (!live(q)) {
+            int m = keys.length;
+            if (keys[q] == null && 4L * (used + 1L) > 3L * m) {
+                rebuild(size + 1 <= m / 2 ? m : nextPrime(Math.multiplyExact(2, m)));
+                q = slot(key);  // 容量或探测路径已经改变
             }
-            if (keys[q] == DELETED) {
-                if (firstDeleted < 0) {
-                    firstDeleted = q;              // 记录第一个墓碑，继续找键
-                }
-            } else if (keys[q].equals(key)) {      // 键已存在：更新
-                values[q] = value;
-                return;
-            }
-        }
-        if (firstDeleted >= 0) {                   // 表满但有墓碑可用
-            keys[firstDeleted] = key;
-            values[firstDeleted] = value;
+            if (keys[q] == null) used++;
             size++;
-            return;
+            keys[q] = key;
         }
-        throw new IllegalStateException("hash table overflow");
+        values[q] = value;
     }
 
     @SuppressWarnings("unchecked")
     public V remove(Object key) {
-        int h1 = h1(key), h2 = h2(key);
-        for (int i = 0; i < m; i++) {
-            int q = (h1 + i * h2) % m;
-            if (keys[q] == null) {
-                return null;
-            }
-            if (keys[q] != DELETED && keys[q].equals(key)) {
-                V old = (V) values[q];
-                keys[q] = DELETED;                 // 置墓碑而非 null
-                values[q] = null;
-                size--;
-                return old;
-            }
-        }
-        return null;
+        int q = slot(key);
+        if (!live(q)) return null;
+        V old = (V) values[q];
+        keys[q] = DELETED;
+        values[q] = null;
+        size--;                 // 墓碑仍占非空槽，不减 used
+        return old;
     }
 
-    public int size() {
-        return size;
-    }
+    public int size() { return size; }
 
-    /** 扩容到下一个约 2 倍的质数；重插时顺带清掉所有墓碑 */
-    private void resize() {
+    private void rebuild(int capacity) {
         Object[] oldKeys = keys, oldValues = values;
-        int oldM = m;
-        m = nextPrime(2 * oldM);
-        keys = new Object[m];
-        values = new Object[m];
-        size = 0;
-        used = 0;
-        for (int i = 0; i < oldM; i++) {
-            if (oldKeys[i] != null && oldKeys[i] != DELETED) {
-                @SuppressWarnings("unchecked")
-                K k = (K) oldKeys[i];
-                @SuppressWarnings("unchecked")
-                V v = (V) oldValues[i];
-                put(k, v);
+        keys = new Object[capacity];
+        values = new Object[capacity];
+        for (int i = 0; i < oldKeys.length; i++) {
+            Object k = oldKeys[i];
+            if (k != null && k != DELETED) {
+                int q = slot(k);
+                keys[q] = k;
+                values[q] = oldValues[i];
             }
         }
+        used = size;
     }
 
-    private static int nextPrime(int n) {
-        while (!isPrime(n)) {
-            n++;
+    private static int nextPrime(int x) {
+        while (true) {
+            int d = 2;
+            while ((long) d * d <= x && x % d != 0) d++;
+            if ((long) d * d > x) return x;
+            x++;
         }
-        return n;
-    }
-
-    private static boolean isPrime(int n) {
-        if (n < 2) return false;
-        for (int i = 2; (long) i * i <= n; i++) {
-            if (n % i == 0) return false;
-        }
-        return true;
     }
 }
 ```
 
-### 8.3 Python：双实现
+### Python：相同的链地址与开放定址操作
 
 ```python
-"""链地址法哈希表（教学版）：桶数组 + 单链表头插，装载因子 > 0.75 时翻倍扩容。"""
-
-
 class ChainedHashMap:
     class _Node:
         __slots__ = ("key", "value", "next")
@@ -643,8 +451,7 @@ class ChainedHashMap:
             self.value = value
             self.next = nxt
 
-    INIT_CAPACITY = 8
-    MAX_LOAD = 0.75
+    INIT_CAPACITY = 9
 
     def __init__(self):
         self._table = [None] * self.INIT_CAPACITY
@@ -656,7 +463,7 @@ class ChainedHashMap:
     def get(self, key, default=None):
         node = self._table[self._index(key)]
         while node is not None:
-            if node.key == key:
+            if node.key is key or node.key == key:
                 return node.value
             node = node.next
         return default
@@ -665,20 +472,20 @@ class ChainedHashMap:
         idx = self._index(key)
         node = self._table[idx]
         while node is not None:
-            if node.key == key:          # 键已存在：更新
+            if node.key is key or node.key == key:  # 键已存在：更新
                 node.value = value
                 return
             node = node.next
         self._table[idx] = self._Node(key, value, self._table[idx])  # 头插法
         self._size += 1
-        if self._size > len(self._table) * self.MAX_LOAD:
+        if self._size > len(self._table):
             self._resize()
 
     def remove(self, key):
         idx = self._index(key)
         prev, node = None, self._table[idx]
         while node is not None:
-            if node.key == key:
+            if node.key is key or node.key == key:
                 if prev is None:
                     self._table[idx] = node.next
                 else:
@@ -694,229 +501,119 @@ class ChainedHashMap:
     def _resize(self):
         old = self._table
         self._table = [None] * (len(old) * 2)
-        self._size = 0
         for head in old:
             while head is not None:
-                self.put(head.key, head.value)   # 用新容量重新定位
-                head = head.next
+                nxt = head.next
+                idx = self._index(head.key)
+                head.next = self._table[idx]
+                self._table[idx] = head
+                head = nxt
 
 
 class OpenAddressingHashMap:
-    """开放定址法哈希表：双重哈希 + DELETED 墓碑；m 为质数，h2 ∈ [1, m-1]。"""
-
-    _DELETED = object()      # 墓碑标记
-    MAX_LOAD = 0.75
+    # 单独的哨兵让 None 也可以作为正常键。
+    _EMPTY, _DELETED = object(), object()
 
     def __init__(self):
-        self._m = 11
-        self._keys = [None] * self._m
-        self._values = [None] * self._m
-        self._size = 0
-        self._used = 0       # 非空槽数（含墓碑）
+        self._keys = [self._EMPTY] * 13
+        self._values = [None] * 13
+        self._size = self._used = 0
 
-    def _h1(self, key):
-        return hash(key) % self._m
+    def _slot(self, key):
+        h, m = hash(key), len(self._keys)
+        q, step = h % m, 1 + h % (m - 2)
+        first_deleted = None
+        while self._keys[q] is not self._EMPTY:
+            current = self._keys[q]
+            if current is self._DELETED:
+                if first_deleted is None:
+                    first_deleted = q
+            elif current is key or current == key:
+                return q
+            q = (q + step) % m
+        return q if first_deleted is None else first_deleted
 
-    def _h2(self, key):
-        return 1 + hash(key) % (self._m - 1)
+    def _live(self, q):
+        return self._keys[q] is not self._EMPTY and self._keys[q] is not self._DELETED
 
     def get(self, key, default=None):
-        h1, h2 = self._h1(key), self._h2(key)
-        for i in range(self._m):
-            q = (h1 + i * h2) % self._m
-            if self._keys[q] is None:
-                return default             # 遇到空槽：提前终止
-            if self._keys[q] is not self._DELETED and self._keys[q] == key:
-                return self._values[q]
-        return default
+        q = self._slot(key)
+        return self._values[q] if self._live(q) else default
 
     def put(self, key, value):
-        if self._used >= self._m * self.MAX_LOAD:
-            self._resize()
-        h1, h2 = self._h1(key), self._h2(key)
-        first_deleted = -1
-        for i in range(self._m):
-            q = (h1 + i * h2) % self._m
-            if self._keys[q] is None:
-                pos = first_deleted if first_deleted >= 0 else q
-                self._keys[pos] = key
-                self._values[pos] = value
-                self._size += 1
+        q = self._slot(key)
+        if not self._live(q):
+            m = len(self._keys)
+            if self._keys[q] is self._EMPTY and 4 * (self._used + 1) > 3 * m:
+                self._rebuild(m if self._size + 1 <= m // 2 else self._next_prime(2 * m))
+                q = self._slot(key)
+            if self._keys[q] is self._EMPTY:
                 self._used += 1
-                return
-            if self._keys[q] is self._DELETED:
-                if first_deleted < 0:
-                    first_deleted = q      # 记录第一个墓碑，继续找键
-            elif self._keys[q] == key:     # 键已存在：更新
-                self._values[q] = value
-                return
-        if first_deleted >= 0:
-            self._keys[first_deleted] = key
-            self._values[first_deleted] = value
             self._size += 1
-            return
-        raise RuntimeError("hash table overflow")
+            self._keys[q] = key
+        self._values[q] = value
 
     def remove(self, key):
-        h1, h2 = self._h1(key), self._h2(key)
-        for i in range(self._m):
-            q = (h1 + i * h2) % self._m
-            if self._keys[q] is None:
-                return None
-            if self._keys[q] is not self._DELETED and self._keys[q] == key:
-                old = self._values[q]
-                self._keys[q] = self._DELETED   # 置墓碑而非 None
-                self._values[q] = None
-                self._size -= 1
-                return old
-        return None
+        q = self._slot(key)
+        if not self._live(q):
+            return None
+        old = self._values[q]
+        self._keys[q], self._values[q] = self._DELETED, None
+        self._size -= 1
+        return old
 
     def size(self):
         return self._size
 
-    def _resize(self):
+    def _rebuild(self, capacity):
         old_keys, old_values = self._keys, self._values
-        self._m = self._next_prime(2 * self._m)
-        self._keys = [None] * self._m
-        self._values = [None] * self._m
-        self._size = 0
-        self._used = 0
+        self._keys = [self._EMPTY] * capacity
+        self._values = [None] * capacity
         for k, v in zip(old_keys, old_values):
-            if k is not None and k is not self._DELETED:
-                self.put(k, v)             # 顺带清掉所有墓碑
+            if k is not self._EMPTY and k is not self._DELETED:
+                q = self._slot(k)
+                self._keys[q], self._values[q] = k, v
+        self._used = self._size
 
     @staticmethod
-    def _next_prime(n):
-        def is_prime(x):
-            if x < 2:
-                return False
-            i = 2
-            while i * i <= x:
-                if x % i == 0:
-                    return False
-                i += 1
-            return True
-        while not is_prime(n):
-            n += 1
-        return n
+    def _next_prime(x):
+        while True:
+            d = 2
+            while d * d <= x and x % d:
+                d += 1
+            if d * d > x:
+                return x
+            x += 1
 ```
 
----
+**试走一次更新与复用。** 在开放定址实现中依次存入 `79, 69, 72, 98, 50, 14`，初始值就用键本身。此时 `size = used = 6`。`remove(98)` 返回 98，使槽 5 成为墓碑，`size = 5, used = 6`。`put(14,140)` 跳过墓碑，在槽 9 找到旧键，只改值；再 `put(157,157)`，它也走 `1 → 5 → 9 → 0`，槽 0 真空，确定键不存在，于是复用槽 5。最后 `get(14) = 140`、`get(157) = 157`，`size = used = 6`，没有扩容。
 
-## 九、复杂度速查与易混点
+## 怎样选：先问字典需要什么保证
 
-### 9.1 速查表
+| 需要解决的问题 | 选择与边界 |
+|---|---|
+| 小而稠密的整数全集 | 直接寻址。时间是最坏常数，空间由全集决定；若只有成员资格可用位向量 |
+| 键域大、按键增删查 | 链地址。固定工作负载配全域族、`n = O(m)`，期望常数；单次碰撞链仍可能长达 n |
+| 紧凑的槽数组 | 开放定址。保留足够空槽；要有可遍历全表的探测序列、正确的删除策略和墓碑清理策略 |
+| 连续内存、缓存代价高 | 线性探测能利用缓存局部性。需好的起点散列和负载控制，并非只需把双重散列的步长改为 1 |
+| 最小值、后继、键范围查询或最坏时间保证 | 哈希表不维护键的大小顺序；第 12 章的二叉搜索树按树高操作，第 13 章的红黑树才保证高 `O(lg n)` |
 
-| 项目 | 链地址法 | 开放定址法（理想假设） |
-|------|----------|------------------------|
-| 装载因子 α | n/m，可 > 1 | n/m，必须 < 1 |
-| 查找（平均） | Θ(1 + α)（成功/失败同阶） | 失败 ≤ 1/(1−α)；成功 ≤ (1/α)·ln(1/(1−α)) |
-| 插入（平均） | O(1)（头插） | ≤ 1/(1−α) 次探测 |
-| 删除 | O(1)（双向链 + 元素指针） | 墓碑法近似同查找；线性探测可前移填补 |
-| 最坏情况 | 全部同槽 Θ(n) | 探遍全表 Θ(m) |
-| 扩容 | 翻倍 + 重哈希，均摊 O(1) | 同左 |
+**扩容与期望不要混读。** 对只增长的表，容量翻倍时各次搬迁的元素总数是几何级数，n 次插入只摊到 `O(n)` 次搬迁。若每次重新安置的期望成本是常数，总的搬迁时间才是期望 `O(n)`，并非每一次插入都只花常数时间。真实实现也各有取舍：Java `HashMap` 以桶处理冲突，CPython `dict` 用开放定址与扰动探测，都不是对上面理想公式的直接实现。
 
-### 9.2 易混点对比
+### 原书练习与延伸
 
-| 易混点 | 辨析 |
-|--------|------|
-| 「平均 O(1)」的前提 | 不是免费的：要求哈希函数近似均匀（理论上用独立均匀哈希或全域哈希），且 n = O(m) |
-| 哈希表 vs 红黑树 | 哈希表：无序字典，平均 O(1)；红黑树：有序字典（MIN/SUCCESSOR/范围查），最坏 O(lg n)。要排序/范围查询只能用后者 |
-| 除法 vs 乘法 vs multiply-shift | 除法：快但 m 要选好质数；乘法：对 m 不敏感但有浮点；multiply-shift：乘法的整数实现，m = 2ˡ，三条指令，工程首选 |
-| 全域哈希 ≠ 好的固定哈希 | 全域是「随机选函数」的分布性质（对任意键对冲突率 ≤ 1/m），防的是恶意输入，不是让某一次运行更均匀 |
-| 开放定址的删除 | 置 NIL 会断链（别人的查找提前终止）；墓碑法会污染性能；只有线性探测能无墓碑删除（前移填补） |
-| 二次探测的坑 | c₁、c₂ 与 m 搭配不当会导致探测序列覆盖不满 m 个槽——插不进不等于表满 |
-| h₂(k) 为什么要与 m 互质 | 若 gcd(h₂(k), m) = d > 1，探测序列只走 m/d 个槽就绕回起点（习题 11.4-5） |
-| 生日悖论的启示 | 冲突是常态（√m 个键即约 40% 冲突率），冲突解决策略才是主战场 |
+- **11.2-3、11.2-5：** 链内按键排序可使某些失败搜索早停，却让插入也得找位置；最坏仍会走完整条链。若 `|U| > (n−1)m`，任意固定 h 都存在至少 n 个键同槽。比较「平均链长」「最长链长」与「固定输入、随机选 h」。
+- **11.3-3、11.3-4：** 基数为 `2ᵖ`、模数为 `2ᵖ−1` 时，每一位的权重模 m 都为 1，变位词必冲突；再用 11.3.1 的乘法例子体会取小数部分如何改变结果。
+- **11.4-1、11.4-3、11.4-5：** 向 11 槽表插 `10, 22, 31, 4, 15, 28, 17, 88, 59`。线性探测的槽数组是 `[22,88,—,—,4,15,28,17,59,31,10]`；用 `h₂(k) = 1+(k mod 10)` 则是 `[22,—,59,17,4,15,28,88,—,31,10]`。解释为什么后者能探遍全表，但不能直接据此套定理 11.8。理想模型下把 α 换成 `7/8`，失败上界为 8，成功上界约 2.377。
+- **思考题 11-1、11-3：** 半满以内、独立均匀排列下，单次插入的探测次数超过 p 的概率至多 `2⁻ᵖ`；对 n 次插入用联合界，可得最长探测的期望 `O(lg n)`。独立均匀链地址的 n 槽装 n 键则可从单桶二项分布出发，得最长链期望 `O(lg n / lg lg n)`。这两个上界都不是单次查找的平均长度。
+- **思考题 11-2：** 静态集合可以原地排序后用二分作最坏 `O(lg n)` 查找。若改用理想开放定址，设有 `e = m−n > 0` 个空槽。在随机探测顺序中它们把 n 个占用槽隔成 `e+1` 段（含首尾两段）；各段由对称性期望长 `n/(e+1)`。失败查找扫过首段再探一个空槽。因此要让平均耗时为 `O(lg n)`，额外槽数至少要有 `Ω(n/lg n)`，取这个量级也就足够。
+- **思考题 11-4：** 2-独立族的两个不同输入拥有独立标签；只观察过一个消息及其标签，对新消息猜一个模 p 标签，成功概率仍至多 `1/p`。这比「很少碰撞」要求更强。
 
-### 9.3 工程实践：标准库是怎么做的
+章末注记把链地址追溯至 Luhn，开放定址追溯至 Amdahl，全域散列追溯至 Carter 与 Wegman；读者还会见到针对**预先已知的静态集合**构造的完美散列。只对这一固定集合无冲突，并不推翻整个大键域必有冲突的鸽巢原理。
 
-| 实现 | 冲突策略 | 要点 |
-|------|----------|------|
-| Java `HashMap` | 链地址 | 容量恒为 2 的幂（`hash & (n−1)` 代替取模）；扰动函数 `h ^ (h >>> 16)` 混合高低位；**链表长 ≥ 8 且容量 ≥ 64 时转红黑树**（第 13 章），把该桶最坏查找降到 O(lg n)；装载因子阈值 0.75 |
-| Java `Hashtable` | 链地址 | 遗留类，方法级 synchronized，不许 null 键值——新代码别用 |
-| Python `dict` | 开放定址（扰动探测） | 3.7+ 起按键插入顺序迭代；小整数、短字符串有缓存优化 |
-| C++ `unordered_map` | 链地址 | 标准只保证平均 O(1) |
+### 相关题目
 
-> LeetCode 实战直接用 `HashMap` / `HashSet` / `dict` / `set`；需要有序时再换 `TreeMap` / `SortedDict`（那是第 13 章的地盘）。
-
-> 哈希思想的其他应用（了解即可）：**布隆过滤器**——位数组 + k 个哈希函数，「可能存在 / 一定不存在」，空间极省的集合成员判定（缓存穿透防护、爬虫去重）；**一致性哈希**——把键和机器映射到同一哈希环上，加减机器只影响相邻弧段，是分布式负载均衡的标配。
-
----
-
-## 十、精选习题与题单
-
-### 10.1 LeetCode 题单（哈希表实战）
-
-| 题号 | 题目 | 难度 | 考点 |
-|------|------|------|------|
-| 1 | 两数之和 | 简单 | 边遍历边存「已见值 → 下标」，O(n) 替代双重循环 |
-| 217 | 存在重复元素 | 简单 | HashSet 判重 |
-| 242 | 有效的字母异位词 | 简单 | 计数数组当哈希表（键宇宙小 → 直接寻址思想） |
-| 49 | 字母异位词分组 | 中等 | 自定义哈希键：排序串 / 计数签名 |
-| 36 | 有效的数独 | 中等 | 行、列、宫三组哈希集合并行判重 |
-| 128 | 最长连续序列 | 中等 | HashSet + 「只从序列起点扩张」剪枝，O(n) |
-| 380 | O(1) 时间插入、删除和随机获取元素 | 中等 | 哈希表（值→下标）+ 动态数组（下标→值），删除用「与末尾交换」 |
-| 146 | LRU 缓存 | 中等 | 哈希表 O(1) 定位 + 双向链表 O(1) 调序（第 10 章链表的组合应用） |
-| 705 / 706 | 设计哈希集合 / 哈希映射 | 简单 | 本章 §八 的直接考场版 |
-
-### 10.2 CLRS 习题快问快答（第四版题号）
-
-| 习题 | 要点 |
-|------|------|
-| 11.1-2 | 位向量做直接寻址：槽 k = 1 位表示「键 k 在集合中」，三操作全 O(1)，空间仅 m 位 |
-| 11.1-4 | 巨大数组免初始化：附加「栈数组 S + 双向指针对拍」——T[k] 里的值 j 合法当且仅当 1 ≤ j ≤ top 且 S[j] = k |
-| 11.2-1 | n 个键、m 个槽、独立均匀哈希：期望冲突对数 = C(n,2)·(1/m) = n(n−1)/(2m) |
-| 11.2-2 | m = 9 头插 5,28,19,15,20,33,12,17,10 → 见 §5.3 表 |
-| 11.2-3 | 链改有序：查找删除不变、插入变 Θ(1+α)，无渐进收益（见 §5.2） |
-| 11.2-5 | \|U\| > (n−1)m ⇒ 鸽巢原理：U 中必有 n 个键全部同槽 ⇒ 最坏查找 Θ(n) 不可避免 |
-| 11.3-3 | m = 2ᵖ−1、按 2ᵖ 进制读字符串：因 2ᵖ ≡ 1 (mod 2ᵖ−1)，字符贡献与位置无关 ⇒ **变位词必同哈希**——做拼写检查表就是灾难 |
-| 11.3-4 | m = 1000、A = (√5−1)/2：61→700, 62→318, 63→936, 64→554, 65→172（§3.3） |
-| 11.4-1 | m = 11 插入 10,22,31,4,15,28,17,88,59：线性探测 [22,88,—,—,4,15,28,17,59,31,10]；双重哈希 h₂=1+(k mod 10)：[22,—,59,17,4,15,28,88,—,31,10] |
-| 11.4-3 | α = 3/4：失败 ≤ 4、成功 ≤ 1.85；α = 7/8：失败 ≤ 8、成功 ≤ 2.38 |
-| 11.4-4 | α = 1（满表）时成功查找期望探测 = 调和数 H_m ≈ ln m |
-| 11.4-5 | 双重哈希中 gcd(h₂(k), m) = d ⇒ 探测序列只覆盖 1/d 的表就回到 h₁(k)；d = 1 才能搜遍全表 |
-
-### 10.3 思考题与章末注记（第四版）
-
-**思考题 11-1 最长探测界**：开放定址、n ≤ m/2、理想假设下，任意一次插入超过 2 lg n 次探测的概率 O(1/n²)；所有插入中的最长探测序列期望 O(lg n)。
-
-**思考题 11-2 静态集合搜索**：n 个键只查不增删——排序 + 二分是 O(lg n) 最坏、零额外空间；若改用开放定址想让**失败**查找平均也达到 O(lg n)，由 1/(1−α) ≤ lg n 解出需要 m − n = Ω(n / lg n) 的额外槽。
-
-**思考题 11-3 链地址的最长链**：n 槽 n 键，最长链的期望 E[M] = O(lg n / lg lg n)（Stirling 放缩 + 联合界）——这就是 Java 树化阈值 8 背后的量级直觉（α ≈ 1 时最长链远超 8 的概率极小）。
-
-**思考题 11-4 哈希与认证**：2-独立族必为全域族；族 `h_a(x) = Σ aⱼxⱼ mod p` 全域但不 2-独立（全零键恒映射到 0）；加偏移 b 后即 2-独立；由此得消息认证码：对手伪造 (m′, t′) 骗过 Bob 的概率 ≤ 1/p，与算力无关。
-
-**章末注记（历史）**：哈希表与链地址法由 **Luhn**（1953）发明，**Amdahl** 同期提出开放定址；随机预言机概念来自 Bellare 等；**Carter & Wegman**（1979）提出全域哈希族；multiply-shift 由 **Dietzfelbinger** 等发明；**Thorup** 证明 5-独立下线性探测期望常数时间并给出线性探测删除法；**Fredman-Komlós-Szemerédi** 的静态**完美哈希**（无冲突，第三版正文内容，第四版移入注记）；第四版新增的 wee 哈希函数基于 RC6 加密算法，专为分层内存设计——一次函数求值比随机探一个槽还快 2~10 倍。
-
----
-
-## 十一、本章要点回顾
-
-```mermaid
-flowchart TD
-    A["字典问题<br/>INSERT / SEARCH / DELETE"] --> B["哈希表 = 直接寻址<br/>+ 哈希函数压缩"]
-    B --> C["哈希函数"]
-    B --> D["冲突解决"]
-    C --> E["除法 / 乘法 /<br/>multiply-shift / 全域哈希"]
-    D --> F["链地址法<br/>查找 Θ(1+α)"]
-    D --> G["开放定址法<br/>探测序列"]
-    G --> H["线性 / 二次 / 双重<br/>失败 ≤ 1÷(1−α)"]
-    F --> I["n=O(m) 时<br/>平均 O(1)"]
-    H --> I
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef proc fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef key fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class A start
-    class B,C,D proc
-    class F,G key
-    class E,H proc
-    class I good
-```
-
-**一句话记忆**：
-- 哈希表用哈希函数把键**算成**下标，字典操作平均 O(1)；冲突不可避免（生日悖论：√m 个键就约 40% 冲突率），所以核心设计是**冲突解决**；
-- **链地址**：同槽串链表，α = n/m，查找 Θ(1+α)，删除友好；**开放定址**：元素全在表里按探测序列找空位，α < 1，失败探测 ≤ 1/(1−α)，缓存友好但删除麻烦；
-- 防恶意输入用**全域哈希**（随机选函数，任意键对冲突率 ≤ 1/m）；装载因子超阈值就翻倍重哈希，均摊仍是 O(1)。
+- [705 · 设计哈希集合](https://leetcode.cn/problems/design-hashset/) 与 [706 · 设计哈希映射](https://leetcode.cn/problems/design-hashmap/)：比较小整数全集的直接寻址与链地址做法；分别写出空间按什么计。
+- [1 · 两数之和](https://leetcode.cn/problems/two-sum/)：让字典保存已见值到下标的映射，先查补数再插自己，不能把一个位置用两次。
+- [242 · 有效的字母异位词](https://leetcode.cn/problems/valid-anagram/) 与 [49 · 字母异位词分组](https://leetcode.cn/problems/group-anagrams/)：小字母表可直接寻址计数；分组时用完整计数签名或排序串作键，而非只比较可能冲突的哈希值。
+- [128 · 最长连续序列](https://leetcode.cn/problems/longest-consecutive-sequence/)、[380 · O(1) 时间插入、删除和获取随机元素](https://leetcode.cn/problems/insert-delete-getrandom-o1/) 与 [146 · LRU 缓存](https://leetcode.cn/problems/lru-cache/)：分别用集合识别序列起点、用字典定位数组中的元素、用字典定位双向链表节点。

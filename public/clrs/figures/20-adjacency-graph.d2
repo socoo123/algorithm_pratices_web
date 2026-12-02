@@ -1,0 +1,20 @@
+# 顶点 2 的四条无向边，在第 2 行里对应四个邻居。
+...@reading-style
+
+grid-rows: 2
+grid-columns: 3
+horizontal-gap: 46
+vertical-gap: 44
+one: "1" {class: [stop; outline]}
+two: "2" {class: stop; style.double-border: true}
+three: "3" {class: [stop; outline]}
+five: "5" {class: [stop; outline]}
+four: "4" {class: [stop; outline]}
+
+one -- two
+one -- five
+two -- three
+two -- four
+two -- five
+three -- four
+four -- five

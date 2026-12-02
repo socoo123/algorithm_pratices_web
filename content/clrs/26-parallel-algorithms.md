@@ -1,1027 +1,452 @@
-# 第 26 章：并行算法（Parallel Algorithms）——深度版
+# 第二十六章：并行算法
 
-## 一、开篇定位
+把归并排序的左右两半放到两颗核上，为什么不能据此推断「再给一倍的核，就再快一倍」？因为即使两个孩子都算完了，根还得把结果合起来。如果合并仍是从头到尾的一次扫描，再多的核也缩短不了这段等待。
 
-本章回答一个问题：**多核机器上，怎么把分治算法「拆开并行跑」，并且事先知道能快多少？**原书的模型不是「自己绑线程、自己做负载均衡」——那条路又难又容易写出偶发崩溃的程序。本章用的是 **fork-join**：程序员只声明「哪些子任务*可以*同时跑」，运行时调度器负责把任务摊到核上。
+本章只问两件可以从算法本身回答的事：**一共要做多少工作？哪些工作必须先后做？** 前者是工作量（work），后者由跨度（span）衡量。先用斐波那契数读懂这两把尺子，再看矩阵乘法怎样避免同时改写同一格，最后回到归并排序，把原本串行的合并也拆开。以下 `lg` 为以 2 为底的对数。
 
-三个关键词就够写伪代码：`spawn`（派生一个子过程，父过程可以不等它、自己继续）、`sync`（等到自己派生的孩子全部结束——fork-join 的 join）、`parallel for`（循环各轮互不干扰，可同时执行）。把这三个词删掉，剩下的就是同一个问题的普通串行代码，叫做**串行投影**。
+## 26.1 Fork–join 并行：先画依赖，再谈核数
 
-与前后章节的关系：
+### `spawn` 不指定一颗核，`sync` 不等全世界
 
-- **第 4 章分治**是本章的算法来源：矩阵乘法、Strassen、递归式 / 主定理全部直接复用；并行分析只是多算一条「跨度」递归式；
-- **第 2 章归并排序**是 26.3 节的串行底本；朴素地只并行两个递归排序、合并仍串行，并行度只有 `Θ(lg n)`——瓶颈在 merge，必须把合并也并行化；
-- **第 7 章快排**的教训在 26.3 再现：pivot 选差了递归会歪。P-MERGE 在**已排序**的数组上取较大段的中位数，保证每边 ≤ 3/4，不会退化；
-- **第 16 章摊还**：`parallel for` 用二分递归展开时，内部节点的常数开销摊到叶子上，work 的渐近阶不变；
-- **第 20.4 节拓扑排序**：理想并行机的「顺序一致性」= 按计算图（trace）的某个拓扑序交错执行指令；
-- **第 22.2 节 DAG 最短路 / 关键路径**：span 就是把每条 strand 的耗时当边权后，trace 上的最长路。
+模型是一台**共享内存**多核机，不是需要在网络上互发消息的集群。用线程编程，往往要自己切任务、分配工作、照顾空闲线程；用任务并行，只需说明哪些工作**可以**同时进行。运行时的调度器随计算展开，把已就绪的任务分给处理器，算法不用知道有几颗核。
 
-做题定位：LeetCode **几乎不考手写 fork-join**。能直接练的是本章算法的串行投影——归并（912）、合并有序数组（88）、前缀和 / scan（1480、303）、矩阵乘法建模（311）。本章真正要带走的是 **work / span 分析**：加核不一定变快，「优化」在 32 核上更快、在 512 核上反而更慢——原书国际象棋程序的真实故事就是这个。
-
-**本章主线**：spawn / sync 与计算图 → work、span、并行度、贪心调度 → 确定性竞争 → 并行矩阵乘 → 并行归并（P-MERGE）→ Java ForkJoin + Python 串行投影 → 速查 / 易混 → 题单与习题。
-
-```mermaid
-flowchart TD
-    q["多核上跑分治"] --> m["分析工具<br/>work / span"]
-    q --> a["26.1 基础<br/>P-FIB、并行循环、竞争"]
-    q --> b["26.2 矩阵乘<br/>三重循环 / 八路递归 / Strassen"]
-    q --> c["26.3 归并<br/>并行合并才有并行度"]
-    m --> m1["TP ≤ T1/P<br/>+ T∞"]
-    a --> a1["调度器自动摊任务"]
-    b --> b1["work 与串行同阶"]
-    c --> c1["P-MERGE<br/>span Θ(lg² n)"]
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef prob fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef algo fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class q start
-    class m,a,b,c prob
-    class m1,a1,b1,c1 algo
-```
-
----
-
-## 二、核心思想：只声明「可以并行」，用 work / span 算能快多少
-
-大白话：普通递归是「先算左、再算右、再合并」。fork-join 改成「左派生出去、右自己算、汇合后再合并」。程序员**不**指定哪条任务跑在哪颗核上；调度器看见就绪的 strand 就往空闲核上塞。
-
-分析只看两个量（下标是处理器个数；`T_∞` 表示「核要多少有多少」）：
-
-| 量 | 符号 | 含义 | 怎么算 |
-|----|------|------|--------|
-| **work** | `T₁` | 单核跑完全部计算的时间 | 等于串行投影的运行时间（把 strand 耗时加起来） |
-| **span** | `T_∞` | 无限核时的最短时间 | 计算图上的**关键路径**（最长加权路） |
-| **并行度** | `T₁ / T_∞` | 平均每步能同时干多少活 | 也是「完美线性加速」的处理器数上界 |
-| **松弛度** | `T₁ / (P · T_∞)` | 并行度比核数多几倍 | ≫ 1 时贪心调度接近完美线性加速 |
-
-两条铁律（再快也破不了）：
-
-- **work 定律**：`T_P ≥ T₁ / P`（`P` 核一步最多干 `P` 份活）；
-- **span 定律**：`T_P ≥ T_∞`（核再多也快不过关键路径）。
-
-于是加速比 `T₁ / T_P ≤ P`，线性加速已经是天花板。并行度 `T₁ / T_∞` 是另一道天花板：核数一旦超过并行度，再加核也到不了完美线性加速。经验法则：松弛度 ≥ 10（并行度至少是核数的 10 倍）时，span 项不到 work/`P` 的 10%，工程上够用。
-
-```mermaid
-flowchart TD
-    start["fork-join 程序<br/>spawn / sync / parallel for"] --> dag["运行时展开成 DAG<br/>顶点 = strand，边 = 依赖"]
-    dag --> work["work T1 =<br/>所有 strand 之和"]
-    dag --> span["span T∞ =<br/>关键路径"]
-    work --> bound["贪心调度<br/>TP ≤ T1/P + T∞"]
-    span --> bound
-    bound --> slack{"松弛度<br/>T1 / (P · T∞) ≫ 1 ?"}
-    slack -->|"是"| lin["接近完美线性加速<br/>TP ≈ T1/P"]
-    slack -->|"否"| cap["被 span 卡住<br/>加核收益很小"]
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef bad fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2
-    class start,dag start
-    class work,span,bound,slack judge
-    class lin good
-    class cap bad
-```
-
-**贪心调度**（每步能开工的 strand 绝不让核闲着）：完整步（就绪 strand ≥ `P`，用满所有核）至多 `T₁/P` 步，不完整步（就绪 < `P`，但会把当前就绪的全做掉，关键路径缩短 1）至多 `T_∞` 步，于是
-
-
-```
-T_P ≤ T₁/P + T_∞
-```
-
-
-这至多是最优调度的 **2 倍**。调度器在运行时在线工作，程序员不用写它。
-
-串并联合成（分析 span 的全部手法，原书 Figure 26.3）：
-
-两段计算**串行**相接——work 相加、span 也相加：
-
-```mermaid
-flowchart LR
-    a1["A"] --> b1["B"]
-
-    classDef box fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    class a1,b1 box
-```
-
-`T₁(A ∪ B) = T₁(A)+T₁(B)`，`T_∞(A ∪ B) = T_∞(A)+T_∞(B)`。
-
-两段计算**并行**——work 仍相加，span 取较大者：
-
-```mermaid
-flowchart LR
-    a2["A"] ~~~ b2["B"]
-
-    classDef box fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class a2,b2 box
-```
-
-`T₁(A ∪ B) = T₁(A)+T₁(B)`，`T_∞(A ∪ B) = max(T_∞(A), T_∞(B))`。
-
-任意 fork-join 计算图都可以由单条 strand 经这两种合成搭起来，所以 span 递归式几乎总是「`max` 子问题 + 自己的串行零头」。
-
----
-
-## 三、P-FIB 与计算图（26.1 前半）
-
-### 3.1 直觉：一个很慢、但结构干净的例子
-
-递归斐波那契（第 4 章已经说过它指数爆炸，这里只当教具）：
+- `spawn f()`：派生一个子调用，父过程可以继续，而普通 `f()` 要等返回。`spawn` 不是「新建一个线程」，也不要求两个调用实际上同时运行。
+- `sync`：当前**这次过程调用**等自己先前派生而尚未完成的孩子，不是全机屏障。每个调用返回前还有隐式 `sync`；若返回表达式要使用派生的结果，必须在**求值之前**显式等它。
+- `parallel for`：各轮可以重叠执行，循环结束后才继续；每轮的下标是独立变量。它不检查循环体是否安全。删除 `parallel`（留下 `for`）、`spawn` 和 `sync`，得到**串行投影**。一个无竞争的确定性程序应与其投影给出同样的结果；只测投影，不能证明并行版没有竞争。
 
 ```text
-FIB(n)
-1  if n ≤ 1
-2      return n
-3  else x = FIB(n − 1)
-4       y = FIB(n − 2)
-5       return x + y
+P-FIB(n)                          // n ≥ 0
+    if n ≤ 1: return n
+    x = spawn P-FIB(n − 1)
+    y = P-FIB(n − 2)
+    sync
+    return x + y
 ```
 
-`T(n) = T(n-1)+T(n-2)+Θ(1) → Θ(φⁿ)`，`φ = (1+√(5))/2`。慢的原因一目了然——同一参数被算很多遍。P-FIB(4) 的调用树里，两个 `FIB(2)` 做的是完全相同的事（紫色 = 重复）：
+两次调用的参数、局部变量各自独立；到加法处才真正需要两个结果。删除并行指令就是 `FIB`：同一个 `FIB(2)` 会在 `FIB(4)` 的两个分支里各算一次。并行没有消除重复子问题。这棵指数大的调用树适合学习依赖，真要算斐波那契数，应换成迭代或快速倍增。
 
-```mermaid
-graph TD
-    f4["FIB(4)"] --> f3["FIB(3)"]
-    f4 --> f2a["FIB(2)"]
-    f3 --> f2b["FIB(2)"]
-    f3 --> f1c["FIB(1)"]
-    f2a --> f1a["FIB(1)"]
-    f2a --> f0a["FIB(0)"]
-    f2b --> f1b["FIB(1)"]
-    f2b --> f0b["FIB(0)"]
+### 调用树不是计算图
 
-    classDef root fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef dup fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    classDef leaf fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    class f4 root
-    class f2a,f2b dup
-    class f3,f1a,f0a,f1b,f0b,f1c leaf
-```
+调用树的一个结点是**一次调用**。计算轨迹（trace）则是一次具体执行的有向无环图：顶点可以是一条指令，也可把中间没有派生、同步、调用、返回的连续串行指令合成一段（strand）。有向边表示控制依赖。普通调用要等孩子返回；派生既有通向孩子的边，也有通向父过程下一段的**继续边**；孩子的返回接到相应 `sync` 之后。两段之间只要有有向路径，就是逻辑上有先后；互不可达才是逻辑并行，即使在单核上它们最终会排队。
 
-两个递归调用操作的是**不同的局部变量**，互不干扰，可以并行：
+假设处理器等速，忽略调度开销。令 `T_P` 为这次计算在 `P` 个处理器上的时间，用 `W = T₁`、`S = T∞` 简写：
+
+| | 问的是什么 | 从计算图怎样算 |
+|---|---|---|
+| 工作量 `W` | 单核要做多少工作？ | 所有顶点的耗时相加。分析渐近阶通常只需看串行投影。 |
+| 跨度 `S` | 处理器无限，最早何时能结束？ | 每个顶点带上耗时；最长依赖路径（关键路径）的顶点权重之和。 |
+| 并行度 `W/S` | 最多能加速多少倍？ | 它也是沿关键路径每单位时间平均可做的工作量，不是峰值就绪任务数。 |
+
+串行相接的 `A、B`：work 和 span 都相加。完全并行的 `A、B`：work 仍相加，span 只取较大者。派生前和汇合后的串行部分还得另加。Fork–join 的计算图可以用这样的串并联逐层组合。
+
+以书中图 26.2 的计费方式为例：`P-FIB` 叶子只有一条单位段；内部调用自身有三条，分别是派生前、父过程继续并发起普通调用、汇合后求和。设 `W₀ = W₁ = S₀ = S₁ = 1`，则 `Wₙ = 3 + Wₙ₋₁ + Wₙ₋₂`，`Sₙ = 1 + max(Sₙ₋₁, 1 + Sₙ₋₂) + 1`。中间那个 `1` 在**普通调用一侧**，不能把三段全加在两个孩子之外。
+
+![P-FIB(4) 的派生支跨度 6，另一支先做父续段再执行跨度 4 的调用；粗边标出关键路径](/clrs/figures/26-fib-span.svg)
+
+图：把两个子调用折叠成框；框内 work 计入总量，框内 span 才是这条支路的长度。`P-FIB(4)` 有四个内部调用、五个叶子，`W = 4 × 3 + 5 = 17`；`S = 1 + max(6, 1+4) + 1 = 8`。所以最大可能加速比为 `17/8 = 2.125`，不是 17 倍。对照上一层，`n = 2, 3, 4, 5` 的 `(W,S)` 依次是 `(5,4)、(9,6)、(17,8)、(29,10)`。一般地 work 满足斐波那契型递归，为 `Θ(φⁿ)`，`φ = (1+√5)/2`；span 每层只走一条孩子链，为 `Θ(n)`。并行度 `Θ(φⁿ/n)` 很高，却不表示这是一个省工作的算法。
+
+### 两个下界，一个有条件的上界
+
+| 结论 | 适用条件 | 理由 |
+|---|---|---|
+| Work 定律：`T_P ≥ W/P` | 理想机上任何调度 | `P` 核一步最多完成 `P` 单位工作。 |
+| Span 定律：`T_P ≥ S` | 理想机上任何调度 | 关键路径上的工作不能重叠。 |
+| 定理 26.1：`T_P ≤ W/P + S` | 理想机上**贪心调度** | 每步尽量多做就绪工作；有可做的任务就不故意空着核。 |
+
+两个下界**同时成立**，所以取较大者 `max(W/P,S)`，而不是相加。第三项才把二者之和用作上界，**不是运行时间公式**。例如 `P-FIB(2)` 有 `W = 5`、`S = 4`。两核分四步就能完成：① 派生前的段；② 一颗核算 `P-FIB(1)`，另一颗做父续段；③ 算普通调用 `P-FIB(0)`；④ 汇合后求和。这次实际用了 4 步，刚好达到 span 下界，并没有用掉上界 `5/2 + 4`。再看 `P-FIB(4)`，两核至少要 `⌈17/2⌉ = 9` 步；下界本身并不保证能排到 9 步。
+
+**上界为什么成立？** 可把长段再细分为单位段。若一步开始时至少有 `P` 个就绪段，就做其中 `P` 个；这种**完整步**至多 `W/P` 个。否则是**不完整步**，贪心会把当前所有就绪段都做完。剩余 DAG 的每条最长路一定从某个就绪段开始（否则还能向前延长）；这一步删掉所有这些起点，剩余跨度至少减一。不完整步因而至多 `S` 个。两类步相加即得上界。
+
+同一计算、同样多核的最优调度也受两个下界约束，所以贪心时间至多是最优时间的两倍：`W/P + S ≤ 2 max(W/P,S) ≤ 2T_P*`（推论 26.2）。把加速比写成 `W/T_P`，它至多是 `min(P,W/S)`。线性加速指 `Θ(P)`，完美线性加速才是恰好 `P` 倍。**松弛度** `σ = W/(P·S)` 小于 1 时，完美线性加速不可能；远大于 1 时，贪心得到 `W/P ≤ T_P ≤ (W/P)(1 + 1/σ)`，因而接近完美线性加速（推论 26.3）。`σ = 10` 意味着上界仅比工作量下界多 10%，不是硬件性能承诺。
+
+**象棋程序的取舍。** 书中把实际开发案例的数字简化，再暂时用上界做估算。旧版 work 为 2048 秒、span 为 1 秒；改版把 work 减半，却把 span 增到 8 秒：
+
+| 版本 | 并行度 | 32 核估算 `W/32 + S` | 512 核估算 `W/512 + S` |
+|---|---:|---:|---:|
+| 旧版 | 2048 | 65 秒 | 5 秒 |
+| 改版 | 128 | 40 秒 | 10 秒 |
+
+这里甚至不靠近似也能比较 512 核上的两个版本：旧版贪心**至多** 5 秒，改版由 span 定律**至少** 8 秒。至于精确耗时以及约 `1024/7 ≈ 146` 核的估算交点，则不能只由定理确定。
+
+### 并行循环的控制有成本
+
+`P-MAT-VEC` 累加的是 `y ← y + Ax`；要纯乘积就先清零 `y`。假定 `A、x` 只读且不与输出重叠。外层一轮独占一个 `y[i]`，所以不同行能同时做，点积里的各项先串行做：
 
 ```text
-P-FIB(n)
-1  if n ≤ 1
-2      return n
-3  else x = spawn P-FIB(n − 1)   // 派生后父过程继续
-4       y = P-FIB(n − 2)         // 与孩子并行
-5       sync                     // 等 spawn 的孩子结束
-6       return x + y
+P-MAT-VEC(A, x, y, n)             // 书中下标从 1 开始
+    parallel for i = 1 to n
+        for j = 1 to n
+            y[i] = y[i] + A[i,j] · x[j]
 ```
 
-`spawn` 的语义是「**可以**并行」不是「**必须**并行」。核不够时调度器完全可以串行执行——这正是串行投影正确的原因。`sync` 之前不能读孩子的返回值。每个过程返回前还有一次隐式 `sync`，保证孩子先结束、父亲再结束。
+`parallel for` 不是一条常数时间的「全部启动」指令。用 `P-MAT-VEC-RECURSIVE` 实现时，在行区间 `[lo..hi]` 取中点，`spawn` 左半，自己算右半，`sync`；只剩一行就做点积。比如 8 行分成 `1..4` 与 `5..8`，再分成四对，最后八个单行。控制树有 `n` 个叶子、`n−1` 个内部结点，切分不会改变 work 的渐近阶，但关键路径经过 `Θ(lg n)` 层。一般地，非空的多轮循环跨度为**二分派生深度加最慢一轮跨度**。这里 `W = Θ(n²)`、`S = Θ(lg n) + Θ(n) = Θ(n)`，并行度 `Θ(n)`。一次叶子处理多行可省任务开销，但会延长该叶子的串行链。
 
-### 3.2 计算图（trace）：strand 与关键路径
+### 哪些同时访问构成竞争？
 
-把一次运行展开成 DAG：没有 `spawn` / `sync` / 调用 / 返回的连续指令收成一条 **strand**。P-FIB 每个内部过程三条 strand（派生前 / 调用 n−2 直到 sync / sync 之后求和返回），叶子一条。P-FIB(4) 共 4 个内部过程 + 5 个叶子 = **17 条 strand**（work = 17，设每条单位时间）。
+理想机假设共享内存**顺序一致**：一次执行的效果可以解释成保持依赖的某个全局指令交错。交错的单位是**单条指令**，不是一整条赋值，更不是整段 strand。两条**逻辑并行**的指令访问同一内存位置，且至少一条写，就是确定性竞争（determinacy race）。不要求某一次实测真的同时发生，也不要求每次都产生错误输出。
 
-关键路径走「较长的那个孩子」：span 递归式
+`RACE-EXAMPLE` 先令 `x = 0`，再让两轮 `parallel for` 各执行一次 `x = x + 1`，等循环结束后打印 `x`。把每轮拆为读入寄存器、寄存器加一、写回，下面就是一种合法交错：
 
+| 次序 | 处理器 1 | 处理器 2 | 内存 `x` |
+|---:|---|---|---:|
+| 1 | 读 `x`，`r₁ = 0` | | 0 |
+| 2 | `r₁` 加到 1 | | 0 |
+| 3 | | 读 `x`，`r₂ = 0` | 0 |
+| 4 | | `r₂` 加到 1 | 0 |
+| 5 | | 写回 `r₂` | 1 |
+| 6 | 写回 `r₁` | | 1 |
 
-```
-T_∞(n) = max{T_∞(n-1),, T_∞(n-2)} + Θ(1) = T_∞(n-1)+Θ(1) → Θ(n)
-```
+串行投影打印 2，上表打印 1。最后的同步只能保证两次写都完成，**不能找回覆盖掉的加数**。即使两个任务碰巧写入相同值、结果不随调度变化，也不能据此否认存在竞争。判断方法是看每个并行分支及其子调用的读写集合：两者都读没问题，只要某个共同位置要写，就要重新安排依赖或把中间结果分开存。
 
+`P-MAT-VEC-WRONG` 正是把内层 `j` 也改成 `parallel for`，让多个任务读改写同一个 `y[i]`。正确的并行点积应各算私有乘积，沿平衡归约树合并，同步后由一个任务把总和加到 `y[i]`。这样 `W` 仍为 `Θ(n²)`，`S` 降为 `Θ(lg n)`。归约依赖加法的结合律；若用浮点数，改变括号顺序可能产生不同舍入，这与丢更新是两回事。
 
-P-FIB(4) 的 span = 8，并行度 `17/8 = 2.125`——输入太小，加核也快不了两倍。`n` 变大后并行度 `Θ(φⁿ / n)` 爆炸，松弛度很快 ≫ 1。
+## 26.2 并行矩阵乘法：谁拥有写入权？
 
-work 仍是 `Θ(φⁿ)`：并行**不会减少总运算量**，只是把它们摊到多个核上。要算得快，该用第 4 章的线性 / 矩阵快速幂，不是把这棵指数树并行化。
+沿用第 4 章接口 `C ← C + AB` 和同一组输入：`A = [[1,3],[7,5]]`、`B = [[6,8],[4,2]]`、`C = [[1,2],[3,4]]`。如只取 `B` 和 `C` 的第一列，上一节矩阵–向量乘的 `x = [6,4]`、`y = [1,3]`，结果应为 `[1+6+12, 3+42+20] = [19,65]`。以下都是同阶稠密方阵，输出各行不重叠且不与输入共享，采用单位成本算术。
 
-### 3.3 国际象棋课：32 核上的「优化」在 512 核上变慢
-
-开发者在 32 核机器上把一个基准从 65 秒「优化」到 40 秒，用 work / span 外推到 512 核后，发现优化版反而更慢，于是放弃了它。把 `T_P ≈ T₁/P + T_∞` 当近似：
-
-| 版本 | work `T₁` | span `T_∞` | 并行度 | `T₃₂` | `T₅₁₂` |
-|------|------------|-----------------|--------|----------|-----------|
-| 原版 | 2048 s | 1 s | 2048 | 65 s | **5 s** |
-| 「优化」 | 1024 s | 8 s | 128 | **40 s** | 10 s |
-
-32 核时 work/`P` 占主导，减半 work 赢了；512 核时 span 变成主导，优化版的 span=8 把加速比卡住。两版一样快的核数（习题 26.1-10）：`2048/P+1 = 1024/P+8 ⇒ P = 1024/7 ≈ 146`。
-
-**教训**：只拿固定核数上的墙钟时间外推，会看走眼；work 和 span 才是可外推的量。
-
----
-
-## 四、并行循环、矩阵-向量乘、确定性竞争（26.1 后半）
-
-### 4.1 `parallel for`：二分派生一棵满二叉树
-
-`n × n` 矩阵乘向量 `y = y + Ax`，外层按行并行、内层点积串行：
-
-```text
-P-MAT-VEC(A, x, y, n)
-1  parallel for i = 1 to n
-2      for j = 1 to n                 // 串行
-3          y_i = y_i + a_ij · x_j
-```
-
-编译器把 `parallel for` 展开成二分递归派生（原书 Figure 26.4，`n=8` 时）：
-
-```mermaid
-graph TD
-    a18["1:8"] --> a14["1:4"]
-    a18 --> a58["5:8"]
-    a14 --> a12["1:2"]
-    a14 --> a34["3:4"]
-    a58 --> a56["5:6"]
-    a58 --> a78["7:8"]
-    a12 --> a11["1:1"]
-    a12 --> a22["2:2"]
-    a34 --> a33["3:3"]
-    a34 --> a44["4:4"]
-    a56 --> a55["5:5"]
-    a56 --> a66["6:6"]
-    a78 --> a77["7:7"]
-    a78 --> a88["8:8"]
-
-    classDef intern fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef leaf fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class a18,a14,a58,a12,a34,a56,a78 intern
-    class a11,a22,a33,a44,a55,a66,a77,a88 leaf
-```
-
-满二叉树内部节点数 = 叶子数 − 1，每个内部节点只做常数时间的切分，叶子至少常数时间（这里是 `Θ(n)` 的内层循环）。切分开销摊到叶子上，**work 仍是串行投影的 `Θ(n²)`**，不升阶。
-
-span 要计入这棵对数深的控制树：
-
-
-```
-T_∞(n) = Θ(lg n) + maxᵢ {第 i 轮的 span}
-```
-
-
-P-MAT-VEC 内层串行 `n` 次加法，所以 `T_∞ = Θ(lg n)+Θ(n)=Θ(n)`，并行度 `Θ(n²)/Θ(n)=Θ(n)`。把内层改成并行归约（习题 26.1-7）可把 span 压到 `Θ(lg n)`、并行度 `Θ(n²/lg n)`——但累加同一个 `yᵢ` 会引入下一小节的竞争，必须用私有部分和再合并。
-
-实践中常把叶子**加粗**（一个叶子跑连续若干轮），用并行度换调度开销。松弛度足够时，线性加速还在。
-
-### 4.2 确定性竞争：并行里最阴的 bug
-
-两条逻辑上并行的指令访问同一内存，且至少一条写入 → **确定性竞争**（determinacy race）。程序本意是确定的，竞争会让它随调度变成不确定。Therac-25 放疗机、2003 北美大停电，都有竞争的影子。实验室跑几天都正常，线上偶发崩溃——因为绝大多数交错是对的，只有少数交错丢更新。
-
-玩具反例：
-
-```text
-RACE-EXAMPLE()
-1  x = 0
-2  parallel for i = 1 to 2
-3      x = x + 1          // 竞争
-4  print x
-```
-
-`x = x + 1` 不是原子的，而是 load → 寄存器 +1 → store。下面这次交错把一次 +1 吃掉，打印 1 而不是 2：
-
-| 步 | 指令 | 内存 x | r1 | r2 |
-|----|------|--------|----|----|
-| 1 | x = 0 | **0** | — | — |
-| 2 | r1 = x | 0 | **0** | — |
-| 3 | r2 = x | 0 | 0 | **0** |
-| 4 | r1++ | 0 | **1** | 0 |
-| 5 | r2++ | 0 | 1 | **1** |
-| 6 | x = r2 | **1** | 1 | 1 |
-| 7 | x = r1 | **1** | 1 | 1 |
-| 8 | print x | 打印 **1** | | |
-
-两条都先 load 到 0，各加到 1，后写的覆盖先写的。串行投影永远打印 2。
-
-本章的纪律：**逻辑上并行的 strand 必须互不干扰**——共同访问的位置只能读、不能写。`parallel for` 的下标变量每轮是独立副本，不算竞争。P-MAT-VEC-WRONG 把内层也写成 `parallel for` 去更新同一个 `yᵢ`，就是典型的无意竞争。
-
-并行哈希表这类结构**故意**带竞争，靠锁 / 原子操作收服；那是更高级的话题。能写成确定版本就写确定版本。
-
----
-
-## 五、并行矩阵乘法（26.2）
-
-三种算法都来自第 4 章，并行化之后 **work 与串行同阶**，差别在 span（能用多少核）。
-
-### 5.1 三重循环：两个外层 `parallel for`
+### 两层并行循环：每一格交给一个任务
 
 ```text
 P-MATRIX-MULTIPLY(A, B, C, n)
-1  parallel for i = 1 to n
-2      parallel for j = 1 to n
-3          for k = 1 to n                    // 串行，避免竞争
-4              c_ij = c_ij + a_ik · b_kj
+    parallel for i = 1 to n
+        parallel for j = 1 to n
+            for k = 1 to n
+                C[i,j] = C[i,j] + A[i,k] · B[k,j]
 ```
 
-| | 结果 | 直觉 |
-|--|------|------|
-| work | `Θ(n³)` | 串行投影就是普通三重循环 |
-| span | `Θ(n)` | 两层并行循环控制 `Θ(lg n)+Θ(lg n)`，内层 `n` 次加法 |
-| 并行度 | `Θ(n²)` | `n=1000` 时约 `10⁶`，普通多核已经够用 |
+做完前 `k` 项时，这一格等于原值加上前 `k` 个乘积。不同 `(i,j)` 可以共读 `A、B`，却不共写 `C`；内层单独拥有一个累加器。总共有 `n³` 个乘加，`W = Θ(n³)`。关键路径先选一行、再选一列、再算一个长点积，`S = Θ(lg n) + Θ(lg n) + Θ(n) = Θ(n)`，并行度 `Θ(n²)`。只并行行、不并行列，单行任务要做 `n` 个点积，就不是这条跨度了。
 
-把 `k` 循环也并行化（每格一次归约）能把 span 降到 `Θ(lg n)`、并行度 `Θ(n³/lg n)`（习题 26.2-3），但要额外空间存部分和，不能直接往 `c_ij` 上并行加。
+### 八个子乘积：用临时矩阵分开两个写者
 
-### 5.2 八路递归：临时矩阵避免竞争
-
-第 4 章把 `C mathrel+= A · B` 拆成 8 个 `n/2` 子矩阵乘。若 8 路同时写 `C` 的同一块，会竞争。解决办法：4 路累加到 `C`（每块的「第一项」），另外 4 路写到临时矩阵 `D`（「第二项」），sync 之后再 `C mathrel+= D`：
+设 `n` 是 2 的幂，子矩阵用起点和边长表示，不复制。`C₁₁` 需要加 `A₁₁B₁₁` 和 `A₁₂B₂₁`；照串行版把这两次累加同时派生，会争写。`P-MATRIX-MULTIPLY-RECURSIVE` 另开全零矩阵 `D`：四个第一项累进 `C` 的四个象限，四个第二项累进 `D` 的四个象限；于是八次递归各有不同目的地。下面的两个小循环只是列出八次派生，并非两批，中间没有 `sync`。
 
 ```text
 P-MATRIX-MULTIPLY-RECURSIVE(A, B, C, n)
-1  if n == 1
-2      c11 = c11 + a11 · b11; return
-3  分配临时矩阵 D 并并行清零
-4  把 A,B,C,D 划成 n/2 子块
-5  spawn  四路：C11 += A11 B11, C12 += A11 B12, C21 += A21 B11, C22 += A21 B12
-6  spawn  四路：D11  = A12 B21, D12  = A12 B22, D21  = A22 B21, D22  = A22 B22
-7  sync
-8  并行 C += D
+    if n == 1:
+        C[1,1] += A[1,1] · B[1,1]; return
+    新建 D，以两层 parallel for 清零；将 A、B、C、D 各划成四个视图
+    for i = 1 to 2
+        for j = 1 to 2
+            spawn P-MATRIX-MULTIPLY-RECURSIVE(Aᵢ₁, B₁ⱼ, Cᵢⱼ, n/2)
+            spawn P-MATRIX-MULTIPLY-RECURSIVE(Aᵢ₂, B₂ⱼ, Dᵢⱼ, n/2)
+    sync
+    parallel for i = 1 to n
+        parallel for j = 1 to n
+            C[i,j] += D[i,j]
 ```
 
-```mermaid
-flowchart TD
-    root["n × n 乘法"] --> eight["8 路 spawn<br/>子乘法 n/2"]
-    eight --> s1["写 C 的 4 路<br/>第一项"]
-    eight --> s2["写 D 的 4 路<br/>第二项"]
-    s1 --> join["sync"]
-    s2 --> join
-    join --> add["并行 C += D"]
+![两个 2×2 部分结果在同步后相加，第一格由 7 和 12 得到 19](/clrs/figures/26-matrix-destinations.svg)
 
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef par fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class root start
-    class eight,s1,s2,join par
-    class add good
-```
+图：`C₁₁` 的第一项使原值 `1` 变成 `1+1×6=7`，同时 `D₁₁` 从零变为 `3×4=12`。只有汇合后才允许相加，结果为 `19`。其余三格也是「原值只保留一次，两项各加一次」。这既是数值核对，也是从标量基例到四个输出块的正确性证明。
 
-work：`M₁(n)=8M₁(n/2)+Θ(n²)→Θ(n³)`（与三重循环同阶，主定理叶子占大头）。
+清零、末尾相加各有 `Θ(n²)` 工作和 `Θ(lg n)` 跨度。八次递归合计八份工作，而关键路径经过其中一份：`W(n) = 8W(n/2) + Θ(n²) = Θ(n³)`；`S(n) = S(n/2) + Θ(lg n) = Θ(lg² n)`（从 `lg n` 加到 1）。并行度 `Θ(n³/lg² n)`。另一种取舍是**不用 `D`**：先并行四个第一项，`sync`，再并行四个第二项。这样少了每层清零与逐格相加，但关键路径经过两次半阶乘法：`S(n) = 2S(n/2) + Θ(1) = Θ(n)`，work 仍为立方阶。机器的核数远小于两者的并行度时，少用临时存储可能更划算。
 
-span：8 路同规模，取 1 路即可；`D` 清零和 `C+=D` 各 `Θ(lg n)`：
+### 并行 Strassen：减少工作，不是拉长关键路径
 
+仍用第 4.2 节的恒等式。按索引分块后，先并行生成十个和差 `S₁…S₁₀`，并把七个乘积缓冲区清零；再派生七个半阶乘法，各写一个 `Pᵢ`；同步后，给四个输出象限逐格加上各自的线性组合。例如本例 `C₁₁` 加的是 `P₅ + P₄ − P₂ + P₆ = 48 − 10 − 8 − 12 = 18`，仍得 `19`。准备输入和组合输出合计 `Θ(n²)` 工作、`Θ(lg n)` 跨度；固定个数的加减没有引入与 `n` 成正比的串行链。
 
-```
-M_∞(n)=M_∞(n/2)+Θ(lg n)→Θ(lg² n)
-```
+| 方案 | Work | Span | 并行度 |
+|---|---|---|---|
+| 两外层并行、点积串行 | `Θ(n³)` | `Θ(n)` | `Θ(n²)` |
+| 八路递归、另存 `D` | `Θ(n³)` | `Θ(lg² n)` | `Θ(n³/lg² n)` |
+| 七路 Strassen | `Θ(n^(lg 7))` | `Θ(lg² n)` | `Θ(n^(lg 7)/lg² n)` |
 
+七路的 work 递归系数从 8 降为 7，span 递归式不变。**较小的并行度未必是退步**：这里是分子 work 变小，不是分母 span 变大。若改做每格独立归约的普通矩阵乘，work 还是 `Θ(n³)`，span 则是 `Θ(lg n)`；它省的是等待，不是乘法次数。
 
-并行度 `Θ(n³/lg² n)`。`n=1000` 时约 `10⁷`，远超任何单机核数——这就是「松弛度已经过大、再抠并行度没工程意义」的典型（思考题 26-2：插入一次 sync、去掉 `D`，并行度降到约 `n²`，1000 阶矩阵仍有 `10⁶`，通常更划算）。
+## 26.3 并行归并排序：让合并也有独立的输出区
 
-### 5.3 并行 Strassen
-
-7 路递归乘 + 若干加减，全部用 spawn / 并行循环。work 仍是串行的 `Θ(n^(lg 7))`；span 与 5.2 相同 `Θ(lg² n)`（7 路同规模，max 还是一路）；并行度 `Θ(n^(lg 7)/lg² n)`。并行度略小于 5.2，只是因为 work 本身更小。
-
----
-
-## 六、并行归并排序（26.3）：瓶颈在 merge
-
-### 6.1 直觉：只并行两个递归，并行度只有 `lg n`
+### 为什么只并行递归不够？
 
 ```text
-P-MERGE-SORT(A, p, r)
-1  if p ≥ r: return
-2  q = ⌊(p+r)/2⌋
-3  spawn P-MERGE-SORT(A, p, q)
-4  spawn P-MERGE-SORT(A, q+1, r)
-5  sync
-6  P-MERGE(A, p, q, r)
+P-MERGE-SORT(A, p, r)              // 排 A[p..r]，含两端
+    if p ≥ r: return
+    q = ⌊(p+r)/2⌋
+    spawn P-MERGE-SORT(A, p, q)
+    spawn P-MERGE-SORT(A, q+1, r)
+    sync
+    P-MERGE(A, p, q, r)
 ```
 
-若第 6 行仍用第 2 章的串行 MERGE（work = span = `Θ(n)`）：
+若最后一行仍为第 2 章的串行 `MERGE`，就得到 `P-NAIVE-MERGE-SORT`。两半排序各写各的，可以并行；但是根的双指针要依次填 `n` 个位置。work 为 `2W(n/2)+Θ(n) = Θ(n lg n)`，span 为 `S(n/2)+Θ(n) = Θ(n)`：沿一路走，合并长度是 `n + n/2 + n/4 + …`。所以并行度仅 `Θ(lg n)`。要突破瓶颈，不能只增加递归任务；得在合并开始时就知道不同任务该往哪里写。
 
-| | 递归式 | 结论 |
-|--|--------|------|
-| work | `T₁(n)=2T₁(n/2)+Θ(n)` | `Θ(n lg n)`（串行投影就是归并排序） |
-| span | `T_∞(n)=T_∞(n/2)+Θ(n)` | `Θ(n)`（每层合并是串行的 `n`，几何级数看根） |
-| 并行度 | `Θ(n lg n)/Θ(n)` | **`Θ(lg n)`** |
+### 中位数加二分：先落一个枢轴，留下两个独立合并
 
-`n=10⁶` 时 `lg n ≈ 20`：几个核还能线性加速，几十核就顶死了。瓶颈明摆着是 merge。
-
-### 6.2 P-MERGE：在已排序的两段上二分切，两路并行合并
-
-关键观察：两段已经有序，可以**确定性地**选一个不会太歪的切点——取**较长段的中位数** `x`，在较短段上二分出 `x` 该插入的位置。左半（都 `≤ x`）和右半（都 `≥ x`）互不干扰，spawn 两路递归合并。
-
-`FIND-SPLIT-POINT` 就是第 4 章的 lowerBound：返回 `q∈[p, r+1]`，使得 `A[p:q-1]` 都 `≤ x`、`A[q:r]` 都 `≥ x`。work = span = `Θ(lg n)`。
-
-以 `A₁=[1,3,5,7,9]`、`A₂=[2,4,6,8]` 为例。较长段中位数 `x=5`；在 `A₂` 里第一个 `≥ 5` 的是 6。输出中 5 直接就位，两路并行合并：
-
-| | ≤ x | pivot | ≥ x |
-|--|-----|-------|-----|
-| 较长段 | 1, 3 | **5** | 7, 9 |
-| 较短段 | 2, 4 | | 6, 8 |
-| 输出 B | 1, 2, 3, 4 | **5** | 6, 7, 8, 9 |
-
-```mermaid
-flowchart TD
-    in["两段有序子数组"] --> pick["较长段中点<br/>作 pivot x"]
-    pick --> bin["较短段二分找分割点"]
-    bin --> place["x 写入输出<br/>的最终位置"]
-    place --> L["spawn 合并<br/>两段的 ≤x 部分"]
-    place --> R["spawn 合并<br/>两段的 ≥x 部分"]
-    L --> jo["sync"]
-    R --> jo
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef par fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class in start
-    class pick,bin,place judge
-    class L,R par
-    class jo good
-```
-
-最坏时较短段全部落到同一侧，较长段仍被中位数对半切，子问题规模
-
-
-```
-n₁/2+n₂ = (2n₁+4n₂)/(4) ≤ (3n₁+3n₂)/(4) = 3n/4
-```
-
-
-（用了 `n₂ ≤ n₁`）。于是每层至少甩掉 1/4，递归深度 `Θ(lg n)`。
+`P-MERGE-AUX` 读同一数组中的两个有序段，写入另一数组从 `p₃` 开始的区间。把**较长段**放在第一位，取中间元素 `x = A[q₁]`。在另一段找第一个 `≥ x` 的下标 `q₂`（全都小则取末端之后）。从较长段选中点只要常数时间；另一段有序，所以能二分。`x` 前面应放 `q₁−p₁` 个来自第一段的元素和 `q₂−p₂` 个来自第二段的元素。**凭这两个数就能写出最终位置** `q₃ = p₃ + (q₁−p₁) + (q₂−p₂)`，不必先归并前缀。
 
 ```text
-FIND-SPLIT-POINT(A, p, r, x)          // lowerBound，返回第一个 ≥ x 的下标
-1  low = p; high = r + 1
-2  while low < high
-3      mid = ⌊(low + high) / 2⌋
-4      if x ≤ A[mid]: high = mid
-5      else:            low  = mid + 1
-6  return low
+FIND-SPLIT-POINT(A, p, r, x)       // 返回 p..r+1 之间的插入点
+    lo = p; hi = r+1
+    while lo < hi
+        m = ⌊(lo+hi)/2⌋
+        if x ≤ A[m]: hi = m
+        else: lo = m+1
+    return lo
+
+P-MERGE-AUX(A, p₁, r₁, p₂, r₂, B, p₃)
+    if p₁ > r₁ and p₂ > r₂: return
+    if r₁−p₁ < r₂−p₂: swap (p₁,r₁) with (p₂,r₂)
+    q₁ = ⌊(p₁+r₁)/2⌋; x = A[q₁]
+    q₂ = FIND-SPLIT-POINT(A, p₂, r₂, x)
+    q₃ = p₃ + (q₁−p₁) + (q₂−p₂)
+    B[q₃] = x
+    spawn P-MERGE-AUX(A, p₁, q₁−1, p₂, q₂−1, B, p₃)
+    spawn P-MERGE-AUX(A, q₁+1, r₁, q₂, r₂, B, q₃+1)
+    sync
 
 P-MERGE(A, p, q, r)
-1  分配临时数组 B[p:r]
-2  P-MERGE-AUX(A, p, q, q+1, r, B, p)
-3  parallel for i = p to r
-4      A[i] = B[i]
-
-P-MERGE-AUX(A, p1, r1, p2, r2, B, p3)
-1  if p1 > r1 and p2 > r2: return      // 两段都空
-2  if r1 − p1 < r2 − p2: 交换两段角色  // 保证第一段不更短
-3  q1 = ⌊(p1 + r1) / 2⌋; x = A[q1]
-4  q2 = FIND-SPLIT-POINT(A, p2, r2, x)
-5  q3 = p3 + (q1 − p1) + (q2 − p2)
-6  B[q3] = x
-7  spawn P-MERGE-AUX(A, p1, q1−1, p2, q2−1, B, p3)
-8  spawn P-MERGE-AUX(A, q1+1, r1, q2, r2, B, q3+1)
-9  sync
+    分配 B[p..r]
+    P-MERGE-AUX(A, p, q, q+1, r, B, p)
+    parallel for i = p to r: A[i] = B[i]
 ```
 
-### 6.3 复杂度
+**贯穿例。** 对 `[9,1,7,3,5,8,2,6,4]` 排序。下标从 1 起，排序的根把前五个与后四个拆开；子调用返回后分别为 `[1,3,5,7,9]` 和 `[2,4,6,8]`，它们还在原来的两个区间。现在只考察根的合并：
 
-P-MERGE-AUX（`n` 为两段元素总数）：
+![两段各有两个元素排在枢轴 5 前，枢轴在 B 的第 5 格，左右各四格分给两个子任务](/clrs/figures/26-merge-split.svg)
 
-| | 递归式 | 结论 |
-|--|--------|------|
-| span | `T_∞(n)=T_∞(3n/4)+Θ(lg n)` | `Θ(lg² n)` |
-| work | `T₁(n)=T₁(α n)+T₁((1-α)n)+Θ(lg n)`，`α∈[1/4,3/4]` | `Θ(n)`（与串行 merge 同阶） |
+图：`q₁ = 3`，`x = 5`；第二段第一个 `≥ 5` 的是 `A[8] = 6`，所以 `q₂ = 8`，`q₃ = 1 + (3−1) + (8−6) = 5`。左任务把 `[1,3]` 和 `[2,4]` 归并到 `B[1..4]`，右任务把 `[7,9]` 和 `[6,8]` 归并到 `B[6..9]`。再跟右任务走一步：枢轴为 `7`，第二段在 `8` 前切开，故 `B[7] = 7`。两路返回时已经整体有序，**没有串行的拼接步骤**；最后并行拷回得 `[1,2,3,4,5,6,7,8,9]`。
 
-P-MERGE 本身的并行拷贝不改变渐近：work `Θ(n)`，span `Θ(lg² n)`。
+正确性分两层看。二分始终排除已知 `< x` 的前缀和 `≥ x` 的后缀，空段直接返回其起点。较长段的枢轴左侧可以含等于 `x` 的元素，但都 `≤ x`；两段放到枢轴右侧的元素都 `≥ x`。归纳假设保证左右各自排好，三块覆盖整个输出且地址不重叠，因此排序既正确又无竞争。**这不保证稳定性**：若原左段只有键 `2L`，原右段是 `2R₁, 2R₂`，交换长短段后，右段枢轴会被放在 `2L` 之前。要稳定，应在相等时维护原左右段次序（例如按「键、原始位置」比较）。
 
-代回 P-MERGE-SORT：
+### 为什么二分查找不会把合并的 work 推到 `n lg n`？
 
-| | 递归式 | 结论 |
-|--|--------|------|
-| work | `T₁(n)=2T₁(n/2)+Θ(n)` | `Θ(n lg n)` |
-| span | `T_∞(n)=T_∞(n/2)+Θ(lg² n)` | `Θ(lg³ n)` |
-| 并行度 | `Θ(n lg n)/Θ(lg³ n)` | **`Θ(n/lg² n)`** |
+令两段长 `n₁ ≥ n₂`、`n = n₁+n₂`。最坏时短段全落在同一侧，长段除去中位数后任何一侧却至多有 `n₁/2` 个；故子问题至多 `n₁/2 + n₂ ≤ 3n/4`。即使键全部相等，切分也不可能只删一个元素就原样递归。
 
-`n=10⁶` 时并行度约 `10⁶ / 400 ≈ 2500`，比朴素版的 20 高两个数量级。实践中把叶子加粗（小段改走串行快排 / `Arrays.sort`），用一点并行度换掉渐近记号里的大常数。
+- **合并的 span**：两路并行，只走较慢一路；每层二分至多 `O(lg n)`，最多对数层，故 `S(n) ≤ S(⌊3n/4⌋) + O(lg n) = O(lg² n)`（以规模至多 `n` 的最坏情形计）。这也是紧的最坏阶：两段长度相当、键交错时，可沿一路不断进入两段仍大致等长的子问题，二分代价从 `lg n` 逐层减至常数，总和 `Θ(lg² n)`。
+- **合并的 work**：两路都做，但两个子问题合起来是 `n−1` 个元素，每个结点只做一次二分，不是每个元素都做一次大二分。按子问题规模分组：在 `2ᵏ ≤ m < 2ᵏ⁺¹` 这一组内，一条路径只会停留常数层（每下行一次规模至多乘 `3/4`）。同组子问题的元素总计因此为 `O(n)`，结点数为 `O(n/2ᵏ)`，每个结点的二分等花费 `O(k+1)`。所有组相加，`n × Σ(k+1)/2ᵏ = O(n)`；而写出 `n` 个元素本就需要 `Ω(n)`，故为 `Θ(n)`。两段都空的返回结点总数也只与非空结点数同阶。
+- **拷回与排序**：`P-MERGE` 的并行拷回再用 `Θ(n)` work、`Θ(lg n)` span，不改合并上面的最坏阶。排序于是满足 `W(n) = 2W(n/2) + Θ(n)`、`S(n) = S(n/2) + Θ(lg² n)`。前者每层总工作线性，后者沿一路把 `1² + 2² + … + (lg n)²` 加起来。
 
----
+| 算法（最坏情形） | Work | Span | 并行度 |
+|---|---|---|---|
+| `P-NAIVE-MERGE-SORT`：串行合并 | `Θ(n lg n)` | `Θ(n)` | `Θ(lg n)` |
+| `P-MERGE`：只合并两段 | `Θ(n)` | `Θ(lg² n)` | `Θ(n/lg² n)` |
+| `P-MERGE-SORT`：完整排序 | `Θ(n lg n)` | `Θ(lg³ n)` | `Θ(n/lg² n)` |
 
-## 七、代码实现（Java ForkJoin + Python 串行投影）
+对一百万项，忽略渐近式中的常数，朴素排序的并行度指标约 `20`，并行合并版约 `1,000,000/20² = 2500`；这不是在某台机器上实测的倍数。工程中小段常直接串行排序或双指针合并，牺牲少量并行度，换取更低的任务创建成本。
 
-索引：正文伪代码是 CLRS 的 1-indexed；下面代码 **0-indexed**，闭区间 `[p, r]`。`FIND-SPLIT-POINT` 与第 4 章 `lowerBound` 相同。Java 用 `ForkJoinPool` 落实 spawn/sync（`invokeAll` = 两路 spawn + sync）；Python 给出同一套递归的**串行投影**（删掉 spawn/sync，正确性相同，也是对拍的参照实现）。叶子加粗阈值：斐波那契 10、归并 32。
+## 对照实现：相同数据，两种执行方式
 
-### 7.1 Java
+书中伪代码使用 **1 起点、闭区间**。以下 Java、Python 都改为 **0 起点、左闭右开 `[lo,hi)`**；取偶数长度段的较小中位数 `(lo + (hi−lo−1)/2)`，排序划分则让奇数长度的左半多一项。归并排序整个调用共用一个与输入等长、互不别名的缓冲区 `b`；兄弟只使用其中不相交的部分。示例把归并和排序的串行阈值设为 2，便于用九个元素实际走到图中的切分；不是推荐的生产阈值。
+
+### Java：真正派生任务，但不保证加速
+
+`fork` 后父任务走另一支，`join` 后才取值；`invokeAll` 安排两个子任务并等两者完成。`each` 用二分派生实现 `parallel for`，矩阵按行**也按列**切分，归并后也用它并行拷回。以下 `long` 运算假定中间结果不溢出，`fib` 仅用于小的非负 `n`。理论界是程序依赖结构在理想机上的分析，JVM 的任务分配、数组初始化、缓存与线程开销不在该模型内。
 
 ```java
 import java.util.Arrays;
-import java.util.Random;
-import java.util.concurrent.RecursiveAction;
-import java.util.concurrent.RecursiveTask;
+import java.util.concurrent.ForkJoinTask;
+import java.util.function.IntConsumer;
 
 public class ParallelAlgos {
+    static final int GRAIN = 2;
 
-    static final int FIB_CUTOFF = 10;
-    static final int MERGE_CUTOFF = 32;
+    static void both(Runnable left, Runnable right) {
+        ForkJoinTask.invokeAll(ForkJoinTask.adapt(left), ForkJoinTask.adapt(right));
+    }
 
-    /** 串行斐波那契，用作粗化叶子 / 对拍 */
-    static long fibSerial(int n) {
-        if (n <= 1) return n;
-        long a = 0, b = 1;
-        for (int i = 2; i <= n; i++) {
-            long c = a + b;
-            a = b;
-            b = c;
+    static void each(int lo, int hi, IntConsumer body) {
+        if (lo == hi) return;
+        if (hi - lo == 1) { body.accept(lo); return; }
+        int m = lo + (hi - lo) / 2;
+        both(() -> each(lo, m, body), () -> each(m, hi, body));
+    }
+
+    static long fib(int n) {
+        if (n < 2) return n;
+        ForkJoinTask<Long> x = ForkJoinTask.adapt(() -> fib(n - 1));
+        x.fork();
+        long y = fib(n - 2);
+        return x.join() + y;
+    }
+
+    static int[] metrics(int n) {  // 计算模型中的单位段数，不计 Java 调用的用时
+        if (n < 2) return new int[]{1, 1};
+        int[] l = metrics(n - 1), r = metrics(n - 2);
+        return new int[]{3 + l[0] + r[0], 2 + Math.max(l[1], 1 + r[1])};
+    }
+
+    static void matVec(long[][] a, long[] x, long[] y) {
+        each(0, a.length, i -> {
+            for (int j = 0; j < x.length; j++) y[i] += a[i][j] * x[j];
+        });
+    }
+
+    static void multiply(long[][] a, long[][] b, long[][] c) {
+        int n = a.length;
+        each(0, n, i -> each(0, n, j -> {
+            for (int k = 0; k < n; k++) c[i][j] += a[i][k] * b[k][j];
+        }));
+    }
+
+    static int split(int[] a, int lo, int hi, int x) {
+        while (lo < hi) {
+            int m = lo + (hi - lo) / 2;
+            if (x <= a[m]) hi = m;
+            else lo = m + 1;
         }
-        return b;
+        return lo;
     }
 
-    /** P-FIB：spawn n-1，自己算 n-2，join 后相加 */
-    static class FibTask extends RecursiveTask<Long> {
-        final int n;
-        FibTask(int n) { this.n = n; }
-
-        @Override
-        protected Long compute() {
-            if (n <= FIB_CUTOFF) return fibSerial(n);
-            FibTask left = new FibTask(n - 1);
-            left.fork();                          // spawn
-            long y = new FibTask(n - 2).compute(); // 与孩子并行
-            long x = left.join();                 // sync
-            return x + y;
+    static void merge(int[] a, int l, int h, int u, int v, int[] b, int out) {
+        if (h - l < v - u) { merge(a, u, v, l, h, b, out); return; }
+        if ((h - l) + (v - u) <= GRAIN) {
+            int i = l, j = u, t = out;
+            while (i < h || j < v)
+                b[t++] = j == v || (i < h && a[i] <= a[j]) ? a[i++] : a[j++];
+            return;
         }
+        int m = l + (h - l - 1) / 2, s = split(a, u, v, a[m]);
+        int t = out + (m - l) + (s - u);
+        b[t] = a[m];
+        both(() -> merge(a, l, m, u, s, b, out),
+             () -> merge(a, m + 1, h, s, v, b, t + 1));
     }
 
-    static long pFib(int n) {
-        return new FibTask(n).invoke();
-    }
-
-    /** 单位 strand 模型下 P-FIB 的 work / span（对拍原书 P-FIB(4)：17 / 8） */
-    static int[] pFibMetrics(int n) {
-        if (n <= 1) return new int[]{1, 1};       // work, span
-        int[] a = pFibMetrics(n - 1);
-        int[] b = pFibMetrics(n - 2);
-        int work = 3 + a[0] + b[0];               // 内部 3 条 strand
-        int span = 1 + Math.max(a[1], 1 + b[1]) + 1;
-        return new int[]{work, span};
-    }
-
-    /** y = A x，外层按行并行（P-MAT-VEC 的 ForkJoin 展开） */
-    static class MatVecTask extends RecursiveAction {
-        final double[][] A;
-        final double[] x, y;
-        final int lo, hi;                         // 行区间 [lo, hi)
-
-        MatVecTask(double[][] A, double[] x, double[] y, int lo, int hi) {
-            this.A = A; this.x = x; this.y = y; this.lo = lo; this.hi = hi;
-        }
-
-        @Override
-        protected void compute() {
-            if (hi - lo <= 1) {
-                int i = lo;
-                double s = 0;
-                for (int j = 0; j < x.length; j++) s += A[i][j] * x[j];
-                y[i] = s;
-                return;
-            }
-            int mid = (lo + hi) >>> 1;
-            invokeAll(new MatVecTask(A, x, y, lo, mid),
-                      new MatVecTask(A, x, y, mid, hi));
-        }
-    }
-
-    static double[] pMatVec(double[][] A, double[] x) {
-        double[] y = new double[A.length];
-        if (A.length > 0) new MatVecTask(A, x, y, 0, A.length).invoke();
-        return y;
-    }
-
-    /** P-MATRIX-MULTIPLY：按行二分并行，内层 k 串行以免竞争 */
-    static class MatMulTask extends RecursiveAction {
-        final double[][] A, B, C;
-        final int lo, hi;
-
-        MatMulTask(double[][] A, double[][] B, double[][] C, int lo, int hi) {
-            this.A = A; this.B = B; this.C = C; this.lo = lo; this.hi = hi;
-        }
-
-        @Override
-        protected void compute() {
-            int n = A.length;
-            if (hi - lo <= 1) {
-                int i = lo;
-                for (int j = 0; j < n; j++) {
-                    double s = 0;
-                    for (int k = 0; k < n; k++) s += A[i][k] * B[k][j];
-                    C[i][j] = s;
-                }
-                return;
-            }
-            int mid = (lo + hi) >>> 1;
-            invokeAll(new MatMulTask(A, B, C, lo, mid),
-                      new MatMulTask(A, B, C, mid, hi));
-        }
-    }
-
-    static double[][] pMatrixMultiply(double[][] A, double[][] B) {
-        int n = A.length;
-        double[][] C = new double[n][n];
-        if (n > 0) new MatMulTask(A, B, C, 0, n).invoke();
-        return C;
-    }
-
-    /** FIND-SPLIT-POINT：第一个 ≥ x 的下标，空区间 [p, r] 且 p > r 时返回 p */
-    static int findSplitPoint(int[] a, int p, int r, int x) {
-        int low = p, high = r + 1;
-        while (low < high) {
-            int mid = (low + high) >>> 1;
-            if (x <= a[mid]) high = mid;
-            else low = mid + 1;
-        }
-        return low;
-    }
-
-    static void serialMerge(int[] a, int p1, int r1, int p2, int r2, int[] b, int p3) {
-        while (p1 <= r1 && p2 <= r2)
-            b[p3++] = a[p1] <= a[p2] ? a[p1++] : a[p2++];
-        while (p1 <= r1) b[p3++] = a[p1++];
-        while (p2 <= r2) b[p3++] = a[p2++];
-    }
-
-    /** P-MERGE-AUX */
-    static class MergeAuxTask extends RecursiveAction {
-        int[] a, b;
-        int p1, r1, p2, r2, p3;
-
-        MergeAuxTask(int[] a, int p1, int r1, int p2, int r2, int[] b, int p3) {
-            this.a = a; this.b = b;
-            this.p1 = p1; this.r1 = r1; this.p2 = p2; this.r2 = r2; this.p3 = p3;
-        }
-
-        @Override
-        protected void compute() {
-            int n = Math.max(0, r1 - p1 + 1) + Math.max(0, r2 - p2 + 1);
-            if (n <= MERGE_CUTOFF) {
-                serialMerge(a, p1, r1, p2, r2, b, p3);
-                return;
-            }
-            if (p1 > r1 && p2 > r2) return;
-            if (r1 - p1 < r2 - p2) {
-                int t = p1; p1 = p2; p2 = t;
-                t = r1; r1 = r2; r2 = t;
-            }
-            int q1 = (p1 + r1) >>> 1;
-            int x = a[q1];
-            int q2 = findSplitPoint(a, p2, r2, x);
-            int q3 = p3 + (q1 - p1) + (q2 - p2);
-            b[q3] = x;
-            invokeAll(
-                new MergeAuxTask(a, p1, q1 - 1, p2, q2 - 1, b, p3),
-                new MergeAuxTask(a, q1 + 1, r1, q2, r2, b, q3 + 1)
-            );
-        }
-    }
-
-    static void pMerge(int[] a, int p, int q, int r) {
-        int[] b = new int[a.length];
-        new MergeAuxTask(a, p, q, q + 1, r, b, p).invoke();
-        System.arraycopy(b, p, a, p, r - p + 1);
-    }
-
-    static class MergeSortTask extends RecursiveAction {
-        final int[] a;
-        final int p, r;
-
-        MergeSortTask(int[] a, int p, int r) { this.a = a; this.p = p; this.r = r; }
-
-        @Override
-        protected void compute() {
-            if (r - p + 1 <= MERGE_CUTOFF) {
-                Arrays.sort(a, p, r + 1);
-                return;
-            }
-            int q = (p + r) >>> 1;
-            invokeAll(new MergeSortTask(a, p, q), new MergeSortTask(a, q + 1, r));
-            pMerge(a, p, q, r);
-        }
-    }
-
-    static void pMergeSort(int[] a) {
-        if (a.length > 0) new MergeSortTask(a, 0, a.length - 1).invoke();
-    }
-
-    static boolean approxEq(double[] u, double[] v) {
-        if (u.length != v.length) return false;
-        for (int i = 0; i < u.length; i++)
-            if (Math.abs(u[i] - v[i]) > 1e-9) return false;
-        return true;
-    }
-
-    static boolean approxEq2(double[][] A, double[][] B) {
-        for (int i = 0; i < A.length; i++)
-            if (!approxEq(A[i], B[i])) return false;
-        return true;
+    static void sort(int[] a, int[] b, int lo, int hi) {
+        if (hi - lo <= GRAIN) { Arrays.sort(a, lo, hi); return; }
+        int mid = hi - (hi - lo) / 2;
+        both(() -> sort(a, b, lo, mid), () -> sort(a, b, mid, hi));
+        merge(a, lo, mid, mid, hi, b, lo);
+        each(lo, hi, i -> a[i] = b[i]);
     }
 
     public static void main(String[] args) {
-        int[] m4 = pFibMetrics(4);
-        if (m4[0] != 17 || m4[1] != 8)
-            throw new AssertionError("P-FIB(4) metrics " + m4[0] + "/" + m4[1]);
-        for (int n = 0; n <= 30; n++)
-            if (pFib(n) != fibSerial(n))
-                throw new AssertionError("fib " + n);
-
-        Random rng = new Random(26);
-        for (int t = 0; t < 200; t++) {
-            int n = rng.nextInt(80) + 1;
-            double[][] A = new double[n][n];
-            double[] x = new double[n];
-            for (int i = 0; i < n; i++) {
-                x[i] = rng.nextGaussian();
-                for (int j = 0; j < n; j++) A[i][j] = rng.nextGaussian();
-            }
-            double[] y = pMatVec(A, x);
-            double[] y2 = new double[n];
-            for (int i = 0; i < n; i++)
-                for (int j = 0; j < n; j++) y2[i] += A[i][j] * x[j];
-            if (!approxEq(y, y2)) throw new AssertionError("matvec " + t);
-        }
-        for (int t = 0; t < 80; t++) {
-            int n = rng.nextInt(24) + 1;
-            double[][] A = new double[n][n], B = new double[n][n], C = new double[n][n];
-            for (int i = 0; i < n; i++)
-                for (int j = 0; j < n; j++) {
-                    A[i][j] = rng.nextGaussian();
-                    B[i][j] = rng.nextGaussian();
-                }
-            double[][] P = pMatrixMultiply(A, B);
-            for (int i = 0; i < n; i++)
-                for (int k = 0; k < n; k++)
-                    for (int j = 0; j < n; j++)
-                        C[i][j] += A[i][k] * B[k][j];
-            if (!approxEq2(P, C)) throw new AssertionError("matmul " + t);
-        }
-        for (int t = 0; t < 400; t++) {
-            int n = rng.nextInt(200) + 1;
-            int[] a = new int[n], b = new int[n];
-            for (int i = 0; i < n; i++) a[i] = b[i] = rng.nextInt(1000) - 200;
-            pMergeSort(a);
-            Arrays.sort(b);
-            if (!Arrays.equals(a, b)) throw new AssertionError("sort " + t);
-        }
-        for (int t = 0; t < 200; t++) {
-            int n1 = rng.nextInt(80), n2 = rng.nextInt(80);
-            int[] left = new int[n1], right = new int[n2];
-            for (int i = 0; i < n1; i++) left[i] = rng.nextInt(500);
-            for (int i = 0; i < n2; i++) right[i] = rng.nextInt(500);
-            Arrays.sort(left);
-            Arrays.sort(right);
-            int[] a = new int[n1 + n2];
-            System.arraycopy(left, 0, a, 0, n1);
-            System.arraycopy(right, 0, a, n1, n2);
-            int[] expect = a.clone();
-            Arrays.sort(expect);
-            if (n1 + n2 > 0) pMerge(a, 0, n1 - 1, n1 + n2 - 1);
-            if (!Arrays.equals(a, expect)) throw new AssertionError("merge " + t);
-        }
-        System.out.println("all tests passed");
+        long[][] a = {{1,3},{7,5}}, b = {{6,8},{4,2}}, c = {{1,2},{3,4}};
+        long[] y = {1,3};
+        matVec(a, new long[]{6,4}, y);
+        multiply(a, b, c);
+        int[] keys = {9,1,7,3,5,8,2,6,4};
+        sort(keys, new int[keys.length], 0, keys.length);
+        System.out.println(fib(4) + " " + Arrays.toString(metrics(4)));
+        System.out.println(Arrays.toString(y));
+        System.out.println(Arrays.deepToString(c));
+        System.out.println(Arrays.toString(keys));
     }
 }
 ```
 
-### 7.2 Python
+输出依次为 `3 [17, 8]`、`[19, 65]`、`[[19, 16], [65, 70]]`、`[1, 2, 3, 4, 5, 6, 7, 8, 9]`。即使只有一个工作线程也应得到相同结果；允许并行与保证提速是两件事。
+
+### Python：串行投影与工作量核对
+
+下例没有创建线程或进程。`metrics` 算出的是**假想计算图的跨度**，不是 Python 的完成时间；`sort` 的两次递归、最后的拷回也都是串行的。除循环矩阵乘外，再给出八路递归的串行投影 `block_add`：它用偏移量表示视图，保留中间的 `D`，从而可以逐项核对并行算法的数据流。
 
 ```python
-import random
-
-FIB_CUTOFF = 10
-MERGE_CUTOFF = 32
+def fib(n):
+    return n if n < 2 else fib(n - 1) + fib(n - 2)
 
 
-def fib_serial(n):
-    if n <= 1:
-        return n
-    a, b = 0, 1
-    for _ in range(2, n + 1):
-        a, b = b, a + b
-    return b
-
-
-def p_fib(n):
-    """P-FIB 的串行投影（n 大时请走 fib_serial）"""
-    if n <= FIB_CUTOFF:
-        return fib_serial(n)
-    return p_fib(n - 1) + p_fib(n - 2)
-
-
-def p_fib_metrics(n):
-    """单位 strand 模型的 (work, span)；P-FIB(4) = (17, 8)"""
-    if n <= 1:
+def metrics(n):
+    if n < 2:
         return 1, 1
-    w1, s1 = p_fib_metrics(n - 1)
-    w2, s2 = p_fib_metrics(n - 2)
-    return 3 + w1 + w2, 1 + max(s1, 1 + s2) + 1
+    wl, sl = metrics(n - 1)
+    wr, sr = metrics(n - 2)
+    return 3 + wl + wr, 2 + max(sl, 1 + sr)
 
 
-def p_mat_vec(A, x):
-    """P-MAT-VEC 串行投影：按行点积"""
-    n = len(A)
-    y = [0.0] * n
-    for i in range(n):
-        s = 0.0
-        for j, aij in enumerate(A[i]):
-            s += aij * x[j]
-        y[i] = s
-    return y
+def mat_vec(a, x, y):
+    for i, row in enumerate(a):
+        for j, value in enumerate(row):
+            y[i] += value * x[j]
 
 
-def p_matrix_multiply(A, B):
-    n = len(A)
-    C = [[0.0] * n for _ in range(n)]
+def multiply(a, b, c):
+    n = len(a)
     for i in range(n):
         for j in range(n):
-            s = 0.0
             for k in range(n):
-                s += A[i][k] * B[k][j]
-            C[i][j] = s
-    return C
+                c[i][j] += a[i][k] * b[k][j]
 
 
-def find_split_point(a, p, r, x):
-    """第一个 ≥ x 的下标；空区间 p > r 时返回 p"""
-    low, high = p, r + 1
-    while low < high:
-        mid = (low + high) // 2
-        if x <= a[mid]:
-            high = mid
-        else:
-            low = mid + 1
-    return low
-
-
-def serial_merge(a, p1, r1, p2, r2, b, p3):
-    while p1 <= r1 and p2 <= r2:
-        if a[p1] <= a[p2]:
-            b[p3] = a[p1]; p1 += 1
-        else:
-            b[p3] = a[p2]; p2 += 1
-        p3 += 1
-    while p1 <= r1:
-        b[p3] = a[p1]; p1 += 1; p3 += 1
-    while p2 <= r2:
-        b[p3] = a[p2]; p2 += 1; p3 += 1
-
-
-def p_merge_aux(a, p1, r1, p2, r2, b, p3):
-    n = max(0, r1 - p1 + 1) + max(0, r2 - p2 + 1)
-    if n <= MERGE_CUTOFF:
-        serial_merge(a, p1, r1, p2, r2, b, p3)
-        return
-    if p1 > r1 and p2 > r2:
-        return
-    if r1 - p1 < r2 - p2:
-        p1, p2 = p2, p1
-        r1, r2 = r2, r1
-    q1 = (p1 + r1) // 2
-    x = a[q1]
-    q2 = find_split_point(a, p2, r2, x)
-    q3 = p3 + (q1 - p1) + (q2 - p2)
-    b[q3] = x
-    p_merge_aux(a, p1, q1 - 1, p2, q2 - 1, b, p3)
-    p_merge_aux(a, q1 + 1, r1, q2, r2, b, q3 + 1)
-
-
-def p_merge(a, p, q, r):
-    b = [0] * len(a)
-    p_merge_aux(a, p, q, q + 1, r, b, p)
-    a[p:r + 1] = b[p:r + 1]
-
-
-def p_merge_sort(a, p=None, r=None):
-    if p is None:
-        p, r = 0, len(a) - 1
-        if not a:
+def block_add(a, b, c):  # 正的 2 的幂边长；c 不与只读输入共用存储
+    def add(ar, ac, br, bc, dest, cr, cc, n):
+        if n == 1:
+            dest[cr][cc] += a[ar][ac] * b[br][bc]
             return
-    if r - p + 1 <= MERGE_CUTOFF:
-        a[p:r + 1] = sorted(a[p:r + 1])
+        h = n // 2
+        d = [[0] * n for _ in range(n)]
+        for i in (0, h):
+            for j in (0, h):
+                add(ar+i, ac, br, bc+j, dest, cr+i, cc+j, h)
+                add(ar+i, ac+h, br+h, bc+j, d, i, j, h)
+        for i in range(n):
+            for j in range(n):
+                dest[cr+i][cc+j] += d[i][j]
+
+    n = len(a)
+    if n < 1 or n & (n - 1):
+        raise ValueError("边长必须是正的 2 的幂")
+    add(0, 0, 0, 0, c, 0, 0, n)
+
+
+def split(a, lo, hi, x):
+    while lo < hi:
+        m = (lo + hi) // 2
+        if x <= a[m]:
+            hi = m
+        else:
+            lo = m + 1
+    return lo
+
+
+def merge(a, l, h, u, v, b, out):
+    if h - l < v - u:
+        l, h, u, v = u, v, l, h
+    if (h - l) + (v - u) <= 2:
+        while l < h or u < v:
+            if u == v or (l < h and a[l] <= a[u]):
+                b[out] = a[l]
+                l += 1
+            else:
+                b[out] = a[u]
+                u += 1
+            out += 1
         return
-    q = (p + r) // 2
-    p_merge_sort(a, p, q)
-    p_merge_sort(a, q + 1, r)
-    p_merge(a, p, q, r)
+    m = (l + h - 1) // 2
+    s = split(a, u, v, a[m])
+    t = out + (m - l) + (s - u)
+    b[t] = a[m]
+    merge(a, l, m, u, s, b, out)
+    merge(a, m + 1, h, s, v, b, t + 1)
+
+
+def sort(a, b, lo, hi):
+    if hi - lo <= 2:
+        if hi - lo == 2 and a[lo] > a[lo+1]:
+            a[lo], a[lo+1] = a[lo+1], a[lo]
+        return
+    mid = hi - (hi - lo) // 2
+    sort(a, b, lo, mid)
+    sort(a, b, mid, hi)
+    merge(a, lo, mid, mid, hi, b, lo)
+    for i in range(lo, hi):
+        a[i] = b[i]
 
 
 if __name__ == "__main__":
-    assert p_fib_metrics(4) == (17, 8)
-    for n in range(0, 25):
-        assert p_fib(n) == fib_serial(n)
-
-    rng = random.Random(26)
-    for t in range(200):
-        n = rng.randint(1, 40)
-        A = [[rng.random() for _ in range(n)] for _ in range(n)]
-        x = [rng.random() for _ in range(n)]
-        y = p_mat_vec(A, x)
-        y2 = [sum(A[i][j] * x[j] for j in range(n)) for i in range(n)]
-        assert all(abs(u - v) < 1e-9 for u, v in zip(y, y2)), t
-
-    for t in range(60):
-        n = rng.randint(1, 16)
-        A = [[rng.random() for _ in range(n)] for _ in range(n)]
-        B = [[rng.random() for _ in range(n)] for _ in range(n)]
-        C = p_matrix_multiply(A, B)
-        D = [[sum(A[i][k] * B[k][j] for k in range(n)) for j in range(n)]
-             for i in range(n)]
-        assert all(abs(C[i][j] - D[i][j]) < 1e-9
-                   for i in range(n) for j in range(n)), t
-
-    for t in range(400):
-        n = rng.randint(1, 200)
-        a = [rng.randint(-200, 800) for _ in range(n)]
-        b = sorted(a)
-        p_merge_sort(a)
-        assert a == b, t
-
-    for t in range(200):
-        n1, n2 = rng.randint(0, 80), rng.randint(0, 80)
-        left = sorted(rng.randint(0, 500) for _ in range(n1))
-        right = sorted(rng.randint(0, 500) for _ in range(n2))
-        a = left + right
-        expect = sorted(a)
-        if n1 + n2 > 0:
-            p_merge(a, 0, n1 - 1, n1 + n2 - 1)
-        assert a == expect, t
-
-    print("all tests passed")
+    assert (fib(4), metrics(4)) == (3, (17, 8))
+    a, b = [[1, 3], [7, 5]], [[6, 8], [4, 2]]
+    y = [1, 3]
+    mat_vec(a, [6, 4], y)
+    assert y == [19, 65]
+    for method in (multiply, block_add):
+        c = [[1, 2], [3, 4]]
+        method(a, b, c)
+        assert c == [[19, 16], [65, 70]]
+    keys = [9, 1, 7, 3, 5, 8, 2, 6, 4]
+    sort(keys, [0] * len(keys), 0, len(keys))
+    assert keys == list(range(1, 10))
 ```
 
----
+## 读后自检与迁移
 
-## 八、复杂度速查 + 易混点对比
+1. **能否从几次测量发现矛盾？（26.1-4、26.1-6）** 若有 `c` 个完整步、`i` 个不完整步，每个不完整步至少做一单位工作，故 `Pc+i ≤ W`，且 `i ≤ S`。于是 `T_P = c+i ≤ W/P + (1−1/P)S`。若在理想贪心调度下声称 `T₄ = 80`、`T₆₄ = 10`，就有 `W ≤ 320`、`S ≤ 10`，因此 `T₁₀ ≤ 32 + 9 = 41`，不可能又测得 42。注意完整步**也可能**推进关键路径。
+2. **能把派生写成普通循环吗？（26-1）** 逐项相加时，二分派生的 `W = Θ(n)`、`S = Θ(lg n)`，并行度是 `Θ(n/lg n)`。若改成由一个父过程逐个派生长度 `g` 的连续小块，关键路径要付出派生链和单块串行计算两种代价。前者有 `⌈n/g⌉` 步，后者最长 `g` 步；跨度至少是两者的较大者，至多是两者之和，故 `S = Θ(⌈n/g⌉+g)`（`1 ≤ g ≤ n`）。`g = 1` 时并行度只剩常数；`g` 在 `√n` 附近才平衡这两项。
+3. **哪些循环下标真能独立？（26.1-8、26.2-5）** 原地转置只处理半边，每一轮交换一对不同位置，两层并行的 `W = Θ(n²)`、`S = Θ(lg n)`；若内层串行，`S = Θ(n)`。Floyd–Warshall 却要按允许的中间顶点 `k` 分层；让每层并行读上一张表、写下一张表，再汇合换表，可保无竞争，`W = Θ(n³)`、`S = Θ(n lg n)`。仅凭输出下标不同，不能忽略输入也可能被覆盖。
+4. **一定要全体中位数吗？（26.3-2）** 本章的较长段中位数只花常数时间取得，已经给出 `3n/4` 界。若要两路几乎等长，可用两个**有序**数组的秩选择（二分两边各取多少个），在对数时间找出联合中位数与切点；不要退回对无序数据做线性 `SELECT`。适当处理重复键后，合并仍是线性 work、最坏 `Θ(lg² n)` span。
+5. **归约只给一个总数，scan 怎样给所有前缀？（26-4）** 对有结合律的运算，先由叶向根记录区间值，再由根向叶传入每段之前的前缀；传给左段的值不变，传给右段时在右侧接上左段的总值。两遍各做线性工作、走对数深度。若为每个前缀单独做一次归约，work 变成 `Θ(n²)`。例如把左括号记 `+1`、右括号记 `−1`，总和为 0 且所有前缀非负，才是合法括号串。
+6. **同步也可能加出不必要的依赖（26-5）。** 设每格只依赖它上方、左方及左上方向的已知格。按象限先算左上，再并行右上与左下，最后右下，正确却要等整块完成。`W = Θ(n²)`，`S(n) = 3S(n/2)+Θ(1) = Θ(n^(lg 3))`。按反对角线看，同一条线上没有前后依赖，能看出整块屏障漏掉了哪些机会。
+7. **随机算法该平均什么？（26-6）** 对每次随机选择固定后的计算图应用 work/span 两个下界与贪心上界，再对两边取期望即可；比较总时间用 `E[W]/E[T_P]`，而不是让一次短小但加速比特别高的运行抬高 `E[W/T_P]`。
 
-### 8.1 速查表
+可用 [排序数组](https://leetcode.cn/problems/sort-an-array/) 和 [合并两个有序数组](https://leetcode.cn/problems/merge-sorted-array/) 检查串行归并的边界；后者原地从后向前写，与本章为了分给并行任务而使用独立输出区的要求不同。[一维数组的动态和](https://leetcode.cn/problems/running-sum-of-1d-array/) 给出了 scan 的串行规格；[斐波那契数](https://leetcode.cn/problems/fibonacci-number/) 则提醒人们，先消除重复工作，往往比给同一算法加核更有效。
 
-| 算法 | work `T₁` | span `T_∞` | 并行度 | 备注 |
-|------|------------|-----------------|--------|------|
-| P-FIB | `Θ(φⁿ)` | `Θ(n)` | `Θ(φⁿ/n)` | 教具，不要真拿它算斐波那契 |
-| P-MAT-VEC | `Θ(n²)` | `Θ(n)` | `Θ(n)` | 内层串行；内层归约后 span `Θ(lg n)` |
-| P-MATRIX-MULTIPLY | `Θ(n³)` | `Θ(n)` | `Θ(n²)` | 两层 parallel for |
-| P-MATRIX-MULTIPLY-RECURSIVE | `Θ(n³)` | `Θ(lg² n)` | `Θ(n³/lg² n)` | 八路 + 临时 `D` |
-| 并行 Strassen | `Θ(n^(lg 7))` | `Θ(lg² n)` | `Θ(n^(lg 7)/lg² n)` | work 更小，所以并行度略低 |
-| P-NAIVE-MERGE-SORT | `Θ(n lg n)` | `Θ(n)` | `Θ(lg n)` | 合并仍串行，几十核就顶死 |
-| **P-MERGE** | `Θ(n)` | `Θ(lg² n)` | `Θ(n/lg² n)` | 较长段中位数 + 二分切 |
-| **P-MERGE-SORT** | `Θ(n lg n)` | `Θ(lg³ n)` | `Θ(n/lg² n)` | 把 P-MERGE 代回去 |
-| 贪心调度 | — | — | — | `T_P ≤ T₁/P + T_∞`，≤ 2× 最优 |
-
-### 8.2 易混点对比
-
-| 易混点 | 辨析 |
-|-------|------|
-| spawn = 必须并行 | **可以**并行。核不够就串行跑，这正是串行投影成立的原因 |
-| 并行能减少 work | 不能。work = 单核总运算量，P-FIB 并行之后还是 `Θ(φⁿ)` |
-| `T_P` 的下标 | `T₁` = 1 核 = work；`T_∞` = 无限核 = span；`T_P` = `P` 核墙钟时间 |
-| 并行度 vs 加速比 | 并行度 `T₁/T_∞` 是加速比的上界，也是「再加核也完美不了」的核数门槛 |
-| 松弛度 < 1 | 核数已经超过并行度，完美线性加速不可能；再加核，加速比离 `P` 越来越远 |
-| `parallel for` 的下标 | 每轮一份独立副本，**不**构成竞争；竞争来自循环体写同一块内存 |
-| 内层也 parallel for 累加 `yᵢ` | P-MAT-VEC-WRONG：典型竞争。要并行内层必须私有部分和 / 归约树 |
-| 八路同时写 `C` 的同一块 | 竞争。一半写 `C`、一半写 `D`，sync 后再加 |
-| 朴素并行归并的 span | 每层串行 `Θ(n)` 的 merge，span 是 `Θ(n)` 不是 `Θ(lg n)` |
-| P-MERGE 的 pivot | 不是随机、也不是全体中位数，是**较长段**的中位数，保证 ≤ 3/4 |
-| FIND-SPLIT-POINT 空段 | `p>r` 时 `high=r+1=p=low`，直接返回 `p`，空段二分是安全的 |
-| 加粗叶子 | 降并行度、降常数；松弛度足够时线性加速还在（思考题 26-1 的 grain-size） |
-| 32 核更快 ⇒ 512 核更快 | 象棋课：work 降、span 升时，核一多就被 span 卡住 |
-
----
-
-## 九、LeetCode 题单 + 习题快问快答
-
-### 9.1 LeetCode 题单
-
-定位语：**不考手写 fork-join**。考的是本章算法的串行投影，以及「前缀和 = scan」这种可并行原语的思想。Java 里 `ForkJoinPool` / `parallelStream` 是本章模型的工业对应物，面试偶尔问工作窃取，不会让你默写 P-MERGE-AUX。
-
-| 题号 | 题目 | 难度 | 考点 |
-|-----|------|------|------|
-| 912 | 排序数组 | 中 | 归并的串行投影；本章说明「只并行递归、合并串行」并行度不够 |
-| 88 | 合并两个有序数组 | 简 | 串行 MERGE；P-MERGE 是它的并行版，面试默写仍用双指针 |
-| 21 | 合并两个有序链表 | 简 | 同上，结构换成链表 |
-| 23 | 合并 K 个升序链表 | 难 | 分治合并：两路 spawn 的串行投影 |
-| 509 | 斐波那契数 | 简 | **不要**提交 P-FIB；线性递推 / 矩阵幂。P-FIB 只用来理解 spawn |
-| 1480 | 一维数组的动态和 | 简 | scan / 前缀和的串行版（思考题 26-4） |
-| 303 | 区域和检索 | 简 | 前缀和预处理 = 一次 scan |
-| 304 | 二维区域和检索 | 中 | 二维前缀，stencil / 扫描的亲戚（思考题 26-5） |
-| 311 | 稀疏矩阵乘法 | 中 | 矩阵乘的建模；稠密版对应 26.2，稀疏要换数据结构 |
-| 53 | 最大子数组和 | 中 | 分治版 `T(n)=2T(n/2)+Θ(1)` 的 span 可到 `Θ(lg n)`，LC 用 Kadane 即可 |
-
-912 的实战简版就是第 2 章归并；真要在 Java 里并行排序，用本章第七节的 `pMergeSort`（小数组切到 `Arrays.sort`）。
-
-### 9.2 习题快问快答（第四版编号）
-
-- **26.1-1** 串行算法的 trace 是一条链：每条 strand 一个后继，work = span，并行度 = 1。
-- **26.1-2** 第 4 行也 spawn `P-FIB(n-2)`：trace 多一条「父过程蓝→橙」的继续边变成两条 spawn 边，橙 strand 不再包含一次调用。渐近 work / span / 并行度都不变（span 仍由较长孩子 `n-1` 决定，`Θ(n)`）。
-- **26.1-3** P-FIB(5)：work = 3 + 17 + 9 = 29（P-FIB(3) 的 work 用同样方法算是 9），span = 1 + max(8, 1+6) + 1 = 10，并行度 2.9。3 核贪心：每步取当前就绪 strand，完整步用满 3 核。
-- **26.1-4** 更紧的界 `T_P ≤ (T₁-T_∞)/P + T_∞`：完整步的总 work ≤ `T₁-T_∞`（关键路径上至少留 `T_∞` 份 work 给不完整步），故完整步 ≤ `(T₁-T_∞)/P`。
-- **26.1-6** 教授在撒谎。work 定律：`T₁ ≤ 4· 80 = 320`；span 定律：`T_∞ ≤ T₆₄=10`。代入 26.1-4：`T₁₀ ≤ (320-10)/10 + 10 = 41`，与声称的 42 矛盾。
-- **26.1-7** 每个 `yᵢ` 用一棵归约树求 `n` 项点积：work 仍 `Θ(n²)`，span `Θ(lg n)`（外层并行循环控制 `Θ(lg n)` + 归约 `Θ(lg n)`），并行度 `Θ(n²/lg n)`。部分和必须写在私有位置。
-- **26.1-8** P-TRANSPOSE：交换次数 `Θ(n²)` = work。外层 `parallel for j=2..n`、内层 `parallel for i=1..j-1`，span = `Θ(lg n)+Θ(lg n)=Θ(lg n)`，并行度 `Θ(n²/lg n)`。对角不交换，无竞争（每对 `(i,j)` 与 `(j,i)` 只被一轮碰到）。
-- **26.1-9** 内层改串行：最大一轮 `Θ(n)` 次交换，span `Θ(n)`，并行度 `Θ(n)`。
-- **26.1-10** 象棋两版一样快：`2048/P+1=1024/P+8⇒ P=1024/7≈ 146`。
-- **26.2-3** 每个 `c_ij` 对 `k` 做并行归约：三层都并行，span `Θ(lg n)`，work `Θ(n³)`。不能直接并行写 `c_ij`。
-- **26.2-5** Floyd-Warshall 的 `k` 层必须串行（第 `k` 层依赖第 `k-1` 层的全部格）；每层 `n²` 格可并行更新。work `Θ(n³)`，span `Θ(n lg n)`（`n` 层 × 两层并行循环 `lg n`），并行度 `Θ(n²/lg n)`。
-- **26.3-1** 加粗 P-MERGE 叶子：两段总长 ≤ 阈值时改走双指针串行 merge（第七节 `MERGE_CUTOFF`）。
-- **26.3-2** 用全体中位数（第 9 章）切，两段更均衡，span 仍 `Θ(lg² n)` 量级，常数更好，但每次切点是线性时间的 SELECT，work 的常数变差。
-
-### 9.3 思考题选
-
-- **26-1 并行循环的 grain-size**：二分派生并行度 `Θ(n)`；grain-size=1 的「循环里逐个 spawn」会让 span 变成 `Θ(n)`（spawn 链），并行度 `Θ(1)`。最优 grain-size 约等于「让叶子 work 盖过派生开销」，过大则并行度掉下去。
-- **26-2 去掉临时矩阵 `D`**：8 路里先 spawn 写 `C` 的 4 路（每块第一项），**sync**，再 spawn 写 `C` 的 4 路（第二项）。无竞争，work 仍 `Θ(n³)`。span：`M_∞(n)=2M_∞(n/2)+Θ(lg n)→Θ(n)`，并行度 `Θ(n²)`。`n=1000` 时约 `10⁶`，对比带 `D` 的 `10⁷`——核数 ≪ `10⁶` 时去掉 `D` 更划算。
-- **26-4 并行归约与 scan**：P-REDUCE 二分，`T₁=Θ(n)`，`T_∞=Θ(lg n)`。朴素 P-SCAN-1 对每个前缀单独 reduce，work `Θ(n²)` 太亏。标准两遍：upsweep 建区间和、downsweep 撒前缀（Blelloch scan），work `Θ(n)`、span `Θ(lg n)`。括号匹配：`(` → +1、`)` → −1，做 +scan，合法 ⟺ 全程前缀 ≥ 0 且总和 = 0。
-- **26-5 简单 stencil**（格子只依赖左上）：四块 `n/2`，先 `A₁₁`，再并行 `A₁₂∥ A₂₁`，最后 `A₂₂`。work `Θ(n²)`，span `T_∞(n)=3T_∞(n/2)+Θ(1)→Θ(n^(lg 3))≈Θ(n^(1.58))`，并行度 `o(n)`。fork-join 的同步结构吃掉了一部分固有并行度（固有并行度 `Θ(n)`，沿反对角线）。
-- **26-6 随机并行**：期望形式的 work / span 定律照写；加速比应定义为 `E[T₁]/E[T_P]` 而不是 `E[T₁/T_P]`（1% 的超高加速比会把后者抬飞）。P-RANDOMIZED-QUICKSORT 只并行两个递归、划分仍串行，期望 span 被划分的 `Θ(n)` 卡住，类似朴素并行归并。
-
-### 9.4 章末注记
-
-Graham 与 Brent 给出了「存在达到 `T₁/P+T_∞` 的调度」；Eager-Zahorjan-Lazowska 证明**任意贪心调度**都达到此界，并推广了用 work / span（他们不叫这个名字）分析并行算法的方法。Blelloch 在数据并行里把 span 叫做 depth。Blumofe-Leiserson 的**工作窃取**给出分布式调度 `E[T_P]≤ T₁/P+O(T_∞)`，Cilk / OpenCilk、Java ForkJoinPool、TBB、OpenMP task 都走这条路。顺序一致性由 Lamport 提出。本章伪代码直接对应 Cilk 的 `cilk_spawn` / `cilk_sync` / `cilk_for`。并行归并的思路来自 Akl。第三版里的排序网络与 PRAM 模型本版已删，换成更贴近多核实践的 fork-join。
-
----
-
-## 参考资料
-
-- Cormen, T. H., Leiserson, C. E., Rivest, R. L., & Stein, C. (2022). *Introduction to Algorithms* (4th ed.). MIT Press. Chapter 26: Parallel Algorithms, pp. 748–790.
-- Blumofe, R. D., & Leiserson, C. E. (1999). Scheduling multithreaded computations by work stealing. *JACM*.
-- Frigo, M., Leiserson, C. E., & Randall, K. H. (1998). The implementation of the Cilk-5 multithreaded language. *PLDI*.
-- Blelloch, G. E. (1996). Programming parallel algorithms. *Communications of the ACM*.
-- OpenCilk. https://www.opencilk.org/
+**出处。** 《算法导论》第四版第 26 章，印刷页 748–790。Graham 与 Brent 给出了达到 work/span 调度界的调度；Eager、Zahorjan 与 Lazowska 说明任意贪心调度都达到该界。章末还区分了这里的理想集中调度与 Blumofe、Leiserson 的随机工作窃取：后者在其模型下给出期望界 `E[T_P] ≤ W/P + O(S)`，不是某个 Java 任务的实测时间保证。[OpenCilk](https://www.opencilk.org/) 提供了与本章派生、同步和并行循环相对应的实现。

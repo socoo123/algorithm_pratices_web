@@ -1,0 +1,19 @@
+# 原书第 2 个时期，先处理新块 4，再查旧块 1 与 2，后者缺失概率为一半。
+...@reading-style
+grid-columns: 1
+vertical-gap: 8
+title: "块 4 到来：从 1、2、5 中等概率驱逐" {class: heading}
+vars: {row: {class: [group; strip]}}
+head: { ...${row}; first: "踢谁？"; next: "再查 1"; last: "再查 2" }
+a: { ...${row}; victim: "踢 1"; x: "缺失"; y: "½ 缺失" }
+b: { ...${row}; victim: "踢 2"; x: "命中"; y: "必缺失" }
+c: { ...${row}; victim: "踢 5"; x: "命中"; y: "必命中" }
+head.*.class: [cell; focus]
+a.*.class: [cell; outline]
+b.*.class: [cell; outline]
+c.*.class: [cell; outline]
+head.*.width: 127
+a.*.width: 127
+b.*.width: 127
+c.*.width: 127
+prob: "查 2 缺失的概率：(½ + 1 + 0) / 3 = ½" {class: note}

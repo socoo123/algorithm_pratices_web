@@ -1,0 +1,23 @@
+# 每轮只交换未定后缀里的元素；示例产生排列 2、3、1 的概率为 1/6。
+...@reading-style
+grid-rows: 3
+horizontal-gap: 10
+vertical-gap: 8
+
+classes.step_label: {width: 186; height: 42}
+
+start: "起点" {class: [heading; step_label]}
+r0: {
+  class: [group; strip]
+  a: 1 {class: [cell; outline]}; b: 2 {class: [cell; outline]}; c: 3 {class: [cell; outline]}
+}
+first: "第 1 位与第 2 位换" {class: [note; step_label]}
+r1: {
+  class: [group; strip]
+  a: 2 {class: [cell; focus]}; b: 1 {class: [cell; outline]}; c: 3 {class: [cell; outline]}
+}
+second: "第 2 位与第 3 位换" {class: [note; step_label]}
+r2: {
+  class: [group; strip]
+  a: 2 {class: [cell; focus]}; b: 3 {class: [cell; focus]}; c: 1 {class: [cell; outline]}
+}

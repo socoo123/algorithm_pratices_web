@@ -1,897 +1,562 @@
-# 第 20 章：基本图算法（Elementary Graph Algorithms）——深度版
+# 第二十章：基本图算法（Elementary Graph Algorithms）
 
-## 一、开篇定位
+从同一个顶点出发，先走完身边的一圈，再向外扩张，能找到**边数最少的路径**；沿一条路尽量走到底，回头时记录谁先结束，却能判断**依赖次序和哪些顶点互相可达**。两种搜索都只需线性时间，为什么得到的证据如此不同？
 
-本章是**整个 Part VI（图算法）的基石**，回答两个问题：图怎么存（邻接表 / 邻接矩阵），图怎么搜（BFS / DFS）。后面五章全部建立在本章之上：
+按第四版印刷页阅读：**20.1 图的表示**（549–554 页）先确定「扫一遍邻居」要花多少钱；**20.2 广度优先搜索**（554–563 页）用队列找距离；**20.3 深度优先搜索**（563–572 页）用调用栈记录发现和完成；**20.4 拓扑排序**（573–576 页）与 **20.5 强连通分量**（576–581 页）各用一次完成次序，但只有前者要求输入无环。章末思考题与注记在 581–584 页。
 
-- **第 21 章最小生成树**（Prim）与**第 22 章单源最短路**（Dijkstra）的「波前扩展」思想直接来自 BFS，只是把队列换成优先队列；
-- **拓扑排序**（20.4）与**强连通分量**（20.5）是 DFS 时间戳与边分类的两大经典应用；
-- 第 19 章的不相交集合（并查集）能判无向图连通性，但涉及**方向**（可达、环、SCC）就必须靠本章的搜索。
-
-做题定位：BFS/DFS 是 LeetCode 图题的绝对主力（200 岛屿、994 腐烂橘子、785 二分图），拓扑排序对应 207/210 课程表系列，SCC 直接题少但「缩点成 DAG」是难题常用手段。
-
-**本章主线**：表示法 → BFS（按层搜，顺便拿到无权最短路径）→ DFS（按深搜，顺便拿到时间戳和边分类）→ 用 DFS 的两个成果分别解决拓扑排序与 SCC。
+记图为 `G = (V, E)`，以下用 `n` 表示顶点数、`m` 表示边数；`u → v` 是一条有向边，`u ⇝ v` 是一条路径（可以长为 0）。第 19 章的并查集能维护无向图的连通关系，却不能把有向边当成「合并两端」来判断互达。这里的搜索也将成为理解 Prim 和 Dijkstra 算法的起点，但那两种算法选取下一个顶点的依据并非 BFS 的层数。
 
 ---
 
-## 二、图的表示（20.1）
+## 20.1 图的表示：问的是查边，还是枚举邻居？
 
-### 2.1 邻接表 vs 邻接矩阵
+**邻接表**给每个顶点留一个表头，`Adj[u]` 只列从 `u` 一步能到达的顶点；有向图列出边，不自动补反向边。**邻接矩阵**先给顶点编号，`A[u,v] = 1` 表示这条边存在，否则为 0。原书图 20.1 是一张 5 个顶点、7 条边的无向图，编号 1–5；为方便复算，下表把每行邻居按编号升序列出（顺序不是图的一部分）。
 
-以原书 Figure 20.1(a) 的无向图为例（5 顶点 7 边）：
+![五个顶点的无向图，双圈顶点 2 分别连接 1、3、4、5](/clrs/figures/20-adjacency-graph.svg)
 
-```mermaid
-graph LR
-    n1(("1"))
-    n2(("2"))
-    n3(("3"))
-    n4(("4"))
-    n5(("5"))
-    n1 --- n2
-    n1 --- n5
-    n2 --- n3
-    n2 --- n4
-    n2 --- n5
-    n3 --- n4
-    n4 --- n5
+图 1｜从双圈顶点 2 出发能沿四条边走一步；因此下面第 2 行有四个邻居，也有四个 1。双圈不表示自环。
 
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef normal fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    class n1 start
-    class n2,n3,n4,n5 normal
-```
+| 顶点 u | Adj[u] | A 的第 u 行（列 1、2、3、4、5） |
+|---|---|---|
+| 1 | 2, 5 | `0 1 0 0 1` |
+| 2 | 1, 3, 4, 5 | `1 0 1 1 1` |
+| 3 | 2, 4 | `0 1 0 1 0` |
+| 4 | 2, 3, 5 | `0 1 1 0 1` |
+| 5 | 1, 2, 4 | `1 1 0 1 0` |
 
-同一图的两种存法：
+无向边 `{2,5}` 在 `Adj[2]` 和 `Adj[5]` 中各贡献一项，矩阵则同时置 `A[2,5]`、`A[5,2]` 为 1。因此无向图表项总数是 `2m`（本例 14），矩阵关于主对角线对称，可以只存含对角线的上三角，但空间量级不变。有向边只贡献一个表项；有向自环 `u → u` 占一个对角元。
 
-| 顶点 | 邻接表 Adj |  | 邻接矩阵第 u 行 |
-|-----|-----------|---|----------------|
-| 1 | 2, 5 |  | 0 1 0 0 1 |
-| 2 | 1, 3, 4, 5 |  | 1 0 1 1 1 |
-| 3 | 2, 4 |  | 0 1 0 1 0 |
-| 4 | 2, 3, 5 |  | 0 1 1 0 1 |
-| 5 | 1, 2, 4 |  | 1 1 0 1 0 |
+| 操作 | 普通邻接表（顺序扫描） | 邻接矩阵 |
+|---|---|---|
+| 存储 | `Θ(n+m)`，孤立点也要有表头 | `Θ(n²)`，与边数无关；无权矩阵可按位存 |
+| 问 `u → v` 是否存在 | 最坏 `Θ(1 + deg⁺(u))` | `Θ(1)`，直接定位 |
+| 枚举 u 的全部邻居 | `Θ(1 + deg⁺(u))` | `Θ(n)`，包括检查 0 |
+| 枚举全图的边 | `Θ(n+m)` | `Θ(n²)` |
 
-| 特性 | 邻接表 | 邻接矩阵 |
-|-----|-------|---------|
-| 空间 | **Θ(V + E)** | **Θ(V²)** |
-| 判断边 (u,v) 是否存在 | O(degree(u)) | **O(1)** |
-| 遍历 u 的所有邻居 | O(degree(u)) | O(V) |
-| 适用 | **稀疏图**（绝大多数算法默认） | 稠密图 / 频繁查边 |
+`deg⁺(u)` 是出度，无向图用度数。稀疏图且常遍历邻居，用表；图稠密，或大量问题只是「这两个顶点是否相邻」，矩阵可能更合适。用链表又不缓存长度，**连出度也要数表项**；动态数组若存长度，全体出度只需 `Θ(n)`，但算全体入度仍须扫每个表项，给终点计数。带权时表项存 `(v, w)`，矩阵存权值；若允许零权边，不能同时用 0 表示无边。顶点的 `u.d`、`u.π` 是属性，不必塞进所有相邻顶点的副本；按编号用平行数组即可。
 
-要点：
-
-- 有向图邻接表长度之和 = |E|；无向图 = 2|E|（边存两次）。
-- 无向图的邻接矩阵**沿主对角线对称**（A = Aᵀ），可只存上三角省一半空间。
-- 两种表示都能扩展带权图：邻接表在邻居旁存权重，矩阵直接存 w(u,v)。
-- 顶点的属性（颜色、d、π）用**平行数组**存即可：`color[u]`、`d[u]`、`pi[u]`，不需要真的给顶点建对象。
-- BFS/DFS 若改用邻接矩阵输入，时间从 Θ(V+E) 退化为 **Θ(V²)**（习题 20.2-4）。
-
-> **转置图** G^T：把所有边 (u,v) 反向成 (v,u)。邻接表版 Θ(V+E)，矩阵版 = Aᵀ（习题 20.1-3）。20.5 节 SCC 要用它。
+**转置图 `Gᵀ`** 保留全部顶点，只翻转边。邻接表先建 `n` 个空表，再对每个 `v ∈ Adj[u]` 把 `u` 加进 `Adjᵀ[v]`，时间和新图空间都是 `Θ(n+m)`；矩阵则交换行列，显式构造耗时 `Θ(n²)`。翻转把「我能到谁」变成「谁能到我」，这是 20.5 的关键。
 
 ---
 
-## 三、广度优先搜索 BFS（20.2）
+## 20.2 广度优先搜索：第一次发现就是最少边数
 
-### 3.1 直觉：一圈一圈扩散的波纹
+从一个已知源点 `s` 出发，BFS 最小化的是**边数**。若边权全为 1（或同一正常数），边数最少也就意味着总权重最小；任意权重则不作此保证。设真实距离 `δ(s,v)` 是所有 `s ⇝ v` 路径中最少的边数：源点为 0，不可达为 `∞`。BFS 在有向或无向图上都适用；有向图只能顺出边走。
 
-从源点 s 出发，先发现距离 1 的所有顶点，再发现距离 2 的……像水面波纹。实现上只用**一个 FIFO 队列**：任意时刻队列里装着「一段距离 k 的顶点 + 一段距离 k+1 的顶点」，分界处就是搜索的**波前（frontier）**。
+### 队列中存着哪两层？
 
-顶点三色（和 DFS 通用）：
+白色表示未发现，灰色表示已发现、尚未扫完邻居，黑色表示已扫完。下面保留书中过程名，顶点是名字，不要求名字从 1 开始。
 
-```mermaid
-flowchart LR
-    W["WHITE<br/>未发现"] -->|"被发现<br/>入队"| G["GRAY<br/>在队列中（波前）"]
-    G -->|"邻接表扫描完<br/>出队"| B["BLACK<br/>完成"]
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef process fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef done fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class W start
-    class G process
-    class B done
-```
-
-### 3.2 伪代码（CLRS 1-indexed）
-
-```
+```text
 BFS(G, s)
-1  for each vertex u ∈ G.V - {s}
-2      u.color = WHITE
-3      u.d = ∞                // 到 s 的距离
-4      u.π = NIL              // 前驱
-5  s.color = GRAY
-6  s.d = 0
-7  s.π = NIL
-8  Q = ∅                      // FIFO 队列
-9  ENQUEUE(Q, s)
-10 while Q ≠ ∅
-11     u = DEQUEUE(Q)
-12     for each vertex v in G.Adj[u]    // 搜索 u 的邻居
-13         if v.color == WHITE          // v 正被发现
-14             v.color = GRAY
-15             v.d = u.d + 1
-16             v.π = u
-17             ENQUEUE(Q, v)            // v 进入波前
-18     u.color = BLACK                  // u 退出波前
+    for each vertex u in G.V
+        u.color = WHITE; u.d = ∞; u.π = NIL
+    s.color = GRAY; s.d = 0
+    Q = an empty FIFO queue
+    ENQUEUE(Q, s)
+    while Q is not empty
+        u = DEQUEUE(Q)
+        for each v in G.Adj[u]
+            if v.color == WHITE
+                v.color = GRAY; v.d = u.d + 1; v.π = u
+                ENQUEUE(Q, v)
+        u.color = BLACK
 ```
 
-### 3.3 一次完整 trace（对应 Figure 20.3 的搜索过程）
+每次**检查 while 条件时**，队列恰含灰点。不要把这个不变式说成「每个时刻都一样」：刚出队的 `u` 仍是灰色，扫完才变黑。发现 `v` 时立即标灰、设置距离和前驱，**不是等出队才标**，否则两个邻居可能把同一个白点送进队列两次。
 
-9 顶点的无向图，源点 s。分层着色（颜色 = 距离 s 的层数）：
+原书图 20.3 有九个顶点。下面完整给出同一张无向图的邻接表，每两列是一组「顶点、邻居」，邻居按字母序；例如 `u` 与 `v` 都邻接 `y`，但谁先出队，谁才可能成为它的前驱。
 
-```mermaid
-graph TD
-    s(("s<br/>d=0"))
-    r(("r<br/>d=1"))
-    u(("u<br/>d=1"))
-    v(("v<br/>d=1"))
-    t(("t<br/>d=2"))
-    w(("w<br/>d=2"))
-    y(("y<br/>d=2"))
-    x(("x<br/>d=3"))
-    z(("z<br/>d=3"))
-    s --- r
-    s --- u
-    s --- v
-    r --- t
-    r --- w
-    v --- y
-    w --- x
-    y --- z
+| 顶点 | 邻居 | 顶点 | 邻居 | 顶点 | 邻居 |
+|---|---|---|---|---|---|
+| r | s, t, w | s | r, u, v | t | r, u |
+| u | s, t, y | v | s, w, y | w | r, v, x, z |
+| x | w, y, z | y | u, v, x | z | w, x |
 
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef layer1 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef layer2 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef layer3 fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class s start
-    class r,u,v layer1
-    class t,w,y layer2
-    class x,z layer3
-```
+| 本轮处理 u | 首次发现的顶点（距离） | 扫完整行后 Q：队头在左 |
+|---|---|---|
+| 初始化 | s(0) | `s` |
+| s | r(1), u(1), v(1) | `r u v` |
+| r | t(2), w(2) | `u v t w` |
+| u | y(2) | `v t w y` |
+| v | 无，w 和 y 均已发现 | `t w y` |
+| t | 无 | `w y` |
+| w | x(3), z(3) | `y x z` |
+| y | 无，x 已发现 | `x z` |
+| x | 无 | `z` |
+| z | 无 | 空 |
 
-队列演变（读法：每行是「出队一个顶点」后队列的样子）：
+![BFS 前驱树：s 的孩子为 r、u、v；r 发现 t、w，u 发现 y，w 发现 x、z](/clrs/figures/20-bfs-tree.svg)
 
-| 出队 | 队列（队头 → 队尾） | 本轮新发现（d 值） |
-|-----|--------------------|-------------------|
-| —   | **s** | s(0) |
-| s   | r, u, v | r(1), u(1), v(1) |
-| r   | u, v, t, w | t(2), w(2) |
-| u   | v, t, w | — |
-| v   | t, w, y | y(2) |
-| t   | w, y | — |
-| w   | y, x | x(3) |
-| y   | x, z | z(3) |
-| x   | z | — |
-| z   | （空，结束） | — |
+图 2｜只画**首次发现**的八条边，箭头由前驱指向孩子，数字是距 `s` 的边数。比如原图有 `y—x`，却不是树边：`w` 已先发现 `x`。改变同层邻居的扫描顺序可能改变树，但不会改变距离。
 
-**观察**：队列里的 d 值永远形如 `1,1,1,2,2`——**一段 k 紧跟一段 k+1**（引理 20.3）。这正是 BFS 按距离分层的确证。
+### 为什么不会漏掉更短的路？
 
-### 3.4 为什么 BFS 算的是最短路径
+1. **已写入的距离不会太小**（引理 20.1–20.2）。任意边 `u → v` 都有 `δ(s,v) ≤ δ(s,u)+1`。每个有限的 `d[v]` 又都有实际路径作证：沿 `π` 回溯到源点，每步距离减 1。所以 `d[v] ≥ δ(s,v)`，不可达者不会凭空获得有限值。
+2. **FIFO 使距离不倒退**（引理 20.3、推论 20.4）。若队头距离为 `k`，队列形如「若干 `k`，接零个或若干 `k+1`」。取走队头不破坏顺序，而这轮所有新顶点都以 `k+1` 追加。由初始队列 `[s]` 归纳，入队与出队的距离序列各自非递减。
+3. **距离也不会太大**（定理 20.5）。若有算错的可达顶点，选真实距离最小的一个 `v`。在其一条最短路上，紧前点 `u` 更近，因此 `d[u] = δ(s,u)`，一定会出队。扫到 `v` 时若仍是白色，直接得到正确的 `d[u]+1`；若早已发现，它的前驱一定不晚于本轮的 `u` 被处理，给出的距离至多 `d[u]+1`。两种情况都与「太大」矛盾。
 
-记 δ(s, v) 为 s 到 v 的最少边数（不可达为 ∞）。两个事实拼出正确性（定理 20.5：**v.d = δ(s, v)**）：
+前驱子图只收 `s` 和从 `s` 可达的顶点；每个非根恰有一个前驱，沿前驱距离严格递减，不可能成环。这就是**广度优先树**（引理 20.6），树上从根到每个顶点的唯一路径是原图的**一条**最短路，不是所有最短路。例如 `z ← w ← r ← s` 倒过来得到 `s → r → w → z`，长度 3。
 
-1. 沿任何边 (u, v) 都有 δ(s, v) ≤ δ(s, u) + 1（先最短路到 u 再多走一步），而 BFS 赋的正是 v.d = u.d + 1，所以 v.d 永远不会**小于**真实距离；
-2. 队列中 d 值单调（上面的 k,…,k,k+1,…,k+1 形态），先出队的顶点距离不比后出队的大，所以没有任何顶点能拿到比「先到先服务」更小的 d。
-
-前驱属性 π 构成**广度优先树**：从 s 到 v 沿 π 回溯，就是一条最短路径。打印路径一行递归：
-
-```
+```text
 PRINT-PATH(G, s, v)
-1  if v == s
-2      print s
-3  elseif v.π == NIL
-4      print "no path from s to v"
-5  else PRINT-PATH(G, s, v.π)
-6      print v
+    if v == s
+        print s
+    elseif v.π == NIL
+        print "no path"
+    else
+        PRINT-PATH(G, s, v.π)
+        print v
 ```
 
-> BFS 树可能随邻接表顺序不同而不同，但 **d 值与顺序无关**（习题 20.2-5）。
+检查 `v == s` 要在检查空前驱之前，源点到自身的路径是 `[s]`。这里的 `π` 必须是以同一个 `s` 为源得到的前驱表。打印耗时与输出顶点数成正比；下面的实现用一次回溯加一次反转，避免递归中反复复制整条路径。
 
-### 3.5 复杂度
-
-每个顶点最多入队/出队一次（WHITE 检查保证），队列操作共 O(V)；每条邻接表只在顶点出队时扫一遍，合计 O(E)。**总计 Θ(V + E)**——对邻接表表示是线性的。
-
-LeetCode 标注：994 腐烂的橘子（多源 BFS：把所有初始腐烂橘子一起入队）、1091 二进制矩阵中的最短路径、127 单词接龙、785 判断二分图（BFS 二染色，即习题 20.2-7 摔跤手分组）。
+**代价**：初始化全部顶点；每个可达点只出入队一次，且只扫描可达点的邻接表。若这些表共有 `mᵣ` 个表项，实际时间为 `Θ(n+mᵣ)`，故一般写 `O(n+m)`，最坏 `Θ(n+m)`，额外空间 `O(n)`。矩阵输入若有 `r` 个可达点，要扫 `r` 行，耗时 `Θ(n+rn)`，最坏 `Θ(n²)`；源点孤立时不会去扫不连通区域的边。
 
 ---
 
-## 四、深度优先搜索 DFS（20.3）
+## 20.3 深度优先搜索：把一次调用记成一对括号
 
-### 4.1 直觉：一条路走到黑，碰壁再回溯
+BFS 的 `d` 是距离。DFS 的 `d` 是**发现时间**，`f` 是**完成时间**，不是另一种距离。每次从最新发现且还有邻居未查的顶点继续，孩子返回才恢复父亲的邻接表扫描。外层试遍所有顶点；找不到白邻居只结束当前调用，不一定结束全图搜索。因此 DFS 的前驱子图包含**全体顶点**，可能是一片森林。
 
-DFS 总是从**最新发现**且还有未探索边的顶点继续深挖，走不动了才回退。与 BFS 的两点关键区别：
-
-| | BFS | DFS |
-|---|-----|-----|
-| 数据源 | 单个源点 s | 主循环逐个顶点起搜 → 产出**森林**（多棵树） |
-| 记录 | d（距离）、π | **d（发现时间）、f（完成时间）**、π |
-| 数据结构 | 队列 | 递归（隐式栈） |
-| 典型用途 | 无权最短路 | 结构分析：环、拓扑序、SCC |
-
-时间戳是 DFS 的灵魂：全局时钟 time 从 0 起，每发现或完成一个顶点就 +1，所以 d、f 都是 1 到 2|V| 的整数，且 **u.d < u.f**。
-
-### 4.2 伪代码（CLRS 1-indexed）
-
-```
+```text
 DFS(G)
-1  for each vertex u ∈ G.V
-2      u.color = WHITE
-3      u.π = NIL
-4  time = 0
-5  for each vertex u ∈ G.V
-6      if u.color == WHITE
-7          DFS-VISIT(G, u)        // u 成为一棵新树的根
+    for each u in G.V
+        u.color = WHITE; u.π = NIL
+    time = 0                         // 本次 DFS 的所有树共用这个时钟
+    for each u in G.V
+        if u.color == WHITE
+            DFS-VISIT(G, u)
 
 DFS-VISIT(G, u)
-1  time = time + 1                // 刚发现 u
-2  u.d = time
-3  u.color = GRAY
-4  for each vertex v in G.Adj[u]  // 逐条探索边 (u, v)
-5      if v.color == WHITE
-6          v.π = u
-7          DFS-VISIT(G, v)
-8  time = time + 1
-9  u.f = time                     // u 完成
-10 u.color = BLACK
+    time = time + 1; u.d = time; u.color = GRAY
+    for each v in G.Adj[u]
+        if v.color == WHITE
+            v.π = u
+            DFS-VISIT(G, v)
+    time = time + 1; u.f = time; u.color = BLACK
 ```
 
-### 4.3 一次完整 trace（Figure 20.4）
+每个顶点恰有两个事件，时钟走过 `1..2n`，必有 `u.d < u.f`。灰点此时是从树根到当前顶点的一条**活动调用链**，不像 BFS 的灰点可能分布在不同分支。每个邻接表完整扫一回，时间 `Θ(n+m)`；属性和最深调用栈共 `O(n)`。若改用显式栈，栈帧要记「该顶点的下一个邻居」，所有邻居处理完**退栈时**才记 `f`；只把邻居一次性全部压栈并立刻记完成，得不到这里的括号结构。
 
-有向图，顶点 u,v,w,x,y,z，按字母序起搜。边上的字母是边分类（下一小节讲）：T=树边，B=后向边，F=前向边，C=交叉边。
+### 同一张图，读出时间戳和四类边
 
-```mermaid
-graph LR
-    u("u<br/>1/8")
-    v("v<br/>2/7")
-    y("y<br/>3/6")
-    x("x<br/>4/5")
-    w("w<br/>9/12")
-    z("z<br/>10/11")
-    u -->|"T"| v
-    v -->|"T"| y
-    y -->|"T"| x
-    x -->|"B"| v
-    u -->|"F"| x
-    w -->|"C"| y
-    w -->|"T"| z
-    z -->|"B"| z
+原书图 20.4 是图 20.2 的有向图换名：`1,2,3,4,5,6` 对应 `u,v,w,x,y,z`。本次按 `u,v,w,x,y,z` 尝试起树，邻居固定为 `u: v,x；v: y；w: y,z；x: v；y: x；z: z`。
 
-    classDef treeA fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef treeB fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    class u,v,y,x treeA
-    class w,z treeB
-```
+| 时刻 | 刚发生的事 | 为什么继续／返回 |
+|---|---|---|
+| 1, 2, 3, 4 | 发现 u, v, y, x | 连续沿白邻居递归 |
+| 5, 6, 7, 8 | 完成 x, y, v, u | x 看见灰色 v；回到 u 后发现 x 已黑 |
+| 9, 10 | 外层从 w 再起树，发现 z | w 先看见已黑的 y，再走向白色 z |
+| 11, 12 | 完成 z, w | z 的自环指向它自己，此时 z 是灰色 |
 
-（u~x 是一棵深度优先树，w~z 是另一棵。顶点标签为 d/f。）
+![两棵 DFS 树及发现完成时间：u 1/8、v 2/7、y 3/6、x 4/5；w 9/12、z 10/11](/clrs/figures/20-dfs-forest.svg)
 
-### 4.4 括号定理：时间戳里藏着祖孙关系
+图 3｜框内是 `d/f`，只画树边。第一棵树的时间段 `[1,8]` 包住了三个后代的时间段；第二棵树从 9 才开始。比如从 w 确实能到 y，但 y 不可能是 w 的后代。
 
-**括号定理（定理 20.7）**：任意两个顶点 u、v，区间 [u.d, u.f] 与 [v.d, v.f] 只有三种关系：
+**括号定理（20.7）**：两个不同顶点的闭区间 `[d,f]` 只能彼此分离，或一个严格包含另一个。一旦在 `u` 的调用中进入 `v`，就必须先退完 `v` 才能退出 `u`；若 `u` 已退出才发现 `v`，两段不相交。因此 `v` 是 `u` 的真后代，当且仅当 `u.d < v.d < v.f < u.f`（推论 20.8）。原书图 20.5 还有并列子树：`(s (z (y (x x) y) (w w) z) s) (t (v v) (u u) t)`。从左到右数 1–16，`y:[3,6]` 与 `w:[7,8]` 同在 `z:[2,9]` 之内，却互不包含。
 
-1. **完全分离** —— 互不为祖先后代（在不同子树/树）；
-2. **[u.d, u.f] 包含 [v.d, v.f]** —— v 是 u 的后代；
-3. 反之亦然。
+**白路径定理（20.9）**：在刚发现 `u`（给 `u.d` 赋值、尚未将 `u` 染灰）的瞬间，存在从 `u` 到 `v` 的全白路径，当且仅当 `v` 最终是 `u` 的后代（允许 `v=u`）。若站在 `u` 已变灰的下一瞬叙述，只要求路径上**除起点外**全白。一个方向看树路径即可；反向若有例外，取白路径上第一个不进子树的顶点，其前一点在子树内，扫描这条边之前或当时就会发现它，而且 `u` 还没完成，矛盾。只说「可达」不够：图 3 中从 w 到 y 的路就不是白路径。
 
-把「发现 u」想成打印 `(u`、「完成 u」想成打印 `u)`，整个 DFS 输出一个合法括号串。Figure 20.5 的例子（8 顶点）：
+| 探索有向边 `p → q` 时 q 的状态 | 分类与事后判据 | 上例中的边 |
+|---|---|---|
+| 白：这条边发现 q | **树边 T**，`π[q]=p` | u→v、v→y、y→x、w→z |
+| 灰：q 在当前栈上 | **后向边 B**，`q.d ≤ p.d < p.f ≤ q.f`，含自环 | x→v、z→z |
+| 黑，且 `p.d < q.d` | **前向边 F**，q 是真后代，但不是由此边发现 | u→x |
+| 黑，且 `q.d < p.d` | **交叉边 C**，`q.f < p.d`，可跨兄弟子树或不同树 | w→y |
 
-```
-(s (z (y (x x) y) (w w) z) s) (t (v v) (u u) t)
- 1  2  3  4   5 6  7   8 9 10  11 12  13 14  15 16
-```
-
-一行对应：s 的后代恰好是区间落在 (1,10) 内的 z、y、x、w；t 的子树是另一对括号。**嵌套 ⟺ 祖孙**（推论 20.8），判断「v 是不是 u 的后代」只需查 u.d < v.d < v.f < u.f。
-
-**白路径定理（定理 20.9）**：v 成为 u 的后代 ⟺ 发现 u 的那一刻，存在一条从 u 到 v 的全白顶点路径。直觉：u 变灰时那条路上全是没碰过的顶点，DFS 顺藤摸瓜必把它们全收进 u 的子树。这条定理是后面 SCC 正确性的支点。
-
-### 4.5 边的四分类
-
-DFS 探索边 (u, v) 的瞬间，看 **v 当时的颜色**即可分类：
-
-```mermaid
-flowchart TD
-    A["探索边 (u, v)"] --> B{"v 的颜色?"}
-    B -->|"WHITE"| C["树边<br/>v 被发现，进 u 的子树"]
-    B -->|"GRAY"| D["后向边<br/>v 是 u 的祖先 → 有环!"]
-    B -->|"BLACK"| E{"比较发现时间"}
-    E -->|"u.d < v.d"| F["前向边<br/>v 是 u 的后代（非树边）"]
-    E -->|"u.d > v.d"| G["交叉边<br/>跨子树 / 跨树"]
-
-    classDef process fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef bad fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2
-    classDef key fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    class A,B,E process
-    class C good
-    class D bad
-    class F,G key
-```
-
-为什么 GRAY 就是祖先：灰色顶点始终是递归栈上从根到当前点的一条链，指向灰色顶点 = 指向栈上的祖先。
-
-两个做题常用的推论：
-
-- **有向图有环 ⟺ DFS 产生后向边**（引理 20.11）——环检测的理论基础（LeetCode 207）。
-- **无向图的每条边非树边即后向边**（定理 20.10），没有前向/交叉边：无向边两个方向都在邻接表里，先扫到它的那个方向时另一端必然白（树边）或灰（后向边）。
-
-> 时间戳判据（习题 20.3-5）：树边/前向边 ⟺ u.d < v.d < v.f < u.f；后向边 ⟺ v.d ≤ u.d < u.f ≤ v.f；交叉边 ⟺ v.d < v.f < u.d < u.f。**注意边分类必须在 DFS 过程中按当时颜色判定**——DFS 跑完全员 BLACK，事后看颜色什么也得不到。
+树边与前向边具有同样的严格嵌套，仅看时间戳不能区分二者，还需前驱（这里同一对顶点没有平行边）。**无向图**中同一条边只按首次探索分类：要么发现白点，要么遇到栈上的祖先，所以只有树边和后向边（定理 20.10）。沿无向树边从孩子扫回父亲不是一个新的环；不要把同一条边的两个表项当作两条有向边来判环。
 
 ---
 
-## 五、拓扑排序（20.4）
+## 20.4 拓扑排序：按完成时间降序，不能按发现顺序
 
-### 5.1 问题与算法
+有向无环图（DAG）的拓扑序把**所有顶点**排成一列，使每条边 `u → v` 都有 `u` 在 `v` 前。约束是针对边，不是要求相邻位置之间有边。有向环会要求环首严格排在自己之前，所以有环时无解。
 
-**拓扑排序**：把 DAG（有向无环图）的顶点排成一行，使每条边 (u, v) 都满足 u 在 v 左边。任务调度、编译依赖、课程先修（LeetCode 207/210）都是它。
-
-算法简单到出人意料：
-
-```
-TOPOLOGICAL-SORT(G)
-1  call DFS(G) 计算每个顶点的完成时间 v.f
-2  每个顶点完成时，插到链表头部
-3  return 链表                // 即 finish 时间的降序
+```text
+TOPOLOGICAL-SORT(G)                 // 书中前提：G 是 DAG
+    L = empty list
+    run DFS(G), inserting each vertex at the head of L when it finishes
+    return L
 ```
 
-**正确性一句话**（定理 20.12）：对任意边 (u, v)，探索它时 v 不可能是灰色（否则 (u,v) 是后向边 → 有环，与 DAG 矛盾）；v 白则成为 u 的后代，v.f < u.f；v 黑则 v.f 已定而 u.f 尚未赋值，也有 v.f < u.f。所以**按 f 降序排，所有边都从左指向右**。
+**为什么可以倒着读完成事件？** 有向图无环当且仅当 DFS 没有后向边（引理 20.11）。若有后向边，沿祖先到当前点的树路径再走此边就闭环；反过来，取环上最先被发现的点 `v`，从它沿环到紧前点 `u` 当时有白路径，所以 `u` 在它的子树中，`u → v` 就是后向边。自环也满足这个判据。
 
-### 5.2 原书穿衣例（Figure 20.7）
+对 DAG 的任意边 `u → v`，扫描时 `v` 不可能灰。若白，先递归做完 `v` 才回 `u`；若黑，`v` 已做完而 `u` 尚未退出。两种情况都有 `v.f < u.f`，于是降序保证每条边都向前（定理 20.12）。完成时头插，或尾部追加、末尾一次反转，都是 `Θ(n+m)`；不需要另做 `O(n log n)` 的比较排序。对任意有向图也能列出完成逆序，**但它未必是拓扑序**；面向未知输入的函数应检测后向边、拒绝环。
 
-Bumstead 教授穿衣：边 (u, v) 表示「u 必须先于 v」。顶点标注为 d/f。
+![穿衣 DAG：内裤先于长裤与鞋，长裤先于鞋与腰带，袜子先于鞋，衬衫先于领带与腰带，后两者先于外套；手表独立](/clrs/figures/20-clothing-dag.svg)
 
-```mermaid
-graph TD
-    shirt("shirt<br/>1/8")
-    tie("tie<br/>2/5")
-    jacket("jacket<br/>3/4")
-    belt("belt<br/>6/7")
-    watch("watch<br/>9/10")
-    undershorts("undershorts<br/>11/16")
-    pants("pants<br/>12/15")
-    shoes("shoes<br/>13/14")
-    socks("socks<br/>17/18")
-    shirt --> tie
-    shirt --> belt
-    tie --> jacket
-    belt --> jacket
-    undershorts --> pants
-    undershorts --> shoes
-    pants --> belt
-    pants --> shoes
-    socks --> shoes
+图 4｜原书图 20.7 的九个物件。只画实际的九条约束，虚框手表没有入边或出边；没有箭头并不一定代表可交换，还要留意间接依赖。
 
-    classDef done fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class shirt,tie,jacket,belt,watch,undershorts,pants,shoes,socks done
-```
+在图 4 中，依次从仍为白色的衬衫、手表、内裤、袜子起树；衬衫先试领带再试腰带，内裤先试长裤再试鞋，长裤先试腰带再试鞋。完成次序如下：
 
-按 f 降序排开（即 Figure 20.7(b)）——所有边一律从左到右：
+| 树根 | 本树中的完成事件（括号为 f） |
+|---|---|
+| 衬衫 | 外套(4)、领带(5)、腰带(7)、衬衫(8) |
+| 手表 | 手表(10) |
+| 内裤 | 鞋(14)、长裤(15)、内裤(16) |
+| 袜子 | 袜子(18) |
 
-```mermaid
-graph LR
-    socks("socks 18") --> undershorts("undershorts 16") --> pants("pants 15") --> shoes("shoes 14")
-    shoes ~~~ watch("watch 10") --> shirt("shirt 8") --> belt("belt 7") --> tie("tie 5") --> jacket("jacket 4")
+倒过来即 **袜子、内裤、长裤、鞋、手表、衬衫、腰带、领带、外套**。例如鞋必须晚于袜子和长裤，符合；它排在手表之前，却不要求先穿鞋才能戴手表。这是**一个**拓扑序，手表单独移到开头仍合法；链式依赖则可能只有一个拓扑序。
 
-    classDef done fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class socks,undershorts,pants,shoes,watch,shirt,belt,tie,jacket done
-```
+### 另一条路：Kahn 入度法（习题 20.4-5）
 
-（`~~~` 处表示两个顶点间无边，仅为排版连续。watch 与谁都不冲突，位置由 f 决定。）
-
-### 5.3 Kahn 入度法（习题 20.4-5，实战更常用）
-
-DFS 法假定输入是 DAG；**Kahn 算法**顺手就能判环，写业务代码时更稳：
-
-1. 统计每个顶点入度，入度 0 者入队；
-2. 反复：出队 u 并输出，u 的每个出边邻居入度减 1，减到 0 即入队；
-3. 若输出顶点数 < |V|，说明剩下的顶点都卡在环上 → **图有环**。
-
-LeetCode 标注：207 课程表（判环即可）、210 课程表 II（要输出序）、802 找到最终的安全状态（反向图 + 拓扑）、2192 节点的所有祖先、2050 并行课程 III（拓扑 + DP）。
+把全体入度为 0 的点入队。每次输出一个 `u`，对每条 `u → v` 将 `v` 的剩余入度减 1，**刚减到 0** 才入队。不变式是：入度计数等于来自**尚未输出**顶点的边数；零入度表示所有先决条件已经满足。非空 DAG 总有零入度点，否则不断逆着入边走，有限个顶点必重复而成环。若队列已空但仍有顶点没输出，剩余图必含环，**并非剩下的每个点都在环上**：`a → b → a` 再加 `b → c`，`c` 不在环上，同样无法输出。统计一次、删除一次，时间 `Θ(n+m)`，额外空间 `Θ(n)`。
 
 ---
 
-## 六、强连通分量 SCC（20.5）
+## 20.5 强连通分量：为什么换图，还要换起点顺序？
 
-### 6.1 定义与分量图
+强连通分量（SCC）是按包含关系**极大**的互达顶点集：任意两点之间两个方向都有路径。极大不是「全图最大」；每个顶点到自身有零长路径，无需自环也能自成分量。互达是一种等价关系，SCC 把所有顶点划分成不交的组。缩每组为一个点，只保留不同组之间的有向边、合并重复边，得到**分量图**。它必是 DAG：若跨组还能绕回来，用各组内的路径串接，环上的组本应是同一组（引理 20.13）。
 
-**强连通分量**（SCC）：有向图中极大的顶点集 C，其中任意两点 u、v 互相可达（u⇝v 且 v⇝u）。
-
-**转置图** G^T：所有边反向。G 与 G^T 的 SCC 完全相同（互达关系对称）。
-
-把所有 SCC 各缩成一个点，得到**分量图 G^SCC**——它**必为 DAG**（引理 20.13：若分量间有环，环上的分量就合并成一个更大的 SCC 了，与极大性矛盾）。
-
-### 6.2 Kosaraju-Sharir 算法：两遍 DFS
-
-```
+```text
 STRONGLY-CONNECTED-COMPONENTS(G)
-1  call DFS(G) 计算每个顶点的完成时间 u.f
-2  创建 G^T
-3  call DFS(G^T)，但主循环按 u.f 降序选择根
-4  第 3 步得到的每棵深度优先树 = 一个 SCC
+    run DFS on G; record vertices as they finish
+    build Gᵀ; mark all vertices unvisited for this new search
+    for each u in reverse of the first pass's finish order
+        if u is still unvisited
+            run DFS-VISIT on Gᵀ from u
+            output the vertices of this new tree as one component
 ```
 
-**为什么对**（直觉版）：把每个 SCC 看成一个超级点，f(C) = 该分量里最大的 f。可以证明（引理 20.14 + 推论 20.15）：**f 最大的分量，在 G^T 中没有通向任何未访问分量的边**。于是第二遍 DFS 从 f 最大的顶点出发，在 G^T 里只能转遍自己那个分量，一步都「漏」不出去；每棵树恰好一个 SCC。换个角度：第二遍 DFS 相当于按**拓扑序**逐个收割分量图里的分量。
+第二遍只规定**外层选根**顺序：已访问的跳过；树内仍然顺转置邻接表走。不是在 `Gᵀ` 上再排一次完成时间，也不是对有环原图求拓扑序。翻转所有边不会改变互达关系，但会翻转所有跨分量的方向。
 
-### 6.3 完整示例（Figure 20.9）
+![原书图 20.9 的八个顶点与有向边，a、b、e 成环，c 与 d、f 与 g 两两互达，h 有自环](/clrs/figures/20-scc-graph.svg)
 
-原图 G，顶点标注第一遍 DFS 的 d/f；同色区域为一个 SCC（{a,b,e} / {c,d} / {f,g} / {h}）：
+图 5｜双向箭头表示相反的两条边，`h ↺` 表示 `h → h`。例如 `b` 能走到 `c`，从 `c` 却回不到 `b`，所以它们不能合并。
 
-```mermaid
-graph TD
-    a("a<br/>13/14")
-    b("b<br/>11/16")
-    c("c<br/>1/10")
-    d("d<br/>8/9")
-    e("e<br/>12/15")
-    f("f<br/>3/4")
-    g("g<br/>2/7")
-    h("h<br/>5/6")
-    a --> b
-    b --> c
-    b --> e
-    b --> f
-    c --> d
-    c --> g
-    d --> c
-    d --> h
-    e --> a
-    e --> f
-    f --> g
-    g --> f
-    g --> h
-    h --> h
+### 手算两遍：降序的是顶点 f，比较的是分量的最大 f
 
-    classDef comp1 fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef comp2 fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef comp3 fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    classDef comp4 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    class a,b,e comp1
-    class c,d comp2
-    class f,g comp3
-    class h comp4
-```
+为复现原书图 20.9 的时钟，第一遍外层取 `c,b,a,d,e,f,g,h`。固定邻接表：`a:b；b:c,e,f；c:g,d；d:c,h；e:a,f；f:g；g:f,h；h:h`。从 `c` 先入 `g`，依次完成 `f、h、g`，再走 `d` 并完成 `d、c`；第二棵从 `b` 入 `e` 再入 `a`，完成 `a、e、b`。
 
-第二遍：在 G^T 上按 f 降序（b, e, a, c, d, g, h, f）起搜，得到 4 棵树（树根即原书的橙色顶点 b、c、g、h）：
+| 顶点 | a | b | c | d | e | f | g | h |
+|---|---|---|---|---|---|---|---|---|
+| 第一遍 `d/f` | 13/14 | 11/16 | 1/10 | 8/9 | 12/15 | 3/4 | 2/7 | 5/6 |
 
-```mermaid
-graph TD
-    r1("b") --> r2("a") --> r3("e")
-    r4("c") --> r5("d")
-    r6("g") --> r7("f")
-    r8("h")
+逆读完成事件：**b, e, a, c, d, g, h, f**。第二遍在 `Gᵀ` 开始，全员重新变白：
 
-    classDef comp1 fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef comp2 fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef comp3 fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    classDef comp4 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    class r1,r2,r3 comp1
-    class r4,r5 comp2
-    class r6,r7 comp3
-    class r8 comp4
-```
+| 新根 | 这棵树的新顶点（发现顺序） | 为什么不会多收 |
+|---|---|---|
+| b | b → a → e | 原图没有从别组进入该组的边；随后轮到 e、a 都跳过 |
+| c | c → d | `c → b` 是转置边，但 b 已访问；随后跳过 d |
+| g | g → f | 转置后也能到 c、b、e，它们已访问 |
+| h | h | 原来进入 h 的 d、g 都已访问，自环不发现新点；最后跳过 f |
 
-每棵树正好是一个 SCC。收缩后得分量图 G^SCC——一个 DAG：
+![分量图中 a b e 的最大完成时间为 16，c d 为 10，f g 为 7，h 为 6；跨分量边都从大指向小](/clrs/figures/20-scc-condensation.svg)
 
-```mermaid
-graph LR
-    abe("abe") --> cd("cd")
-    abe --> fg("fg")
-    cd --> fg
-    cd --> h("h")
-    fg --> h
+图 6｜这是**原图**的分量图，框内数字取整组最大的第一遍 `f`。沿任意箭头数值都下降；第二遍沿反方向搜，通往别组的边只会指向更早收完的组。注意 `h.f=6` 大于 `f.f=4`，分量内各顶点在降序序列里不一定连续。
 
-    classDef comp1 fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef comp2 fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef comp3 fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    classDef comp4 fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    class abe comp1
-    class cd comp2
-    class fg comp3
-    class h comp4
-```
+### 正确性：刚好收全一组的两个方向
 
-> 注意：第一遍 DFS 的时间戳取决于主循环的顶点顺序，不同顺序得到不同的合法 d/f，但 **SCC 分组不变**。上面标注的是原书插图的时间戳。
+设不同分量 `C → D` 间有边，`f(C)` 为 `C` 内最大的第一遍完成时间。证明 **`f(C) > f(D)`**（引理 20.14），分两种情况：
 
-SCC 的用途：把任意有向图「缩点」成 DAG 后，就能在 DAG 上做拓扑排序、DP 等。LeetCode 直接考 SCC 的题很少，近亲是 2360 图中的最长环（SCC 内找环）和 1192 查找关键连接（桥，即思考题 20-2 的 Tarjan 割点/桥算法思想）。
+- 若先发现 C 中的点，此时 C、D 其余点都白；沿 C 内路径、跨分量边、D 内路径，从首点有白路径到达其余所有点。D 的每个点都先于首点完成。
+- 若先发现 D 中的点，能走遍 D，却不能走回 C，否则两组互达。它完成时 C 仍全白，C 的完成时间只能更晚。
+
+于是 `Gᵀ` 中的跨组边只从**较小**的最大完成时间指向**较大**的（推论 20.15）。归纳地假定第二遍此前每棵树恰收完一组：接下来最大的未访问 `f` 所在的组全白，组内仍互达，所以**一个也不漏**；它在 `Gᵀ` 中通向别组的边，只能指向最大完成时间更大的**已访问组**，所以**一个也不多**。这就是定理 20.16。第二遍的新根顺序对应原图**分量图**的一个拓扑序。两次完整 DFS、一次转置、一次线性逆读，总时间 `Θ(n+m)`，含转置图的额外空间 `Θ(n+m)`。
+
+**顺序不能凭直觉互换（习题 20.5-3）。** 假如第二遍不转置，反而按 `f` **升序**扫描原图呢？用 `a ↔ b` 再加 `a → c`，第一遍从 `a` 开始先试 `b` 再试 `c`：`b.f=3, c.f=5, a.f=6`。错误版本先从 `b` 沿原边走 `b → a → c`，误报一组。正确版本在转置图按 `a,c,b` 扫，先收 `{a,b}`，再收 `{c}`。
 
 ---
 
-## 七、代码实现（Java + Python）
+## 可运行实现：Java 与 Python 共用编号和返回约定
 
-约定：伪代码是 1-indexed 的 CLRS 风格；实战代码统一 **0-indexed**，图直接用邻接表 `List<List<Integer>>` / `list[list[int]]`。**颜色可以用 d 值代替**（d=-1 即 WHITE，习题 20.2-3），代码里 BFS 就这么简化。以下代码已全部实际编译运行，并用原书 Figure 20.1/20.2/20.4/20.5/20.7/20.8/20.9 的 trace 逐一核对，另加 300 轮随机对拍（SCC vs 暴力互达、拓扑序逐边校验、BFS 距离 vs Floyd）。
+邻接表的下标为 `0..n−1`，内层顺序就是扫描顺序；无向图须同时给出两个方向。BFS 的 `-1` 代表距离无穷或没有前驱；DFS 时间从 1 起，因此 `d=0` 表示白，`d≠0 且 f=0` 表示灰。完成逆序在递归返回时顺手写出，**不把「求完成逆序」与「验证 DAG」当成同一件事**。两种实现都按书使用递归 DFS；最坏 `n` 层可能超过语言调用栈，长链输入应改用保存邻接位置的显式栈，不靠提高进程递归限额保证安全。
 
-### 7.1 Java
+### Java
 
 ```java
 import java.util.*;
 
-// 邻接表表示；directed 决定加边是否双向
-class Graph {
-    final int V;
-    final List<List<Integer>> adj;
-    final boolean directed;
-
-    Graph(int v, boolean directed) {
-        this.V = v;
-        this.directed = directed;
-        adj = new ArrayList<>();
-        for (int i = 0; i < v; i++) adj.add(new ArrayList<>());
-    }
-
-    void addEdge(int u, int w) {
-        adj.get(u).add(w);
-        if (!directed) adj.get(w).add(u);
-    }
-
-    List<Integer> neighbors(int u) { return adj.get(u); }
-
-    // 转置图（习题 20.1-3），Θ(V+E)
-    Graph transpose() {
-        Graph gt = new Graph(V, true);
-        for (int u = 0; u < V; u++)
-            for (int w : adj.get(u)) gt.addEdge(w, u);
-        return gt;
-    }
-}
-
 public class GraphAlgos {
-    static final int WHITE = 0, GRAY = 1, BLACK = 2;
-
-    // ---------- BFS：返回 {d, pi}，不可达 d = -1 ----------
-    static int[][] bfs(Graph g, int s) {
-        int[] d = new int[g.V], pi = new int[g.V], color = new int[g.V];
+    // g[u] 按给定次序枚举 u 的所有出边终点。
+    static int[][] bfs(int[][] g, int s) {
+        int[] d = new int[g.length], pi = new int[g.length];
         Arrays.fill(d, -1);
         Arrays.fill(pi, -1);
-        color[s] = GRAY;
+        Deque<Integer> q = new ArrayDeque<>();
         d[s] = 0;
-        Queue<Integer> q = new ArrayDeque<>();
-        q.offer(s);
+        q.addLast(s);
         while (!q.isEmpty()) {
-            int u = q.poll();
-            for (int v : g.neighbors(u)) {
-                if (color[v] == WHITE) {
-                    color[v] = GRAY;
-                    d[v] = d[u] + 1;
+            int u = q.removeFirst();
+            for (int v : g[u]) if (d[v] == -1) {
+                d[v] = d[u] + 1;
+                pi[v] = u;
+                q.addLast(v);
+            }
+        }
+        return new int[][] {d, pi};
+    }
+
+    static List<Integer> path(int[] pi, int s, int v) {
+        List<Integer> result = new ArrayList<>();
+        if (v != s && pi[v] == -1) return result;
+        for (; v != -1; v = pi[v]) result.add(v);
+        Collections.reverse(result);
+        return result;
+    }
+
+    static class Forest {
+        final int[] d, f, pi, order;
+        int time, slot;
+        boolean hasBackEdge;
+
+        Forest(int[][] g) {
+            int n = g.length;
+            d = new int[n]; f = new int[n]; pi = new int[n]; order = new int[n];
+            Arrays.fill(pi, -1);
+            slot = n;
+            for (int u = 0; u < n; u++) if (d[u] == 0) visit(g, u);
+        }
+
+        void visit(int[][] g, int u) {
+            d[u] = ++time;
+            for (int v : g[u]) {
+                if (d[v] == 0) {
                     pi[v] = u;
-                    q.offer(v);
+                    visit(g, v);
+                } else if (f[v] == 0) {
+                    hasBackEdge = true;        // 有向图的边指向灰点
                 }
             }
-            color[u] = BLACK;
+            f[u] = ++time;
+            order[--slot] = u;                 // 最早完成的写在最右
         }
-        return new int[][]{d, pi};
     }
 
-    // PRINT-PATH：沿 pi 还原 s 到 v 的最短路径；无路径返回空表
-    static List<Integer> printPath(int[] pi, int s, int v) {
-        List<Integer> path = new ArrayList<>();
-        if (v == s) { path.add(s); return path; }
-        if (pi[v] == -1) return path;
-        path.addAll(printPath(pi, s, pi[v]));
-        path.add(v);
-        return path;
+    static int[] topoDfs(int[][] g) {
+        Forest forest = new Forest(g);
+        if (forest.hasBackEdge) throw new IllegalArgumentException("有向环");
+        return forest.order;
     }
 
-    // ---------- DFS：返回 {d, f, pi} ----------
-    static int time;
-    static int[][] dfs(Graph g) {
-        int[] d = new int[g.V], f = new int[g.V], pi = new int[g.V], color = new int[g.V];
-        Arrays.fill(pi, -1);
-        time = 0;
-        for (int u = 0; u < g.V; u++)
-            if (color[u] == WHITE) dfsVisit(g, u, color, d, f, pi);
-        return new int[][]{d, f, pi};
-    }
-
-    static void dfsVisit(Graph g, int u, int[] color, int[] d, int[] f, int[] pi) {
-        d[u] = ++time;
-        color[u] = GRAY;
-        for (int v : g.neighbors(u)) {
-            if (color[v] == WHITE) {
-                pi[v] = u;
-                dfsVisit(g, v, color, d, f, pi);
-            }
-        }
-        color[u] = BLACK;
-        f[u] = ++time;
-    }
-
-    // ---------- 拓扑排序：DFS 法（finish 降序），假定输入为 DAG ----------
-    static List<Integer> topoSortDfs(Graph g) {
-        int[] color = new int[g.V];
-        Deque<Integer> stack = new ArrayDeque<>();   // 完成即压栈
-        for (int u = 0; u < g.V; u++)
-            if (color[u] == WHITE) topoVisit(g, u, color, stack);
-        return new ArrayList<>(stack);               // 迭代序 = 栈顶→栈底
-    }
-
-    static void topoVisit(Graph g, int u, int[] color, Deque<Integer> stack) {
-        color[u] = GRAY;
-        for (int v : g.neighbors(u))
-            if (color[v] == WHITE) topoVisit(g, v, color, stack);
-            // color[v] == GRAY ⇒ 后向边 ⇒ 有环（引理 20.11），本实现假定 DAG
-        color[u] = BLACK;
-        stack.push(u);
-    }
-
-    // ---------- 拓扑排序：Kahn 入度法（习题 20.4-5），顺便判环 ----------
-    static List<Integer> topoSortKahn(Graph g) {
-        int[] inDeg = new int[g.V];
-        for (int u = 0; u < g.V; u++)
-            for (int v : g.neighbors(u)) inDeg[v]++;
-        Queue<Integer> q = new ArrayDeque<>();
-        for (int i = 0; i < g.V; i++) if (inDeg[i] == 0) q.offer(i);
-        List<Integer> order = new ArrayList<>();
+    static int[] topoKahn(int[][] g) {
+        int n = g.length, used = 0;
+        int[] in = new int[n], order = new int[n];
+        for (int[] row : g) for (int v : row) in[v]++;
+        Deque<Integer> q = new ArrayDeque<>();
+        for (int u = 0; u < n; u++) if (in[u] == 0) q.addLast(u);
         while (!q.isEmpty()) {
-            int u = q.poll();
-            order.add(u);
-            for (int v : g.neighbors(u))
-                if (--inDeg[v] == 0) q.offer(v);
+            int u = q.removeFirst();
+            order[used++] = u;
+            for (int v : g[u]) if (--in[v] == 0) q.addLast(v);
         }
-        if (order.size() != g.V) throw new IllegalStateException("图中有环");
+        if (used != n) throw new IllegalArgumentException("有向环");
         return order;
     }
 
-    // ---------- SCC：Kosaraju-Sharir 两遍 DFS ----------
-    static List<List<Integer>> scc(Graph g) {
-        List<Integer> order = topoSortDfs(g);        // 第一遍：finish 降序
-        Graph gt = g.transpose();
-        int[] color = new int[g.V];
-        List<List<Integer>> comps = new ArrayList<>();
-        for (int u : order) {
-            if (color[u] == WHITE) {
-                List<Integer> comp = new ArrayList<>();
-                collect(gt, u, color, comp);
-                comps.add(comp);
-            }
-        }
-        return comps;
+    static int[][] transpose(int[][] g) {
+        int n = g.length;
+        int[] count = new int[n];
+        for (int[] row : g) for (int v : row) count[v]++;
+        int[][] gt = new int[n][];
+        for (int v = 0; v < n; v++) gt[v] = new int[count[v]];
+        Arrays.fill(count, 0);
+        for (int u = 0; u < n; u++)
+            for (int v : g[u]) gt[v][count[v]++] = u;
+        return gt;
     }
 
-    static void collect(Graph g, int u, int[] color, List<Integer> comp) {
-        color[u] = GRAY;
-        comp.add(u);
-        for (int v : g.neighbors(u))
-            if (color[v] == WHITE) collect(g, v, color, comp);
+    static void collect(int[][] gt, int u, boolean[] seen, List<Integer> part) {
+        seen[u] = true;
+        part.add(u);
+        for (int v : gt[u]) if (!seen[v]) collect(gt, v, seen, part);
+    }
+
+    static List<List<Integer>> scc(int[][] g) {
+        int[] order = new Forest(g).order;     // 此处允许后向边
+        int[][] gt = transpose(g);
+        boolean[] seen = new boolean[g.length];
+        List<List<Integer>> parts = new ArrayList<>();
+        for (int u : order) if (!seen[u]) {
+            List<Integer> part = new ArrayList<>();
+            collect(gt, u, seen, part);
+            parts.add(part);
+        }
+        return parts;
+    }
+
+    public static void main(String[] args) {
+        int[][] g = {{1, 3}, {4}, {4, 5}, {1}, {3}, {5}}; // u,v,w,x,y,z
+        int[][] b = bfs(g, 2);                            // w 为源
+        System.out.println(Arrays.toString(b[0]));
+        System.out.println(path(b[1], 2, 1));
+        Forest forest = new Forest(g);
+        System.out.println(Arrays.toString(forest.d));
+        System.out.println(Arrays.toString(forest.f));
+        System.out.println(scc(g));
     }
 }
 ```
 
-跑一遍原书图例的输出：
-
-```
-Fig20.1 BFS(源1)  d=[0, 1, 2, 2, 1]  路径1→3=[0, 1, 2]
-Fig20.2 BFS(源3)  d=[-1, 3, 0, 2, 1, 1]  路径3→2=[2, 4, 3, 1]
-Fig20.4 DFS  d=[1, 2, 9, 4, 3, 10]  f=[8, 7, 12, 5, 6, 11]   ← u1/8 v2/7 w9/12 x4/5 y3/6 z10/11
-Fig20.5 DFS  d=[1, 11, 14, 12, 7, 4, 3, 2]  f=[10, 16, 15, 13, 8, 5, 6, 9]  ← s1/10 z2/9 y3/6 x4/5 w7/8 t11/16 …
-Fig20.7 拓扑  [socks, undershorts, pants, shoes, watch, shirt, belt, tie, jacket]
-Fig20.8 拓扑  [p, n, o, s, m, r, y, v, x, w, z, u, q, t]     ← 与习题 20.4-1 答案一致
-Fig20.9 SCC   [[0,4,1], [2,3], [6,5], [7]]                   ← {a,b,e} {c,d} {f,g} {h}
-随机对拍 300 轮全部通过（SCC vs 暴力 / 拓扑校验 / BFS vs Floyd）
-```
-
-### 7.2 Python
+### Python
 
 ```python
 from collections import deque
-import sys
-
-sys.setrecursionlimit(1000000)
-WHITE, GRAY, BLACK = 0, 1, 2
-
-
-def make_graph(n, edges, directed=True):
-    g = [[] for _ in range(n)]
-    for u, v in edges:
-        g[u].append(v)
-        if not directed:
-            g[v].append(u)
-    return g
-
-
-def transpose(g):
-    """转置图（习题 20.1-3），Θ(V+E)"""
-    gt = [[] for _ in range(len(g))]
-    for u in range(len(g)):
-        for v in g[u]:
-            gt[v].append(u)
-    return gt
 
 
 def bfs(g, s):
-    """返回 (d, pi)；d[v] = 最短边数，不可达为 -1。d 兼作颜色（习题 20.2-3）"""
-    n = len(g)
-    d = [-1] * n
-    pi = [-1] * n
+    d, pi = [-1] * len(g), [-1] * len(g)
     d[s] = 0
     q = deque([s])
     while q:
         u = q.popleft()
         for v in g[u]:
             if d[v] == -1:
-                d[v] = d[u] + 1
-                pi[v] = u
+                d[v], pi[v] = d[u] + 1, u
                 q.append(v)
     return d, pi
 
 
-def print_path(pi, s, v):
-    """PRINT-PATH：沿 pi 还原最短路径；无路径返回 []"""
-    if v == s:
-        return [s]
-    if pi[v] == -1:
+def path(pi, s, v):
+    if v != s and pi[v] == -1:
         return []
-    return print_path(pi, s, pi[v]) + [v]
+    result = []
+    while v != -1:
+        result.append(v)
+        v = pi[v]
+    result.reverse()
+    return result
 
 
 def dfs(g):
-    """返回 (d, f, pi)：发现/完成时间戳与前驱森林"""
     n = len(g)
-    color = [WHITE] * n
     d, f, pi = [0] * n, [0] * n, [-1] * n
+    finished = []
     time = 0
+    has_back_edge = False
 
     def visit(u):
-        nonlocal time
+        nonlocal time, has_back_edge
         time += 1
         d[u] = time
-        color[u] = GRAY
         for v in g[u]:
-            if color[v] == WHITE:
+            if d[v] == 0:
                 pi[v] = u
                 visit(v)
-        color[u] = BLACK
+            elif f[v] == 0:
+                has_back_edge = True
         time += 1
         f[u] = time
+        finished.append(u)
 
     for u in range(n):
-        if color[u] == WHITE:
+        if d[u] == 0:
             visit(u)
-    return d, f, pi
+    finished.reverse()
+    return d, f, pi, finished, has_back_edge
 
 
-def topo_sort_dfs(g):
-    """DFS 法：完成时入栈，输出 finish 降序。假定 DAG。"""
-    n = len(g)
-    color = [WHITE] * n
-    stack = []
-
-    def visit(u):
-        color[u] = GRAY
-        for v in g[u]:
-            if color[v] == WHITE:
-                visit(v)
-        color[u] = BLACK
-        stack.append(u)
-
-    for u in range(n):
-        if color[u] == WHITE:
-            visit(u)
-    return stack[::-1]
+def topo_dfs(g):
+    _, _, _, order, cyclic = dfs(g)
+    if cyclic:
+        raise ValueError("有向环")
+    return order
 
 
-def topo_sort_kahn(g):
-    """Kahn 入度法（习题 20.4-5）；有环时抛异常"""
-    n = len(g)
-    in_deg = [0] * n
-    for u in range(n):
-        for v in g[u]:
-            in_deg[v] += 1
-    q = deque([u for u in range(n) if in_deg[u] == 0])
+def topo_kahn(g):
+    in_degree = [0] * len(g)
+    for row in g:
+        for v in row:
+            in_degree[v] += 1
+    q = deque(u for u, degree in enumerate(in_degree) if degree == 0)
     order = []
     while q:
         u = q.popleft()
         order.append(u)
         for v in g[u]:
-            in_deg[v] -= 1
-            if in_deg[v] == 0:
+            in_degree[v] -= 1
+            if in_degree[v] == 0:
                 q.append(v)
-    if len(order) != n:
-        raise ValueError("图中有环，不存在拓扑序")
+    if len(order) != len(g):
+        raise ValueError("有向环")
     return order
 
 
-def scc(g):
-    """Kosaraju-Sharir：G 上 DFS 得 finish 降序，再按该序在 G^T 上 DFS"""
-    order = topo_sort_dfs(g)
-    gt = transpose(g)
-    color = [WHITE] * len(g)
-    comps = []
+def transpose(g):
+    gt = [[] for _ in g]
+    for u, row in enumerate(g):
+        for v in row:
+            gt[v].append(u)
+    return gt
 
-    def collect(u, comp):
-        color[u] = GRAY
-        comp.append(u)
+
+def scc(g):
+    _, _, _, order, _ = dfs(g)
+    gt = transpose(g)
+    seen = [False] * len(g)
+    parts = []
+
+    def collect(u, part):
+        seen[u] = True
+        part.append(u)
         for v in gt[u]:
-            if color[v] == WHITE:
-                collect(v, comp)
+            if not seen[v]:
+                collect(v, part)
 
     for u in order:
-        if color[u] == WHITE:
-            comp = []
-            collect(u, comp)
-            comps.append(comp)
-    return comps
+        if not seen[u]:
+            part = []
+            collect(u, part)
+            parts.append(part)
+    return parts
+
+
+if __name__ == "__main__":
+    g = [[1, 3], [4], [4, 5], [1], [3], [5]]  # u,v,w,x,y,z
+    distances, parents = bfs(g, 2)
+    print(distances)
+    print(path(parents, 2, 1))
+    d, f, _, _, _ = dfs(g)
+    print(d)
+    print(f)
+    print(scc(g))
 ```
 
-Python 跑同一组图例，输出与 Java 完全一致（含 Figure 20.8 的 `p n o s m r y v x w z u q t` 和 Figure 20.9 的 `abe / cd / fg / h`）。
+两段程序对同一个有向图（原书图 20.2／20.4）输出：
+
+```text
+[-1, 3, 0, 2, 1, 1]
+[2, 4, 3, 1]
+[1, 2, 9, 4, 3, 10]
+[8, 7, 12, 5, 6, 11]
+[[2], [5], [0], [1, 3, 4]]
+```
+
+第一行是从 `w` 出发的 BFS，`u` 不可达，回溯到 `v` 的路径是 `w → y → x → v`。中间两行是**另起一次** DFS，按下标即字母序起树，时间对应图 3。最后一行分组为 `{w}`、`{z}`、`{u}`、`{v,x,y}`；`z` 的自环不让它与 `w` 互达。无向图 20.1 用同一份 BFS，把编号减 1 输入，从原编号 1 出发，按原编号排列的距离为 `[0,1,2,2,1]`；到原编号 3 的路径按**原编号**写作 `1 → 2 → 3`。
 
 ---
 
-## 八、复杂度速查 + 易混点对比
+## 读完怎样选算法？
 
-### 8.1 速查表
+| 问题 | 应保存的证据 | 邻接表时间；额外空间 |
+|---|---|---|
+| 从 s 到 v 最少走几条边？ | BFS 的 `d`；要路径再保留 `π` | `O(n+m)`；`O(n)` |
+| 谁在谁的递归子树里？有向图是否有环？ | DFS 的 `[d,f]`；遇灰说明后向边 | `Θ(n+m)`；`Θ(n)` |
+| 给出可行依赖次序 | DAG 上完成逆序；或反复输出零入度点 | `Θ(n+m)`；`Θ(n)` |
+| 谁和谁能互相到达？ | 原图记录完成顺序，转置图按逆序选根，一棵树一组 | `Θ(n+m)`；`Θ(n+m)`（含转置） |
 
-| 算法 | 时间 | 额外空间 | 关键机制 |
-|-----|------|---------|---------|
-| 邻接表存储 | — | Θ(V + E) | 数组 + 链表/动态数组 |
-| 邻接矩阵存储 | — | Θ(V²) | 无向图对称可存一半 |
-| BFS | Θ(V + E) | Θ(V) | FIFO 队列；矩阵版退化为 Θ(V²) |
-| DFS | Θ(V + E) | Θ(V) | 递归栈最深 Θ(V) |
-| 拓扑排序（DFS 法） | Θ(V + E) | Θ(V) | finish 逆序 |
-| 拓扑排序（Kahn） | Θ(V + E) | Θ(V) | 入度表 + 队列，顺便判环 |
-| SCC（Kosaraju-Sharir） | Θ(V + E) | Θ(V + E) | 两遍 DFS + 转置图 |
+### 原书练习与迁移
 
-### 8.2 易混点对比
+- **20.1-6：全能汇点。** 若 `A[i,j]=1`，顶点 `i` 不可能出度为 0；若 `A[i,j]=0` 且 `i≠j`，顶点 `j` 不可能接收其余每个点的边。用一个候选与每个新顶点比较，最后再验证候选的整行全 0、该列非对角全 1，`O(n)`，不必读完整个矩阵。
+- **20.2-7 与思考题 20-1：BFS 分层。** 无向图中每条可达边两端距离差的绝对值至多 1，否则沿此边就能缩短较远一端的路。在简单无向图的 **BFS 树**上分类，非树边只能是交叉边。要把摔跤手按对立关系分成两阵营，可在**每个连通块**从任意一点 BFS，按距离奇偶染色；若一条边两端同色则无解。
+- **20.4-1：检验拓扑序。** 图 20.8 用字母序起树、每行邻居也按字母序，完成逆序为 `p n o s m r y v x w z u q t`。检验拓扑序不要只比一份答案：先保证顶点恰各出现一次，再检查每条 `u → v` 的 `pos[u] < pos[v]`。
+- **20.5-1：加边。** 不删旧路，原有互达对不可能拆开。若新边在分量图上闭合了环，可能一次合并多个分量；否则分量数不变。
+- **思考题 20-2：割点与桥。** 无向图的 DFS 不仅能记发现时间，还可记录后代借非树边能回到多早的祖先。若孩子一侧无法绕回父亲或其祖先，删除父子间的树边就会切断两侧。
+- **思考题 20-3：欧拉回路。** 在强连通有向图中，每点入度等于出度是欧拉回路的充要条件：出入配平使沿未用边走出的路能闭合；有剩余边就从已有回路上的顶点另起一个圈并拼入。每条边只取一次。
+- **思考题 20-4：可达的最小标号。** 先缩 SCC：每组从组内最小者开始，按分量图逆拓扑序合并各后继的答案，取标号最小的那个**顶点**，仍为 `Θ(n+m)`。
+- **思考题 20-5：平面图上的插入与查询。** 每点保留最新邻居，查询只读一次；插入时为每个旧邻居更新这项记录，同时从这些邻居中选出最新者给新点。单次插入可能很贵，但建图至今发生的邻居更新总数受平面图总边数 `O(n)` 的约束。
 
-| 易混点 | 辨析 |
-|-------|-----|
-| BFS 树 vs DFS 森林 | BFS 从单源出发只长一棵树；DFS 主循环可能起多个源 → 森林 |
-| d 的两种含义 | BFS 的 `d` 是**距离**（最短边数）；DFS 的 `d` 是**发现时间戳**。同名不同义，别混 |
-| 颜色的作用 | BFS 里灰色=「在队列中」；DFS 里灰色=「在递归栈上」。边分类的「GRAY ⇒ 后向边」只在 DFS 成立 |
-| 边分类前提 | 四分（树/后向/前向/交叉）是**有向图**的；无向图只有树边和后向边（定理 20.10） |
-| 拓扑序唯一吗 | 不唯一。DFS 法和 Kahn 法给出的一般不同，但都合法；穿衣例里 watch 与谁都无关，位置随 f 浮动 |
-| SCC vs 连通分量 | 无向图谈「连通分量」（DFS/BFS/并查集一遍即可）；有向图才谈 SCC，必须两遍 DFS（或 Tarjan 一遍） |
-| 判环的两条路 | 有向图：后向边（DFS）或 Kahn 输出数 < V；无向图：见到非父节点的已访问点即环（注意排除父边） |
-| 邻接表顺序 | 影响 BFS 树形、DFS 时间戳和拓扑序的具体结果，但**不影响** BFS 的 d 值与 SCC 分组 |
+原书出处：Cormen、Leiserson、Rivest、Stein，*Introduction to Algorithms*，第 4 版，第 20 章，549–584 页。章末注记把 BFS 联系到 Moore 的迷宫寻路与 Lee 的布线；Hopcroft 与 Tarjan 强调稀疏图的邻接表及 DFS 的算法价值。这里的两遍 SCC 算法归于 Kosaraju 与 Sharir；Tarjan 的单遍 DFS 是另一种算法，不能简单删去本节的第二遍。Knuth 最早给出了线性时间的拓扑排序算法。
 
----
+### 对应题型
 
-## 九、LeetCode 题单 + 习题快问快答
-
-### 9.1 LeetCode 题单
-
-| 题号 | 题目 | 难度 | 考点 |
-|-----|------|-----|------|
-| 200 | 岛屿数量 | 中 | 网格 DFS/BFS flood fill |
-| 695 | 岛屿的最大面积 | 中 | DFS 统计连通块大小 |
-| 733 | 图像渲染 | 易 | flood fill 入门 |
-| 547 | 省份数量 | 中 | 无向图连通分量（也可并查集，第 19 章） |
-| 130 | 被围绕的区域 | 中 | 从边界反向 BFS/DFS |
-| 994 | 腐烂的橘子 | 中 | **多源 BFS**：所有源头同时入队 |
-| 1091 | 二进制矩阵中的最短路径 | 中 | BFS 求无权最短路 |
-| 127 | 单词接龙 | 难 | 隐式图上 BFS |
-| 133 | 克隆图 | 中 | 遍历 + 哈希表映射旧新节点 |
-| 785 | 判断二分图 | 中 | BFS/DFS 二染色（= 习题 20.2-7） |
-| 886 | 可能的二分法 | 中 | 同上 |
-| 207 | 课程表 | 中 | 拓扑判环（后向边 or Kahn） |
-| 210 | 课程表 II | 中 | 输出拓扑序 |
-| 802 | 找到最终的安全状态 | 中 | 反向图 + 拓扑剥离 |
-| 2192 | 有向无环图中节点的所有祖先 | 中 | 拓扑序上集合并 |
-| 2050 | 并行课程 III | 难 | 拓扑 + DP 求最长链 |
-| 2360 | 图中的最长环 | 难 | DFS 染色 / SCC 思想 |
-| 1192 | 查找集群内的关键连接 | 难 | Tarjan 桥算法（思考题 20-2 的延伸） |
-
-### 9.2 习题快问快答（第四版编号）
-
-- **20.1-1** 邻接表算出度：读各表长度 Θ(V)；算入度：全表扫一遍统计出现次数 Θ(V + E)。
-- **20.1-6** 全能汇点（in-degree |V|−1、out-degree 0）：矩阵上从 A[1][1] 出发，A[i][j]=1 则 i 排除、否则 j 排除，O(V) 缩到候选再验证一行一列。
-- **20.2-3** BFS 的颜色其实一位就够，甚至可以删掉——`d ≠ ∞` 本身就标记了「已发现」。
-- **20.2-4** 邻接矩阵版 BFS：每次扫一行 O(V)，总 O(V²)。
-- **20.2-7** 摔跤手分好人/坏人 = 二分图判定：BFS 二染色，发现同色冲突即不可行（LeetCode 785）。
-- **20.3-5** 边分类的时间戳判据：树/前向 ⟺ u.d < v.d < v.f < u.f；后向 ⟺ v.d ≤ u.d < u.f ≤ v.f；交叉 ⟺ v.d < v.f < u.d < u.f。
-- **20.4-5** 「反复摘入度 0 的顶点」就是 Kahn 算法；若图有环，环上顶点入度永远 ≥ 1，算法提前清空队列、输出不足 |V| 个。
-- **20.5-1** 加一条边后 SCC 数量：不变或减少（可能把多个分量连成一个大分量），永不增加。
-- **20.5-3** Bacon 教授的改法（第二遍用**原图**、按 finish **升序**）是错的——反例：两顶点单边 a→b，finish 升序先从 a 出发会把 b 一起吃掉，误报一个 SCC。
-
-### 9.3 思考题选
-
-- **20-1 BFS 边分类**：无向图 BFS 无后向/前向边，树边满足 v.d = u.d + 1，交叉边满足 v.d = u.d 或 u.d + 1。
-- **20-3 欧拉回路**：强连通有向图有欧拉回路 ⟺ 每个顶点入度 = 出度；构造用「边不相交环合并」，O(E)。
-- **20-4 可达最小标号**：按 SCC 缩点后，在分量 DAG 上逆拓扑序 DP：`min(u) = min(L(u), 所有后继的 min)`。
-
-### 9.4 章末注记
-
-BFS 由 Moore（1959，迷宫寻路）发现，Lee（1961，电路板布线）独立再发现；DFS 自 1950 年代末就在 AI 程序里广泛使用，Hopcroft 与 Tarjan 倡导邻接表并挖掘了 DFS 的算法价值；本章的 SCC 算法归功 Kosaraju（未发表）与 Sharir，Tarjan 另有一个一遍 DFS 的版本；拓扑排序的第一个线性算法出自 Knuth。
-
----
-
-## 参考资料
-
-- Cormen, T. H., Leiserson, C. E., Rivest, R. L., & Stein, C. (2022). *Introduction to Algorithms* (4th ed.). MIT Press. Chapter 20: Elementary Graph Algorithms, pp. 549–584.
+| 练习 | 读题时先问 |
+|---|---|
+| [200 · 岛屿数量](https://leetcode.cn/problems/number-of-islands/)、[695 · 岛屿的最大面积](https://leetcode.cn/problems/max-area-of-island/)、[547 · 省份数量](https://leetcode.cn/problems/number-of-provinces/) | 一次从白点起搜能收完哪个无向连通块？ |
+| [733 · 图像渲染](https://leetcode.cn/problems/flood-fill/)、[130 · 被围绕的区域](https://leetcode.cn/problems/surrounded-regions/)、[133 · 克隆图](https://leetcode.cn/problems/clone-graph/) | 发现时怎样标记，才能避免反复展开同一顶点？ |
+| [994 · 腐烂的橘子](https://leetcode.cn/problems/rotting-oranges/)、[1091 · 二进制矩阵中的最短路径](https://leetcode.cn/problems/shortest-path-in-binary-matrix/)、[127 · 单词接龙](https://leetcode.cn/problems/word-ladder/) | 哪些是第 0 层？答案数的是边、格子还是单词？ |
+| [785 · 判断二分图](https://leetcode.cn/problems/is-graph-bipartite/)、[886 · 可能的二分法](https://leetcode.cn/problems/possible-bipartition/) | 有没有尚未染色的连通块、同色的边？ |
+| [207 · 课程表](https://leetcode.cn/problems/course-schedule/)、[210 · 课程表 II](https://leetcode.cn/problems/course-schedule-ii/)、[802 · 找到最终的安全状态](https://leetcode.cn/problems/find-eventual-safe-states/) | 前置关系的方向是什么？应从零入度开始，还是在转置图上剥离？ |
+| [2192 · 有向无环图中一个节点的所有祖先](https://leetcode.cn/problems/all-ancestors-of-a-node-in-a-directed-acyclic-graph/)、[2050 · 并行课程 III](https://leetcode.cn/problems/parallel-courses-iii/) | 顶点就绪时，哪些前驱信息已经可用？ |
+| [2360 · 图中的最长环](https://leetcode.cn/problems/longest-cycle-in-a-graph/)、[1192 · 查找集群内的关键连接](https://leetcode.cn/problems/critical-connections-in-a-network/) | 前者利用出度至多 1 的有向结构；后者问**无向桥**，不要用有向 SCC 分组代替桥判定。 |

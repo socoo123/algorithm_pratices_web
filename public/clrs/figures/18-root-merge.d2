@@ -1,0 +1,15 @@
+# 两个最小内部节点接住根键 P 后，唯一孩子取代空根，树高减一。
+...@reading-style
+vars: {d2-config: {layout-engine: tala}}
+classes: {
+  title: {shape: text; width: 150; height: 30; label.near: center-center; style: {font-size: 21; bold: true}}
+  page: {height: 36; label.near: center-center; style: {font-size: 22; border-radius: 4; stroke-width: 1}}
+}
+before: 合并前 · h = 2 {class: title; left: 0; top: 0}
+after: 降根后 · h = 1 {class: title; left: 171; top: 0}
+old: P {class: [page; focus]; width: 40; left: 54; top: 49}
+lo: C L {class: page; width: 58; left: 2; top: 114}
+hi: T X {class: page; width: 58; left: 88; top: 114}
+new: C L P T X {class: [page; focus]; width: 144; left: 174; top: 49}
+old -- lo
+old -- hi

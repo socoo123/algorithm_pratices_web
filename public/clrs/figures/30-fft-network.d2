@@ -1,0 +1,14 @@
+# 四线电路的第二级按频率 k 配对，第 k 只蝴蝶写线 k 与 k+2。
+...@reading-style
+direction: down
+classes: {
+  butterfly: {style: {font-size: 22; border-radius: 5; stroke-width: 2}}
+}
+even: "偶路 (a₀, a₂)\n0 ± 2" {class: butterfly}
+odd: "奇路 (a₁, a₃)\n1 ± 3" {class: butterfly}
+k0: "k = 0，乘 1\ny₀ = 6\ny₂ = −2" {class: butterfly}
+k1: "k = 1，乘 i\ny₁ = −2−2i\ny₃ = −2+2i" {class: butterfly}
+even -> k0: "2" {style.font-size: 22}
+even -> k1: "−2" {style.font-size: 22}
+odd -> k0: "4" {style.font-size: 22}
+odd -> k1: "−2" {style.font-size: 22}

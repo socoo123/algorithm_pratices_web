@@ -1,0 +1,19 @@
+# 右借时 E 接替父键 C，C 才能进入 AB；不是 E 直接插进 AB。
+...@reading-style
+vars: {d2-config: {layout-engine: tala}}
+classes: {
+  title: {shape: text; width: 176; height: 30; label.near: center-center; style: {font-size: 21; bold: true}}
+  page: {height: 36; label.near: center-center; style: {font-size: 22; border-radius: 4; stroke-width: 1}}
+}
+before: 借键前 {class: title; left: 0; top: 0}
+after: 借键后，删 B 前 {class: title; left: 195; top: 0}
+old: C {class: [page; focus]; width: 42; left: 66; top: 48}
+short: A B {class: page; width: 60; left: 7; top: 113}
+spare: E J K {class: page; width: 78; left: 88; top: 113}
+new: E {class: [page; focus]; width: 42; left: 262; top: 48}
+target: A B C {class: [page; focus]; width: 78; left: 202; top: 113}
+lender: J K {class: page; width: 60; left: 300; top: 113}
+old -- short
+old -- spare
+new -- target
+new -- lender

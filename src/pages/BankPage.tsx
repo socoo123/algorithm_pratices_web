@@ -46,7 +46,7 @@ export function BankPage() {
 
   return (
     <main className="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:py-6">
-      <aside className="w-full shrink-0 rounded-2xl border border-dracula-current/70 bg-dracula-bg-dark/50 backdrop-blur-xl lg:w-56 xl:w-64">
+      <aside className="w-full shrink-0 rounded-xl border border-dracula-current bg-dracula-bg-dark lg:w-56 xl:w-64">
         <div className="border-b border-dracula-current/70 p-4">
           <h2 className="text-sm font-semibold text-dracula-fg">{bankFile.bank.name}</h2>
           <p className="mt-1 font-mono text-xs text-dracula-comment">

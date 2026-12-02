@@ -1,203 +1,208 @@
 # 第十二章：二叉搜索树（Binary Search Trees）
 
-> **定位**：二叉搜索树（BST）用「左子树 < 根 < 右子树」的性质把**有序数据**组织成链式结构，让查找/插入/删除都做到 Θ(h)（h 为树高）。它填补了「有序数组（查找 Θ(lg n) 但插入 Θ(n)）」与「哈希表（插入 Θ(1) 但不支持顺序）」之间的空白——**既支持高效动态操作，又天然有序**。
-> **致命弱点**：BST 的高度 h 依赖插入顺序。平衡时 h = Θ(lg n)；最坏退化为链表 h = Θ(n)。这正是第 13 章**红黑树**要解决的问题（强制平衡，保证 h = O(lg n)）。
-> **前后指针**：节点表示沿用第 10 章（p/left/right 三指针）；中序遍历有序性是 BST 的灵魂，第 13 章红黑树、第 18 章 B 树都建立在 BST 之上。
->
-> 对照第四版书页 289–308。
+在一组不断变化的成绩里，既要查某个分数，又要查它的前一名或后一名。有序数组便于定位，却可能为插入一个元素而搬移一整段；哈希表便于按键查找，却不把相邻的键放在相邻位置。**二叉搜索树（BST）把顺序保存在子树之间**：一次比较就能排除一侧，改动时则重新连接节点，不搬移整段记录。但每次比较只保证排除一棵子树，不保证排除一半。
 
----
+第四版第 12 章为印刷页 **312–330**：**12.1** 表示与遍历（312–315），**12.2** 查询（316–320），**12.3** 插入与删除（321–326），随后是思考题与章末注记（327–330）。本章使用第 10 章的链式二叉树；第 13 章才引入保证树高的红黑树。
 
-## 一、BST 性质与中序遍历（§12.1）
+## 12.1 怎样把顺序放进一棵二叉树？
 
-### 1.1 性质
+树对象 `T` 只需记住入口 `T.root`。节点 `x` 除了键 `x.key` 与可能携带的记录，还保存 `x.left`、`x.right`、`x.p`，分别指向左孩子、右孩子和父节点。空树的根、根的父节点、缺少的孩子都记为 `NIL`。这些是**对象引用，不是数组下标**。若 `u.left = v` 或 `u.right = v` 且 `v ≠ NIL`，反向必须有 `v.p = u`；后继查询和删除都会用到这一点。
 
-对任意节点 x：
-- 左子树所有节点的 key **≤** x.key；
-- 右子树所有节点的 key **≥** x.key。
+**BST 性质**：对每个 `x`，其**整棵左子树**的键都 `≤ x.key`，其**整棵右子树**的键都 `≥ x.key`。只比较直接孩子不够：例如根为 8，左孩子为 3，3 的右孩子为 9，两条父子边的方向都对，但 9 不属于 8 的左子树。书中的定义容许相等；键互异时，两侧才都是严格不等式。下文插入遇到相等一律向右，这是实现选择，不是 BST 定义本身。
 
-> 严格 BST（key 互异）用 `<` / `>`。这条性质递归成立：左右子树本身也是 BST。
+贯穿本章：从空树依次插入 **`8, 3, 10, 1, 6, 14, 4, 7, 13, 5`**。根为 8；沿 `8 → 3 → 6 → 4 → 5` 数到 4 条边，这就是本树的高度 `h = 4`。高度按根到最深叶子的**边数**计，单节点树高为 0。
 
-### 1.2 中序遍历有序（BST 的灵魂）
+![以 8 为根的十节点 BST：查 5 的唯一搜索路径经过 8、3、6、4、5](/clrs/figures/12-search-tree.svg)
+
+图 1｜向左走进入较小的键区间，向右走进入较大的键区间。虚线是查找 5 所走的边；图上省略 `p`，它总沿孩子边反向指回父亲。
+
+### 中序遍历：访问根的时机决定输出顺序
 
 ```
-INORDER-TREE-WALK(x)              // CLRS 1-indexed
-1  if x != NIL
-2      INORDER-TREE-WALK(x.left)
-3      print x.key                // 访问发生在「中间」
-4      INORDER-TREE-WALK(x.right)
+INORDER-TREE-WALK(x)
+    if x ≠ NIL
+        INORDER-TREE-WALK(x.left)
+        print x.key
+        INORDER-TREE-WALK(x.right)
 ```
 
-> **定理**：BST 的中序遍历产出**升序**序列。这是「BST = 有序」的形式化体现，也是验证 BST（LC 98）、找前驱后继、范围查询的基础。遍历整树 Θ(n)。
+从 `T.root` 开始。以节点 6 为例，左子树先输出 `4, 5`，再输出 6，最后输出右子树的 7。于是以 3 为根的整段是 `1, 3, 4, 5, 6, 7`；回到根 8，接上 `8` 和右子树的 `10, 13, 14`。**正确性用归纳说明**：空段有序；左右段各自有序，左段末尾不大于根，右段开头不小于根，拼接后就是非递减序列。键相等时不会丢失节点。前序把访问根放在递归之前，后序放在两次递归之后，两者不保证有序。
 
-```mermaid
-flowchart TD
-    R(("8")) --> L(("3"))
-    R --> RR(("10"))
-    L --> LL(("1"))
-    L --> LR(("6"))
-    LR --> LRR(("7"))
-    RR --> RRR(("14"))
-    RRR --> RRL(("13"))
+**定理 12.1**：遍历 `n` 个节点花 `Θ(n)` 时间，不要求树平衡。把空指针调用也算进来：除最初那一次，每个真实节点恰好再发起两次调用，共 `2n + 1` 次，每次除递归外工作为常数。递归栈只保存当前路径，非空树占 `O(h + 1)`；输出若收集到列表，另占 `Θ(n)`。深链可以改用显式栈：不断把左链压栈，弹出栈顶并访问，再转向其右子树。
 
-    classDef n fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef rt fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    class R rt
-    class L,LL,LR,LRR,RR,RRL,RRR n
-```
+## 12.2 查询：每一步为什么只走一边？
 
-中序遍历：`1 3 6 7 8 10 13 14`（升序）。
+### 搜索与极值
 
----
-
-## 二、查询操作（§12.2）
-
-所有查询都 Θ(h)（h 为树高）。
-
-### 2.1 查找 TREE-SEARCH
+`TREE-SEARCH(x, k)` 的问题是「**以 x 为根的子树**里是否还有 k？」若 `k < x.key`，根和右子树都不可能是答案；若 `k > x.key`，排除根和左子树；相等就返回**这个节点**，不必继续找其他同键节点。到 `NIL` 就是未命中。递归每次只有一个分支，原样改成循环就不必保存调用栈。
 
 ```
-TREE-SEARCH(x, k)                 ITERATIVE-TREE-SEARCH(x, k)
-1  if x == NIL or k == x.key      1  while x != NIL and k != x.key
-2      return x                    2      if k < x.key
-3  if k < x.key                    3          x = x.left
-4      return TREE-SEARCH(x.left, k) 4      else x = x.right
-5  else return TREE-SEARCH(x.right, k) 5  return x
+TREE-SEARCH(x, k)
+    if x == NIL or k == x.key
+        return x
+    if k < x.key
+        return TREE-SEARCH(x.left, k)
+    return TREE-SEARCH(x.right, k)
+
+ITERATIVE-TREE-SEARCH(x, k)
+    while x ≠ NIL and k ≠ x.key
+        if k < x.key
+            x = x.left
+        else x = x.right
+    return x
 ```
 
-> 递归版优雅，迭代版省栈，实战用迭代。沿一条路径下降，每层一次比较。
-
-### 2.2 最小 / 最大
+图 1 中查 5 时，候选区间先缩为 `< 8`，再缩为 `(3, 8)`、`(3, 6)`、`(4, 6)`，第五个访问到的节点就是 5。查 9 则走 `8 → 10 → NIL`：10 的左侧本该容纳 `(8, 10)` 里的键，那里为空。
 
 ```
-TREE-MINIMUM(x)                   TREE-MAXIMUM(x)
-1  while x.left != NIL            1  while x.right != NIL
-2      x = x.left                 2      x = x.right
-3  return x                       3  return x
+TREE-MINIMUM(x)                 // 前提：x ≠ NIL
+    while x.left ≠ NIL
+        x = x.left
+    return x
+
+TREE-MAXIMUM(x)                 // 前提：x ≠ NIL
+    while x.right ≠ NIL
+        x = x.right
+    return x
 ```
 
-最小 = 一路向左到底；最大 = 一路向右到底。
+求最小值不用比较键：有左子树就可以在那里找到一个最小键，没有左子树时当前节点就是这段中序序列的第一个。最大值对称。例树的两条路径分别是 `8 → 3 → 1` 和 `8 → 10 → 14`。注意循环检测的是**下一个孩子**，返回的是最后一个非空节点。
 
-### 2.3 后继 TREE-SUCCESSOR（删除要用）
+### 后继与前驱：下一个是「节点」，不一定是更大的键
 
-节点 x 的后继 = 中序遍历中 x 的下一个节点（比 x 大的最小节点）。
+`TREE-SUCCESSOR(x)` 是中序遍历在 `x` **之后访问的第一个节点**；`TREE-PREDECESSOR(x)` 是在它之前访问的最后一个。只有键互异时才可说「严格更大的最小键／严格更小的最大键」。两者的参数都是已在树中的非空节点，比较父子关系用的是**节点身份**，查询本身不比较键。
+
+| 从 x 出发 | 后继 | 前驱 |
+|---|---|---|
+| 能进入下一段子树 | 有右孩子：在右子树一路向左 | 有左孩子：在左子树一路向右 |
+| 没有那段子树 | 沿 `p` 上行，第一次从左孩子回到的父节点 | 沿 `p` 上行，第一次从右孩子回到的父节点 |
+| 一直爬出根 | 已是最后一个，返回 `NIL` | 已是第一个，返回 `NIL` |
 
 ```
 TREE-SUCCESSOR(x)
-1  if x.right != NIL                       // 情况 1：有右子树
-2      return TREE-MINIMUM(x.right)        //   → 右子树的最小值
-3  y = x.p                                 // 情况 2：无右子树
-4  while y != NIL and x == y.right         //   → 沿父链上行，直到 x 是某祖先的左孩子
-5      x = y
-6      y = y.p
-7  return y
+    if x.right ≠ NIL
+        return TREE-MINIMUM(x.right)
+    y = x.p
+    while y ≠ NIL and x == y.right
+        x = y
+        y = y.p
+    return y
+
+TREE-PREDECESSOR(x)
+    if x.left ≠ NIL
+        return TREE-MAXIMUM(x.left)
+    y = x.p
+    while y ≠ NIL and x == y.left
+        x = y
+        y = y.p
+    return y
 ```
 
-- **情况 1**：x 有右子树 → 后继是右子树最左节点。
-- **情况 2**：x 无右子树 → 后继是「**最低祖先** y，且 x 落在 y 的左子树中」。沿父链向上走，直到第一次「从左孩子侧上来」。
+以图 1 的 `successor(3)` 为例，访问 3 后还没遍历右子树，所以先到 6 再向左到 4，答案是 4 而不是 6。反过来，`successor(7)` 无法向右：7 是 6 的右孩子，回到 6 时，6 及其右子树已全部输出；6 又是 3 的右孩子，同理越过 3。直到从 3 回到 8 的左侧，8 才是**尚未访问**的祖先。前驱也可用同一棵树检查：`predecessor(8) = 7`，`predecessor(10) = 8`；`predecessor(1)` 和 `successor(14)` 都不存在。
 
-前驱 TREE-PREDECESSOR 完全对称（左子树最大 / 否则最低祖先且 x 在其右子树）。
+**定理 12.2**：上述五种查询只走一条向下或向上的简单路径，时间上界通常写作 `O(h)`。按边计高，覆盖单节点写作 `O(h + 1)` 更精确。不是每次必花 `Θ(h)`：无论树多高，搜索根只访问一个节点。从最小节点开始反复取后继，遍历整树也不能简单地把单次上界乘以 `n` 就当作紧确界：同一条边向下、向上各至多走一次，总计 `Θ(n)`（习题 12.2-7）。
 
-> **习题 12.2-5**：有两个孩子的节点，其后继**一定没有左孩子**（因为后继是右子树的最小，而最小一路向左，终点无左孩子）。
+## 12.3 插入与删除：保持顺序，也保持父子关系
 
----
+### 插入：查到的空位属于谁？
 
-## 三、插入与删除（§12.3）
-
-### 3.1 插入 TREE-INSERT
-
-沿搜索路径找到一个空位，把新节点作为叶子挂上去。
+`z` 是独立的新节点，两侧孩子都为 `NIL`。让 `x` 沿搜索路径下降，再用 `y` 记住上一个非空节点。循环不变式是：**这个位置所属的子树仍可接纳 z，y 是指向这个位置的父节点**（只有根入口没有父节点）。分支同时满足此前经过的所有祖先限制；退出时用新叶替换一个空位，不改变树上的任何旧键及其相对次序。
 
 ```
 TREE-INSERT(T, z)
-1  y = NIL
-2  x = T.root
-3  while x != NIL
-4      y = x
-5      if z.key < x.key
-6          x = x.left
-7      else x = x.right
-8  z.p = y
-9  if y == NIL                // 原树为空
-10     T.root = z
-11 elseif z.key < y.key
-12     y.left = z
-13 else y.right = z
+    x = T.root
+    y = NIL
+    while x ≠ NIL
+        y = x
+        if z.key < x.key
+            x = x.left
+        else x = x.right
+    z.p = y
+    if y == NIL
+        T.root = z
+    elseif z.key < y.key
+        y.left = z
+    else y.right = z
 ```
 
-插入 Θ(h)（一路下降到叶子）。
+例树最后插入 5 时，`x` 依次为 `8, 3, 6, 4, NIL`。此时 `y = 4`，所以写入 `4.right = 5` 和 `5.p = 4`。若第一次插入 8，则循环一次都不进，`T.root = 8` 且 `8.p = NIL`。**同样的键集不决定树形**：将图 1 的十个键改按递增顺序插入，就只有右孩子，树高由 4 变成 9。
 
-### 3.2 删除 TREE-DELETE（核心难点）
+### 删除的工具：TRANSPLANT 只改一个入口
 
-删除要分情况处理。CLRS 用 **TRANSPLANT** 子过程把「用子树 v 替换子树 u（含 u.p 的孩子指针更新）」统一起来：
+`TRANSPLANT(T, u, v)` 的含义是让以 `v` 为根的子树**占据 u 在父节点处的位置**。原来的入口只能是 `T.root`、`u.p.left`、`u.p.right` 三者之一。若 `v` 非空，还得设置它的反向链接 `v.p`。这个过程**不碰 `v.left` 或 `v.right`**，也不替调用者修复 `v` 原处可能留下的空位。
 
 ```
-TRANSPLANT(T, u, v)                    // 用 v 顶替 u 的位置
-1  if u.p == NIL
-2      T.root = v
-3  elseif u == u.p.left
-4      u.p.left = v
-5  else u.p.right = v
-6  if v != NIL
-7      v.p = u.p
+TRANSPLANT(T, u, v)
+    if u.p == NIL
+        T.root = v
+    elseif u == u.p.left
+        u.p.left = v
+    else u.p.right = v
+    if v ≠ NIL
+        v.p = u.p
 ```
+
+### 删除一个节点：两个孩子时，要看后继离它多远
+
+原书的 `TREE-DELETE(T, z)` **已经拿到了待删节点**。按孩子数思考：叶子直接摘下；只有一个孩子，让孩子连同自己的子树顶上；有两个孩子，既不能扔掉左边，也不能扔掉右边。此时选 `y = TREE-MINIMUM(z.right)`。`y` 是后继，**必无左孩子，但可能有右孩子**。移走 `y` 后，原左子树所有键都 `≤ y.key`，原右子树其余键都 `≥ y.key`，所以 `y` 可以占据 `z` 的位置。
 
 ```
 TREE-DELETE(T, z)
-1  if z.left == NIL                       // 情况 a：无左孩子
-2      TRANSPLANT(T, z, z.right)          //   → 右孩子顶替
-3  elseif z.right == NIL                  // 情况 b：无右孩子
-4      TRANSPLANT(T, z, z.left)           //   → 左孩子顶替
-5  else y = TREE-MINIMUM(z.right)         // 情况 c：两孩子都有，找后继 y
-6      if y.p != z                        //   y 不是 z 的直接右孩子
-7          TRANSPLANT(T, y, y.right)      //   → 先把 y 的右孩子顶替 y
-8          y.right = z.right
-9          y.right.p = y
-10     TRANSPLANT(T, z, y)                //   → y 顶替 z
-11     y.left = z.left
-12     y.left.p = y
+    if z.left == NIL                         // 包括叶子
+        TRANSPLANT(T, z, z.right)
+    elseif z.right == NIL
+        TRANSPLANT(T, z, z.left)
+    else
+        y = TREE-MINIMUM(z.right)
+        if y ≠ z.right                       // 后继在更深处
+            TRANSPLANT(T, y, y.right)
+            y.right = z.right
+            y.right.p = y
+        TRANSPLANT(T, z, y)                   // 两个分支都需要
+        y.left = z.left
+        y.left.p = y
 ```
 
-### 3.3 删除三种情况图解
+**情形一：后继就是直接右孩子。** 在图 1 上删根 `z = 8`。右孩子 10 没有左孩子，所以 `y = 10`。直接做 `TRANSPLANT(T, 8, 10)`：根变为 10，`10.p = NIL`。把原左子树 3 接为 `10.left`，同时令 `3.p = 10`。**原来的 `10.right = 14` 必须不动**；此处若通用地写 `y.right = z.right`，就会让 10 指向自己。
 
-| 情况 | z 的孩子数 | 做法 |
-|------|-----------|------|
-| a | 0 或仅有右孩子 | 直接用右孩子（NIL 或子树）顶替 z |
-| b | 仅有左孩子 | 用左孩子顶替 z |
-| c | 左右孩子都有 | 找后继 y（右子树最小）。若 y 不是 z 的直接右孩子，先把 y 摘出来（用 y.right 顶替 y），再把 y 接到 z 的位置 |
+![删除根 8 的前后：直接右孩子 10 顶上，3 成为其左孩子，14 仍是其右孩子](/clrs/figures/12-direct-successor.svg)
 
-> **为什么用后继？** 后继 y 是右子树最小，它**没有左孩子**（习题 12.2-5），所以摘出 y 只需处理它的右子树——把复杂情况 c 归约为简单情况 a/b。
+图 2｜粗圈标出同一个节点 10。只画发生移植的局部，3 和 14 以下各自整棵子树随根保留。
 
-### 3.4 复杂度
+**情形二：后继在右子树更深处。** 接着删 `z = 3`。3 的右孩子是 6，但后继是 `6.left = 4`，它还有一个右孩子 5。要修两个位置：旧位置缺人，目标位置要接两棵子树。
 
-INSERT/DELETE/SEARCH/MIN/MAX/SUCCESSOR/PREDECESSOR 全是 **Θ(h)**。**h 是关键**——下一节看 h 由什么决定。
+| 按执行顺序 | 改写的关键指针 | 这一步保住了什么 |
+|---|---|---|
+| ① `TRANSPLANT(T, 4, 5)` | `6.left = 5`，`5.p = 6` | 先用 5 填上 4 的旧位，避免改写 `4.right` 时丢失 5 |
+| ② 接原右子树 | `4.right = 6`，`6.p = 4` | 6 仍带着 5 和 7；其左侧已不再含 4 |
+| ③ `TRANSPLANT(T, 3, 4)` | `10.left = 4`，`4.p = 10` | 后继占据原 3 的位置 |
+| ④ 接原左子树 | `4.left = 1`，`1.p = 4` | 另一侧也接回，树中只少了原节点 3 |
 
----
+![删除 3 的前后：4 从 6 的左侧升为子树根，5 从 4 的右侧改接到 6 的左侧](/clrs/figures/12-deep-successor.svg)
 
-## 四、随机构建 BST（§12.4）：期望高度 Θ(lg n)
+图 3｜只展开 10 的左子树。关注 5：它不能跟 4 到新位置，而必须接手 4 原来在 6 左侧的位置。图中每条向下连接，最终都有一条对应的父指针。
 
-普通 BST 最坏退化为链表（h = Θ(n)，按有序序列插入即如此）。但如果**插入顺序是随机的**，期望高度好得多：
+两次删除后的中序分别为 `1, 3, 4, 5, 6, 7, 10, 13, 14` 和 `1, 4, 5, 6, 7, 10, 13, 14`。检查「中序有序」还不够：错写 `5.p` 可能不影响中序，却会让前驱或后继沿错误的父链上行。这里**移的是节点，不是键**：之前拿到的节点 4 的引用仍在树内，指向原来那份记录；被删掉的是节点 3。章末注记指出，若把 4 的键和数据抄进 3 再删原来的 4，外部保存的两个引用就不再有这个保证。
 
-> **Theorem 12.4**：n 个互异 key 按**随机排列**插入空 BST，期望树高 **E[h] = Θ(lg n)**。
+**定理 12.3**：插入和删除均有 `O(h)` 时间上界（含常数项为 `O(h + 1)`）。插入沿搜索路径到底；已知 `z` 的删除中，除了找后继，其余只是常数次指针改写。已知节点的叶子／单孩子删除甚至只要 `Θ(1)`；若给的是**键**而非节点，还要先付一次搜索的成本。
 
-直觉与第 7 章随机快排同源：每插入一个元素，它成为「当前子树根」的概率与 rank 相关；随机序下树大概率接近平衡（一棵随机 BST 的期望高度约 **1.39 lg n**，与随机快排的期望比较次数 1.39 n lg n 同根）。
+## 可运行实现：对同一棵树连续做两次删除
 
-> 但「随机插入」是概率保证，**最坏仍是 Θ(n)**。要确定性保证 h = O(lg n)，必须主动平衡——这就是第 13 章红黑树、AVL 树的动机。
-
----
-
-## 五、代码实现（Java + Python）
-
-一个干净 BST，含 insert / search / delete（TRANSPLANT + 后继）/ successor / inorder。0-indexed 概念不变（节点用对象引用，无下标）。
+两份代码都用引用表达 `NIL`（Java 为 `null`，Python 为 `None`）。`minimum` / `maximum` 的起点须非空；`successor` / `predecessor` 和按节点删除都接收树中现有的非空节点。`delete(key)` 是便利用法，找不到返回假，重复键只删搜索命中的**一个**节点。中序用显式栈，退化长链不依赖语言的递归深度。
 
 ### Java
 
 ```java
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
 public class BST {
     static class Node {
-        int key; Node left, right, p;
-        Node(int k){key=k;}
+        final int key;
+        Node left, right, p;
+        Node(int key) { this.key = key; }
     }
     Node root;
 
@@ -206,64 +211,99 @@ public class BST {
         while (x != null && x.key != key) x = key < x.key ? x.left : x.right;
         return x;
     }
-    public Node minimum(Node x) { while (x.left != null) x = x.left; return x; }
-    public Node maximum(Node x) { while (x.right != null) x = x.right; return x; }
+
+    public Node minimum(Node x) {
+        while (x.left != null) x = x.left;
+        return x;
+    }
+
+    public Node maximum(Node x) {
+        while (x.right != null) x = x.right;
+        return x;
+    }
 
     public Node successor(Node x) {
-        if (x.right != null) return minimum(x.right);          // 情况 1
-        Node y = x.p;                                           // 情况 2
+        if (x.right != null) return minimum(x.right);
+        Node y = x.p;
         while (y != null && x == y.right) { x = y; y = y.p; }
         return y;
     }
 
-    public void insert(int key) {
+    public Node predecessor(Node x) {
+        if (x.left != null) return maximum(x.left);
+        Node y = x.p;
+        while (y != null && x == y.left) { x = y; y = y.p; }
+        return y;
+    }
+
+    public Node insert(int key) {
         Node z = new Node(key), y = null, x = root;
-        while (x != null) { y = x; x = key < x.key ? x.left : x.right; }
+        while (x != null) {
+            y = x;
+            x = key < x.key ? x.left : x.right;
+        }
         z.p = y;
         if (y == null) root = z;
         else if (key < y.key) y.left = z;
         else y.right = z;
+        return z;
     }
 
-    private void transplant(Node u, Node v) {                  // v 顶替 u
+    private void transplant(Node u, Node v) {
         if (u.p == null) root = v;
         else if (u == u.p.left) u.p.left = v;
         else u.p.right = v;
         if (v != null) v.p = u.p;
     }
+
     public boolean delete(int key) {
         Node z = search(key);
         if (z == null) return false;
-        if (z.left == null) transplant(z, z.right);            // 情况 a
-        else if (z.right == null) transplant(z, z.left);        // 情况 b
-        else {                                                   // 情况 c
+        deleteNode(z);
+        return true;
+    }
+
+    public void deleteNode(Node z) {
+        if (z.left == null) transplant(z, z.right);
+        else if (z.right == null) transplant(z, z.left);
+        else {
             Node y = minimum(z.right);
-            if (y.p != z) {
+            if (y != z.right) {
                 transplant(y, y.right);
-                y.right = z.right; y.right.p = y;
+                y.right = z.right;
+                y.right.p = y;
             }
             transplant(z, y);
-            y.left = z.left; y.left.p = y;
+            y.left = z.left;
+            y.left.p = y;
         }
-        return true;
     }
 
     public List<Integer> inorder() {
         List<Integer> out = new ArrayList<>();
-        inorder(root, out);
+        Deque<Node> stack = new ArrayDeque<>();
+        Node x = root;
+        while (x != null || !stack.isEmpty()) {
+            while (x != null) {
+                stack.push(x);
+                x = x.left;
+            }
+            x = stack.pop();
+            out.add(x.key);
+            x = x.right;
+        }
         return out;
-    }
-    private void inorder(Node x, List<Integer> out) {
-        if (x == null) return;
-        inorder(x.left, out); out.add(x.key); inorder(x.right, out);
     }
 
     public static void main(String[] args) {
         BST t = new BST();
-        for (int k : new int[]{8,3,10,1,6,14,4,7,13}) t.insert(k);
-        System.out.println("中序: " + t.inorder());            // [1,3,4,6,7,8,10,13,14]
+        for (int k : new int[]{8, 3, 10, 1, 6, 14, 4, 7, 13, 5}) t.insert(k);
+        System.out.println("中序: " + t.inorder());
+        System.out.println("7 的后继: " + t.successor(t.search(7)).key);
         t.delete(8);
-        System.out.println("删8后: " + t.inorder());           // 后继 10 顶上
+        System.out.println("删 8 后: " + t.inorder());
+        t.delete(3);
+        System.out.println("删 3 后: " + t.inorder());
     }
 }
 ```
@@ -274,9 +314,13 @@ public class BST {
 class BST:
     class Node:
         __slots__ = ("key", "left", "right", "p")
-        def __init__(self, k): self.key = k; self.left = self.right = self.p = None
 
-    def __init__(self): self.root = None
+        def __init__(self, key):
+            self.key = key
+            self.left = self.right = self.p = None
+
+    def __init__(self):
+        self.root = None
 
     def search(self, key):
         x = self.root
@@ -285,13 +329,29 @@ class BST:
         return x
 
     def minimum(self, x):
-        while x.left is not None: x = x.left
+        while x.left is not None:
+            x = x.left
+        return x
+
+    def maximum(self, x):
+        while x.right is not None:
+            x = x.right
         return x
 
     def successor(self, x):
-        if x.right is not None: return self.minimum(x.right)
+        if x.right is not None:
+            return self.minimum(x.right)
         y = x.p
-        while y is not None and x is y.right: x, y = y, y.p
+        while y is not None and x is y.right:
+            x, y = y, y.p
+        return y
+
+    def predecessor(self, x):
+        if x.left is not None:
+            return self.maximum(x.left)
+        y = x.p
+        while y is not None and x is y.left:
+            x, y = y, y.p
         return y
 
     def insert(self, key):
@@ -300,78 +360,106 @@ class BST:
             y = x
             x = x.left if key < x.key else x.right
         z.p = y
-        if y is None: self.root = z
-        elif key < y.key: y.left = z
-        else: y.right = z
+        if y is None:
+            self.root = z
+        elif key < y.key:
+            y.left = z
+        else:
+            y.right = z
+        return z
 
     def _transplant(self, u, v):
-        if u.p is None: self.root = v
-        elif u is u.p.left: u.p.left = v
-        else: u.p.right = v
-        if v is not None: v.p = u.p
+        if u.p is None:
+            self.root = v
+        elif u is u.p.left:
+            u.p.left = v
+        else:
+            u.p.right = v
+        if v is not None:
+            v.p = u.p
 
     def delete(self, key):
         z = self.search(key)
-        if z is None: return False
-        if z.left is None: self._transplant(z, z.right)
-        elif z.right is None: self._transplant(z, z.left)
-        else:
-            y = self.minimum(z.right)
-            if y.p is not z:
-                self._transplant(y, y.right)
-                y.right = z.right; y.right.p = y
-            self._transplant(z, y)
-            y.left = z.left; y.left.p = y
+        if z is None:
+            return False
+        self.delete_node(z)
         return True
 
+    def delete_node(self, z):
+        if z.left is None:
+            self._transplant(z, z.right)
+        elif z.right is None:
+            self._transplant(z, z.left)
+        else:
+            y = self.minimum(z.right)
+            if y is not z.right:
+                self._transplant(y, y.right)
+                y.right = z.right
+                y.right.p = y
+            self._transplant(z, y)
+            y.left = z.left
+            y.left.p = y
+
     def inorder(self):
-        out = []
-        def walk(x):
-            if x is None: return
-            walk(x.left); out.append(x.key); walk(x.right)
-        walk(self.root)
+        out, stack = [], []
+        x = self.root
+        while x is not None or stack:
+            while x is not None:
+                stack.append(x)
+                x = x.left
+            x = stack.pop()
+            out.append(x.key)
+            x = x.right
         return out
 
 
 if __name__ == "__main__":
     t = BST()
-    for k in (8,3,10,1,6,14,4,7,13): t.insert(k)
+    for k in (8, 3, 10, 1, 6, 14, 4, 7, 13, 5):
+        t.insert(k)
     print("中序:", t.inorder())
+    print("7 的后继:", t.successor(t.search(7)).key)
     t.delete(8)
-    print("删8后:", t.inorder())
+    print("删 8 后:", t.inorder())
+    t.delete(3)
+    print("删 3 后:", t.inorder())
 ```
 
-> **验证**：Java/Python 编译运行通过；中序遍历升序、删除（含两孩子情况）后仍保持 BST 性质，并对拍通过（见文末）。
+两种语言的输出相同：
 
----
+```text
+中序: [1, 3, 4, 5, 6, 7, 8, 10, 13, 14]
+7 的后继: 8
+删 8 后: [1, 3, 4, 5, 6, 7, 10, 13, 14]
+删 3 后: [1, 4, 5, 6, 7, 10, 13, 14]
+```
 
-## 六、复杂度速查 + 易混点
+## 复杂度与适用边界
 
-### 6.1 速查
+| 操作 | 时间 | 哪些情况说明不能一概写成对数时间？ |
+|---|---|---|
+| SEARCH、INSERT、MINIMUM、MAXIMUM | `O(h + 1)` | 沿单链找最深端或在链尾插入要走遍所有节点；找根或取已是极值的根只需常数时间 |
+| 已知节点的 SUCCESSOR、PREDECESSOR | `O(h + 1)` | 下一节点可能就是父亲，也可能必须一路爬回根再返回 `NIL` |
+| 已知节点的 DELETE | `O(h + 1)` | 两个孩子时，右子树的左链可能很长；其余情形只改常数个指针 |
+| `delete(key)` | `O(h + 1)` | 加上定位待删节点的搜索，不改变渐近上界 |
+| INORDER-TREE-WALK | `Θ(n)` | 不论树形，每个节点都要输出 |
 
-| 操作 | 时间（树高 h） | 平衡 BST（h=Θ(lg n)） | 退化 BST（h=Θ(n)） |
-|------|--------------|---------------------|-------------------|
-| SEARCH | Θ(h) | Θ(lg n) | Θ(n) |
-| INSERT | Θ(h) | Θ(lg n) | Θ(n) |
-| DELETE | Θ(h) | Θ(lg n) | Θ(n) |
-| MIN / MAX | Θ(h) | Θ(lg n) | Θ(n) |
-| SUCCESSOR / PREDECESSOR | Θ(h) | Θ(lg n) | Θ(n) |
-| 中序遍历 | Θ(n) | Θ(n) | Θ(n) |
+这里除遍历外，迭代查询、插入和删除都只需 `O(1)` 辅助空间。`h` 是树形决定的，不是键的个数的另一个写法：高度为 `h` 的二叉树最多有 `2^(h+1) − 1` 个节点，尽量填满时 `h = Θ(lg n)`，退化成链时 `h = n − 1`。`lg` 为以 2 为底的对数。若把互异键按**均匀随机排列**插入，章首指出期望高度为 `O(lg n)`，本章不证明它；不能把期望当作对某一次插入次序的承诺。若要求每次操作都有对数级最坏保证，要维护平衡（第 13 章）。
 
-### 6.2 易混点
+## 习题与章末思考
 
-- **BST 性质是「子树」级别，不是「节点」级别**：`x.left 的所有节点 < x`，不只是直接左孩子。LC 98 验证 BST 最常见的错误就是只比直接孩子。
-- **后继的两种情况**：有右子树 → 右子树最小；无右子树 → 沿父链找最低祖先（x 在其左子树）。第二种容易漏，且没有 `p` 指针时无法 O(h) 完成。
-- **删除的两孩子情况为何找后继**：后继无左孩子（习题 12.2-5），所以摘出后继只需处理它的右子树（归约为情况 a）。用前驱同理。
-- **BST ≠ 平衡 BST**：普通 BST 最坏 Θ(n)；红黑树/AVL 才保证 Θ(lg n)。面试/工程用 `TreeMap`（红黑树），不要手写普通 BST 当通用容器。
-- **BST vs 哈希表**：哈希表平均 O(1) 更快，但不支持**顺序**（范围查询、前驱后继、按序遍历）。需要顺序 → BST；纯键值存取 → 哈希。
-- **中序遍历有序 ⟺ BST**：这是充要条件，常用于验证（LC 98）和从有序数组构建平衡 BST（LC 108，取中点为根）。
+- **12.1-2、12.1-5｜堆也有顺序，为何不能照搬？** 最小堆只保证父键不大于孩子，不保证左、右子树的键彼此有序。BST 已经付了「安排键的位置」的成本：若任意互异键能用比较在最坏 `o(n lg n)` 内建成 BST，再加一次线性中序遍历就打破了比较排序的下界。
+- **12.2-1、12.2-4｜比较沿途所有祖先，而不是只看相邻节点。** 搜 363 的候选路径 `935, 278, 347, 621, 299, 392, 358, 363` 不可能：在 347 处向右之后，再遇到 299 就已违反下界。但路径两侧与路径上的键并不能分为「全小、中间、全大」三组。保留图 1 中的 `8, 3, 6, 4, 1, 7`，搜叶子 4 走 `8 → 3 → 6 → 4`；1 在路径左侧，7 在路径右侧，却有路径上的 `8 > 7`。
+- **12.2-5、12.3-4｜什么地方可以是空？** 两孩子节点的后继是右子树最左端，故无左孩子；前驱对称，无右孩子。移植允许 `v = NIL`：可能是删除叶子，也可能是摘下深处的后继，而这个后继恰好没有右孩子。根没有父亲也不是例外，改的是 `T.root`。
+- **12.3-2、12.3-3｜先建树再排序。** 仅插入互异键时，后来成功搜索某个键会走过它插入时的整条路径，再多访问新节点本身。在链上逐个插入，总比较数为 `0 + 1 + ⋯ + (n − 1)`，再中序输出，最坏 `Θ(n²)`。最好树形尽量紧凑：深度为 `d` 的一层至多有 `2^d` 个节点，全树深度之和至少为 `Ω(n lg n)`，按层构建近完全树可达到，连同遍历最好为 `Θ(n lg n)`。
+- **12.3-5｜先删谁会改变形状吗？** 根 2、左孩子 1、右孩子 4，4 的左孩子为 3。先删 1 再删 2，根是 4、左孩子是 3；先删 2 再删 1，根是 3、右孩子是 4。两者键集相同，却不是同一树形。
+- **没有父指针时怎么办？** 只有 `x` 时不能直接爬回祖先；若还给了根且键互异，可以从根重新搜索 `x`，每次向左时记下当前节点。如果 `x` 没有右子树，最后记下的候选就是后继，没有候选就返回 `NIL`，仍只需 `O(h + 1)` 时间。这与给定 `p` 的向上算法需要的输入不同。
+- **12-1｜许多相同的键。** 本章的「等键向右」在插入 `n` 个相同键时退化为右链，总时间 `Θ(n²)`。若在每个节点交替往两侧分流，等键能分得均匀，总计 `Θ(n lg n)`；若在一个节点挂同键记录链表、每次插表头，总计 `Θ(n)`；若每逢相等独立抛一枚公平硬币选方向，期望总时间为 `Θ(n lg n)`，仍可能连续选向同侧而花 `Θ(n²)`。应先说清记录身份和查询语义，再选策略。
+- **12-2｜基数树不是按整键比较的 BST。** 二进制串的每一位决定下一条边，0 向左、1 向右；标出哪些节点正好是一个串的终点。先输出当前终点，再访问 0 分支、1 分支，就能把 `1011, 10, 011, 100, 0` 排成 `0, 011, 10, 100, 1011`。前缀先于它的延长串。建树并遍历花 `Θ(L)`，这里 `L` 是所有串的总长度。
+- **12-3｜平均节点深度不等于树高。** 设 `P(T)` 是所有节点深度之和。挂到根下时，左右子树内每个节点深度都加一，故 `P(T) = P(T左) + P(T右) + n − 1`。随机排列的第一个键均匀决定根的秩，左右子问题与随机快排选主元后的两边同分布，所以期望总路径长为 `O(n lg n)`，除以 `n` 得期望平均深度 `O(lg n)`。这是对所有节点取平均，不是对最深节点取最大。
+- **12-4｜同样的键有几种树形？** 空树也算一种，即 `b₀ = 1`。枚举左子树大小 `k = 0, …, n − 1`，左边每种形状可配右边每种形状，故 `bₙ = Σ bₖ · bₙ₋₁₋ₖ`（在该范围求和）。这是 Catalan 数；3 个互异键有 5 种树形，不是 6 种。不同插入排列可能建成同一棵树。
 
----
-
-## 七、LeetCode 关联 + 习题 + 思考题
-
-### 7.1 LeetCode 关联
+## 关联练习
 
 | 题目 | 难度 | 考点 | 用本章什么 |
 |------|------|------|-----------|
@@ -382,25 +470,6 @@ if __name__ == "__main__":
 | [173. 二叉搜索树迭代器](https://leetcode.cn/problems/binary-search-tree-iterator/) | 中 | 中序 / 后继 | §12.2 successor |
 | [108. 将有序数组转换为二叉搜索树](https://leetcode.cn/problems/convert-sorted-array-to-binary-search-tree/) | 简 | 构建平衡 BST | 取中点为根 |
 | [230. 二叉搜索树中第 K 小的元素](https://leetcode.cn/problems/kth-smallest-element-in-a-bst/) | 中 | 中序遍历 | §12.1 |
-| [235. 二叉搜索树的最近公共祖先](https://leetcode.cn/problems/lowest-common-ancestor-of-a-binary-search-tree/) | 简 | BST 性质 | 利用左<根<右 |
+| [235. 二叉搜索树的最近公共祖先](https://leetcode.cn/problems/lowest-common-ancestor-of-a-binary-search-tree/) | 中 | 两键分居两侧 | 不必搜索不可能包含答案的子树 |
 
-### 7.2 习题快问快答（第四版编号）
-
-- **12.1-3**　非递归中序遍历（用栈，Θ(n)）：沿左链压栈，弹栈访问后转向右子树。
-- **12.2-1**　序列 `935,278,347,621,299,392,358,363` 不可能是 BST 的搜索路径——BST 搜索路径中，一旦向左（<当前），后续所有值都 < 当前；该序列违反此规则。
-- **12.2-3**　TREE-PREDECESSOR：有左子树 → 左子树最大；否则沿父链找最低祖先（x 在其右子树）。
-- **12.2-4**　Kilmer 声称：搜索路径左侧键 A、路径上键 B、右侧键 C 满足 a ≤ b ≤ c。反例：树为根 5、左 3、右 8、8 的左孩子 6；搜 9 走 5→8。6 在路径左侧（属 A）但 6 > 5 ∈ B。
-- **12.2-7**　从最小节点起反复调用 SUCCESSOR 遍历整树 Θ(n)：每次边被常数次遍历，共 Θ(n) 条边。
-- **12.3-1**　递归 TREE-INSERT：递归到空位挂上 z。
-- **12.3-3**　反复 INSERT 再中序输出 = BST-sort。最坏 Θ(n²)（已排序输入退化成链），最好 Θ(n lg n)（每次插入都保持平衡）。
-- **12.3-5**　删除**不交换**。反例树：根 2，左 1，右 4，4 的左孩子 3。先删 1 再删 2 得到 `4 / 3`；先删 2 再删 1 得到 `3 \ 4`。
-
-### 7.3 思考题要点
-
-- **12-1 带相同键的 BST**：允许重复键时，规定「等于的放右子树」即可保持 BST 性质一致；分析高度受重复比例影响。
-- **12-2 基数树（radix tree / prefix tree）**：用 BST 思想存储字符串前缀，搜索/插入 O(L)（L = 串长）——这是 Trie 的变种。
-- **12-3 随机 BST 的平均结点深度**：随机插入序列下平均深度 O(lg n)，与快排比较次数同源（总路径长 P(n) = O(n lg n)）。AVL 树是思考题 **13-3**。
-
-### 章末注记
-
-BST 由 **C Hibbard（1962）** 系统研究，删除算法的「后继顶替」即出自其论文。BST 的最大启示是：**有序性可以从结构中获得**——不必排序，靠「左小右大」的布局就能让查找 Θ(h)。其退化问题催生了两大平衡流派：**AVL 树**（Adel'son-Vel'skii & Landis 1962，严格平衡）与**红黑树**（Guibas & Sedgewick 1978，弱平衡但旋转少，见第 13 章）。现代语言的有序容器（Java `TreeMap`、C++ `map`、Python 无内置但 `sortedcontainers` 库）几乎都用红黑树。
+做 98 时注意：题目要求**严格** BST，中序应严格递增；本章允许重复键的定义只要求非递减。做 450 时注意：题目节点没有 `p`，可以由递归调用返回更新后的子树根，并让调用方接回；不能原样照抄依赖父指针的移植代码。

@@ -1,0 +1,25 @@
+# 向下才进入子树；沿右箭头仍在同一父节点的孩子中。
+...@reading-style
+grid-columns: 1
+vertical-gap: 0
+classes: {
+  node: {width: 52; height: 42; style: {font-size: 24; bold: true; stroke-width: 2; border-radius: 10}}
+  gap: {width: 28; height: 42; style: {fill: transparent; stroke-width: 0; font-size: 26}}
+  down_arrow: {width: 52; height: 30; style: {fill: transparent; stroke-width: 0; font-size: 24}}
+  blank: {label: ""; style.opacity: 0}
+}
+root: {
+  class: [group; strip]; r: R {class: [node; focus]}; space: "" {class: [gap; blank]}; b: "" {class: [node; blank]}; space2: "" {class: [gap; blank]}; c: "" {class: [node; blank]}
+}
+first_link: {
+  class: [group; strip]; to_a: ↓ {class: down_arrow}; rest: "" {class: blank; width: 160; height: 30}
+}
+first: {
+  class: [group; strip]; a: A {class: node}; ab: → {class: gap}; b: B {class: node}; bc: → {class: gap}; c: C {class: node}
+}
+second_link: {
+  class: [group; strip]; to_a1: ↓ {class: down_arrow}; rest: "" {class: blank; width: 160; height: 30}
+}
+second: {
+  class: [group; strip]; a1: A1 {class: node}; sib: → {class: gap}; a2: A2 {class: node}; space: "" {class: [gap; blank]}; c: "" {class: [node; blank]}
+}

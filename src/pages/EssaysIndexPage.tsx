@@ -1,51 +1,55 @@
-import { Link } from 'react-router-dom';
+import { useLayoutEffect } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { Link, useNavigationType } from 'react-router-dom';
 import { countEssaysReady, getEssayIndex, getEssays } from '../lib/essays';
+import './library.css';
 
 export function EssaysIndexPage() {
   const index = getEssayIndex();
   const articles = getEssays();
   const { ready, total } = countEssaysReady();
+  const navigation = useNavigationType();
+
+  useLayoutEffect(() => {
+    if (navigation === 'PUSH') window.scrollTo(0, 0);
+  }, [navigation]);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <header className="mb-10">
-        <h1 className="text-3xl font-bold tracking-tight text-dracula-fg">{index.title}</h1>
-        <p className="mt-2 text-dracula-comment">{index.subtitle}</p>
-        <p className="mt-3 font-mono text-xs text-dracula-comment">
-          已写 {ready}/{total} 篇 · 想到再补，未就绪显示「待写」
-        </p>
+    <main className="library-page">
+      <header className="library-mast">
+        <div className="library-shell library-directory-intro">
+          <h1>{index.title}</h1>
+          <p>{index.subtitle}</p>
+        </div>
       </header>
-
-      <ul className="divide-y divide-dracula-current/60 overflow-hidden rounded-2xl border border-dracula-current/70 bg-dracula-bg-dark/50">
-        {articles.map((article) => (
-          <li key={article.slug}>
-            {article.hasContent ? (
-              <Link
-                to={`/essays/${article.slug}`}
-                className="flex items-center justify-between gap-3 px-4 py-3 transition hover:bg-dracula-current/30"
-              >
-                <span className="min-w-0">
-                  <span className="text-dracula-fg">{article.title}</span>
-                  {article.hint ? (
-                    <span className="mt-0.5 block text-xs text-dracula-comment">{article.hint}</span>
-                  ) : null}
-                </span>
-                <span className="shrink-0 text-xs text-dracula-cyan">阅读</span>
-              </Link>
-            ) : (
-              <div className="flex items-center justify-between gap-3 px-4 py-3 opacity-55">
-                <span className="min-w-0">
-                  <span className="text-dracula-comment">{article.title}</span>
-                  {article.hint ? (
-                    <span className="mt-0.5 block text-xs text-dracula-comment">{article.hint}</span>
-                  ) : null}
-                </span>
-                <span className="shrink-0 text-xs text-dracula-comment">待写</span>
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
+      <section className="library-shell library-articles" aria-labelledby="articles-title">
+        <div className="library-section-heading">
+          <h2 id="articles-title">文章目录</h2>
+          <p>已收录 {ready}/{total} 篇</p>
+        </div>
+        <ul className="library-list">
+          {articles.map((article) => {
+            const contents = (
+              <>
+                <div className="library-row-title">
+                  <h3>{article.title}</h3>
+                  {article.hint && <p>{article.hint}</p>}
+                </div>
+                {article.hasContent
+                  ? <ChevronRight className="library-chevron" size={20} aria-hidden="true" />
+                  : <span className="library-status">待写</span>}
+              </>
+            );
+            return (
+              <li key={article.slug}>
+                {article.hasContent ? (
+                  <Link to={`/essays/${article.slug}`} className="library-item">{contents}</Link>
+                ) : <div className="library-item">{contents}</div>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </main>
   );
 }

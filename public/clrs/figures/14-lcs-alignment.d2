@@ -1,0 +1,33 @@
+# The four selected pairs form BCBA in both sequences even though their positions differ.
+...@reading-style
+grid-columns: 1
+vertical-gap: 4
+classes.letter: {width: 34; height: 37; style: {font-size: 22; stroke-width: 1}}
+classes.pick: {style: {bold: true; stroke-width: 3}}
+classes.rowlabel: {shape: text; width: 28; style: {font-size: 21; bold: true}}
+seq_x: {
+  class: [group; strip]
+  label_x: X {class: rowlabel}
+  x1: A {class: letter}
+  x2: B {class: [letter; pick]}
+  xgap1: "·" {class: letter}
+  x3: C {class: [letter; pick]}
+  xgap2: "·" {class: letter}
+  x4: B {class: [letter; pick]}
+  x5: D {class: letter}
+  x6: A {class: [letter; pick]}
+  x7: B {class: letter}
+}
+seq_y: {
+  class: [group; strip]
+  label_y: Y {class: rowlabel}
+  ygap1: "·" {class: letter}
+  y1: B {class: [letter; pick]}
+  y2: D {class: letter}
+  y3: C {class: [letter; pick]}
+  y4: A {class: letter}
+  y5: B {class: [letter; pick]}
+  ygap2: "·" {class: letter}
+  y6: A {class: [letter; pick]}
+  ygap3: "·" {class: letter}
+}

@@ -1,0 +1,19 @@
+# 在 x、y 守恒且边不超容量的前提下，向 t 恰好运送 4 单位。
+...@reading-style
+
+grid-rows: 3
+grid-columns: 3
+horizontal-gap: 84
+vertical-gap: 15
+classes: {
+  station: {shape: circle; width: 42; height: 42; style: {font-size: 23; bold: true}}
+  edge_value: {style: {font-size: 19; bold: true; italic: false; stroke-width: 2}}
+}
+a: {class: spacer}; x: x {class: station}; b: {class: spacer}
+s: s {class: station; style.double-border: true}; c: {class: spacer}; t: t {class: station; style.double-border: true}
+d: {class: spacer}; y: y {class: station}; e: {class: spacer}
+s -> x: "2/5" {class: edge_value}
+s -> y: "2/2" {class: edge_value}
+x -> y: "1/1" {class: edge_value}
+x -> t: "1/2" {class: edge_value}
+y -> t: "3/4" {class: edge_value}

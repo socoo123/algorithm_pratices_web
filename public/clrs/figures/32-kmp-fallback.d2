@@ -1,0 +1,20 @@
+# 已知末尾的 aba 仍对齐，文本第六个字符 b 无需回读即可接上。
+...@reading-style
+grid-columns: 1
+vertical-gap: 6
+current: "文本：读到第 6 个字符 b" {class: heading}
+text: {
+  class: [group; strip]; *.class: [cell; outline]
+  a: a; b: b; c: a; d: b; e: a; f: b {class: [cell; focus]}
+}
+old: "位移 0：前五格相等，第六格失配" {class: note}
+pattern: {
+  class: [group; strip]; *.class: [cell; outline]
+  a: a; b: b; c: a; d: b; e: a; f: c {class: [cell; focus]}
+}
+new: "位移 2：复用 aba，再比较 b" {class: note}
+shifted: {
+  class: [group; strip]
+  a: "·" {class: [cell; outline]}; b: "·" {class: [cell; outline]}
+  c: a {class: cell}; d: b {class: cell}; e: a {class: cell}; f: b {class: [cell; focus]}
+}

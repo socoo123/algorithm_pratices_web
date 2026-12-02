@@ -1,0 +1,26 @@
+# 半满只是复制结束的中间态；插入第 5 项后容量为 8、势能为 2。
+...@reading-style
+grid-columns: 1
+vertical-gap: 7
+vars: {
+  row: {class: [group; strip]}
+  empty: {class: [cell; outline]}
+}
+start_heading: "① 满表：4 项 / 4 槽" {class: heading}
+start: {
+  ...${row}
+  a: 1 {class: cell}; b: 2 {class: cell}; c: 3 {class: cell}; d: 4 {class: cell}
+  gap: "" {width: 184; height: 42; style: {opacity: 0; stroke-width: 0}}
+}
+copy_heading: "② 复制 4 项：4 项 / 8 槽" {class: heading}
+copied: {
+  ...${row}
+  a: 1 {class: cell}; b: 2 {class: cell}; c: 3 {class: cell}; d: 4 {class: cell}
+  e: "·" {...${empty}}; f: "·" {...${empty}}; g: "·" {...${empty}}; h: "·" {...${empty}}
+}
+write_heading: "③ 写入新项：5 项 / 8 槽" {class: heading}
+inserted: {
+  ...${row}
+  a: 1 {class: cell}; b: 2 {class: cell}; c: 3 {class: cell}; d: 4 {class: cell}
+  e: 5 {class: [cell; focus]}; f: "·" {...${empty}}; g: "·" {...${empty}}; h: "·" {...${empty}}
+}

@@ -1,0 +1,23 @@
+# 同一座仓库既是起点也是终点；五段距离相加得到一条可行路线，而非最优性的证明。
+...@reading-style
+
+# Five actual stations: the double-ringed depot is visited twice, not duplicated.
+grid-rows: 3
+grid-columns: 3
+horizontal-gap: 58
+vertical-gap: 68
+northwest: {class: spacer}
+depot: A {class: stop; style.double-border: true}
+northeast: {class: spacer}
+e: E {class: [stop; outline]}
+length: "总长\n40" {class: math; width: 64; height: 64}
+b: B {class: [stop; outline]}
+d: D {class: [stop; outline]}
+south: {class: spacer}
+c: C {class: [stop; outline]}
+
+depot -> b: 9 {class: distance}
+b -> c: 6 {class: distance}
+c -> d: 5 {class: distance}
+d -> e: 8 {class: distance}
+e -> depot: 12 {class: distance}

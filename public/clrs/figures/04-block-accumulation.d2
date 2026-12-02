@@ -1,0 +1,34 @@
+# 两个递归调用直接更新同一块 C₁₁，不返回临时矩阵给父调用拼接。
+...@reading-style
+grid-columns: 1
+vertical-gap: 10
+
+vars: {
+  matrix: {
+    class: group; grid-rows: 2; grid-gap: 0
+  }
+}
+multiplication: {
+  class: [group; strip]
+  horizontal-gap: 6
+  a: {
+    ...${matrix}
+    a11: A₁₁ {class: [cell; focus]}; a12: A₁₂ {class: [cell; focus]}
+    a21: A₂₁ {class: [cell; outline]}; a22: A₂₂ {class: [cell; outline]}
+  }
+  times: "×" {class: operator}
+  b: {
+    ...${matrix}
+    b11: B₁₁ {class: [cell; focus]}; b12: B₁₂ {class: [cell; outline]}
+    b21: B₂₁ {class: [cell; focus]}; b22: B₂₂ {class: [cell; outline]}
+  }
+  update: "→" {class: operator}
+  c: {
+    ...${matrix}
+    c11: C₁₁ {class: [cell; focus]}; c12: C₁₂ {class: [cell; outline]}
+    c21: C₂₁ {class: [cell; outline]}; c22: C₂₂ {class: [cell; outline]}
+  }
+}
+accumulation: "保留 C₁₁ 原值，依次累加" {class: heading}
+first: "①　C₁₁ += A₁₁ · B₁₁" {class: note}
+second: "②　C₁₁ += A₁₂ · B₂₁" {class: note}

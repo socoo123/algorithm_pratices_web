@@ -1,10 +1,10 @@
-export type ThemeId = 'parchment' | 'dracula';
+export type ThemeId = 'light' | 'parchment' | 'dracula';
 
 export const THEME_STORAGE_KEY = 'sft-theme';
-export const DEFAULT_THEME: ThemeId = 'parchment';
+export const DEFAULT_THEME: ThemeId = 'light';
 
 export function isThemeId(value: unknown): value is ThemeId {
-  return value === 'parchment' || value === 'dracula';
+  return value === 'light' || value === 'parchment' || value === 'dracula';
 }
 
 export function readStoredTheme(): ThemeId {

@@ -3,7 +3,7 @@ import rehypePrettyCode from 'rehype-pretty-code';
 import rehypeStringify from 'rehype-stringify';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
-import remarkRehype from 'remark-rehype';
+import remarkRehype, { defaultHandlers } from 'remark-rehype';
 import { unified } from 'unified';
 import { MermaidBlock } from './MermaidBlock';
 import { copyText } from '../lib/format';
@@ -22,19 +22,51 @@ function splitMarkdown(source: string): Segment[] {
   return segments;
 }
 
+const readingHandlers: Pick<typeof defaultHandlers, 'paragraph' | 'table'> = {
+  table(state, node) {
+    return {
+      type: 'element', tagName: 'div', properties: { className: ['reading-table'] },
+      children: [defaultHandlers.table(state, node)],
+    };
+  },
+  paragraph(state, node) {
+    const [child] = node.children;
+    if (node.children.length !== 1 || child.type !== 'image' || !child.alt) {
+      return defaultHandlers.paragraph(state, node);
+    }
+    const image = defaultHandlers.image(state, child);
+    const src = String(image.properties.src);
+    // Public assets also live under the repository prefix on GitHub Pages.
+    if (src.startsWith('/') && !src.startsWith('//')) {
+      image.properties.src = import.meta.env.BASE_URL + src.slice(1);
+    }
+    image.properties.loading = 'lazy';
+    return {
+      type: 'element', tagName: 'figure', properties: { className: ['reading-figure'] },
+      children: [
+        image,
+        {
+          type: 'element', tagName: 'figcaption', properties: { ariaHidden: 'true' },
+          children: [{ type: 'text', value: child.alt }],
+        },
+      ],
+    };
+  },
+};
+
+const markdownProcessor = unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(remarkRehype, { handlers: readingHandlers })
+  .use(rehypePrettyCode, {
+    theme: { light: 'github-light', dark: 'github-dark-dimmed' },
+    keepBackground: false,
+    bypassInlineCode: true,
+  })
+  .use(rehypeStringify);
+
 async function markdownToHtml(source: string): Promise<string> {
-  const file = await unified()
-    .use(remarkParse)
-    .use(remarkGfm)
-    .use(remarkRehype, { allowDangerousHtml: false })
-    .use(rehypePrettyCode, {
-      theme: 'dracula',
-      keepBackground: true,
-      defaultLang: 'java',
-    })
-    .use(rehypeStringify)
-    .process(source);
-  return String(file);
+  return String(await markdownProcessor.process(source));
 }
 
 function MarkdownChunk({ source }: { source: string }) {
@@ -75,12 +107,11 @@ function MarkdownChunk({ source }: { source: string }) {
   );
 }
 
-/** Shared markdown + mermaid renderer for solutions and CLRS articles. */
 export function MarkdownArticle({ source }: { source: string }) {
   const segments = useMemo(() => splitMarkdown(source), [source]);
 
   return (
-    <article className="prose-solution space-y-3 rounded-2xl border border-dracula-current/70 bg-dracula-bg-dark/50 p-6 backdrop-blur-xl">
+    <article className="prose-solution space-y-5">
       {segments.map((seg, i) =>
         seg.type === 'mermaid' ? (
           <MermaidBlock key={`m-${i}-${seg.content.slice(0, 24)}`} chart={seg.content} />

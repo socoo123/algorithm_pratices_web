@@ -1,0 +1,23 @@
+# 只有 u 入选时，同一条路径从 u₁ 到 u₆，走完两行的 12 个顶点。
+...@reading-style
+grid-rows: 2
+horizontal-gap: 20
+vertical-gap: 74
+classes.walk: {style.stroke-width: 4}
+classes.unused: {style: {stroke-dash: 4; stroke-width: 1}}
+u1: u₁ {class: [cell; focus]}
+u2: u₂ {class: cell}
+u3: u₃ {class: cell}
+u4: u₄ {class: cell}
+u5: u₅ {class: cell}
+u6: u₆ {class: [cell; focus]}
+v1: v₁ {class: cell}
+v2: v₂ {class: cell}
+v3: v₃ {class: cell}
+v4: v₄ {class: cell}
+v5: v₅ {class: cell}
+v6: v₆ {class: cell}
+u1 -- u2 -- u3 -- v1 -- v2 -- v3 -- v4 -- v5 -- v6 -- u4 -- u5 -- u6: {class: walk}
+u3 -- u4: {class: unused}
+u1 -- v3: {class: unused}
+u6 -- v4: {class: unused}

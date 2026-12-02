@@ -1,0 +1,18 @@
+# 当四个系数位置缩成两个，次数相差 2 的项落入同一格。
+...@reading-style
+grid-columns: 1
+vertical-gap: 8
+vars: {
+  box: {class: cell; width: 63}
+}
+full_title: "N = 4　线性卷积" {class: heading}
+full: {
+  class: [group; strip]
+  a: 3 { ...${box}; class: [cell; focus] }; b: 10 { ...${box} }; c: 8 { ...${box}; class: [cell; focus] }; pad: 0 { ...${box}; class: [cell; outline] }
+}
+fold: "x² ≡ 1：下标 2 折回下标 0" {class: note}
+short_title: "N = 2　循环卷积" {class: heading}
+short: {
+  class: [group; strip]
+  a: "3 + 8" { ...${box}; width: 92; class: [cell; focus] }; b: 10 { ...${box} }
+}

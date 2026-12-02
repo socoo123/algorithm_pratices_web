@@ -1,1095 +1,471 @@
-# 第 24 章：最大流（Maximum Flow）——深度版
+# 第二十四章：最大流（Maximum Flow）
 
-## 一、开篇定位
+Lucky Puck 公司每天能从温哥华工厂向温尼伯仓库运多少箱冰球？这不是求最快的路线。卡车可以分头走，目标是**稳定运行时每天到货的总箱数**。有时要提高这个数，反而得让某条线路**少运**一些。为什么减去一段旧流量有用？又怎样证明已经运到了极限？
 
-本章回答一个问题：**给定一个带容量限制的有向网络，从源点 s 到汇点 t 最多能同时传输多少物资？**原书引子是 Lucky Puck 公司的运输问题：工厂（源点）每天生产冰球，仓库（汇点）收货，城市间的卡车线路每条每天最多运 c(u, v) 箱——问每天最多能运多少箱。同一个模型可以套在液体管道、电流、通信带宽、任务分配上。
-
-与前后章节的关系：
-
-- **第 20 章 BFS** 是 Edmonds-Karp 算法找增广路径的工具；
-- **割**的概念在第 21 章最小生成树里见过，但本章的割是**有向图**上的、且固定要求 s ∈ S、t ∈ T——定义更严格，用途也不同（给出流值的上界）；
-- 残量网络中的最短距离分析沿用**第 22 章** BFS 最短路结论；
-- 本章 24.3 用最大流解**二分图最大匹配**，第 25 章会给出专门为匹配设计的更快算法（Hopcroft-Karp，`O(√(V)E)`）与稳定婚姻、分配问题。
-
-做题定位：LeetCode 几乎不考手写最大流；真正可考的是**二分图判定**（785/886 二染色）与**二分图匹配**（1820/1349，匈牙利算法 = 手动版增广路径）。本章的价值更多在建模思想——「点不相交路径」「最小割 = 最小代价分离」这类转化在面试与竞赛中反复出现。
-
-**本章主线**：流网络与流的形式定义（24.1）→ Ford-Fulkerson 方法三件套：残量网络、增广路径、割（24.2）→ 最大流最小割定理 → Edmonds-Karp（BFS 实现，`O(VE²)`）→ 二分图最大匹配（24.3）→ Java + Python 双实现 → 速查/易混 → 题单与习题。
+按原书顺序读：**24.1 流网络**（第 671–676 页）定义什么样的运输计划可行；**24.2 Ford–Fulkerson 方法**（第 676–693 页）在残量网络上改进计划，用割证明最优，并用 BFS 保证增广轮数；**24.3 最大二分匹配**（第 693–697 页）把「一人只能领一项任务」变成容量约束。下文用 `n = |V|`、`m = |E|` 表示原图顶点数、边数，用 F 表示最大流值。
 
 ---
 
-## 二、核心思想：在残量网络上反复「挤」流
+## 24.1 流网络：把一张运输计划读成一个流
 
-大白话讲 Ford-Fulkerson 方法：先让所有边空着（f = 0）。每一轮，问「当前还能不能再挤一点过去？」——为此构造**残量网络**：每条边标注「还能加多少」（容量 − 当前流），并且给每条已载流的边配一条**反向边**（标注「能退多少」）——反向边是后悔药：把以前发错的流退回去，换一条更好的路。残量网络里只要还存在一条 s 到 t 的通路（**增广路径**），就沿它按最小剩余额度（**瓶颈**）增广。直到找不到这样的路——此时流值恰好等于某个割的容量，这就是**最大流最小割定理**。
+**输入**是有向图 `G = (V, E)`、不同的源点 s 和汇点 t，以及每条边的非负容量 `c(u,v)`。容量是速率上限，不是长度、当前载货量或必须完成的订单。原书约定无自环、无反平行边：有 `u → v` 就没有原边 `v → u`。非边的容量规定为 0。为简化分析，假设每个顶点都位于某条 s 到 t 的路径上，所以除 s 外每点至少有一条入边，`m ≥ n−1`。
 
-```mermaid
-flowchart TD
-    start["流网络 G<br/>容量 c、源点 s、汇点 t"] --> init["初始化：所有边流 f = 0"]
-    init --> resid["构造残量网络 Gf<br/>正向残量 c − f，反向残量 f"]
-    resid --> find{"Gf 中存在<br/>s ⇝ t 增广路径？"}
-    find -->|"是"| aug["按瓶颈 cf(p) 增广<br/>反向边 = 撤销旧流"]
-    aug --> resid
-    find -->|"否"| done["f 是最大流<br/>且 |f| = 最小割容量"]
+**输出**是流值最大的可行流 f，即一份为每条边指定实际速率的计划，必须同时满足：
 
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class start,init start
-    class resid,find,aug judge
-    class done good
-```
+- **容量约束**：所有有序点对都满足 `0 ≤ f(u,v) ≤ c(u,v)`，特别是非边的流必为 0。
+- **流守恒**：除 s、t 外，每个城市 u 的总流入等于总流出。少出的货会越堆越多，多出的货不知从何而来，两者都不是稳态。
 
-注意 Ford-Fulkerson 是**方法**而非具体算法：增广路径怎么找，决定了效率——任意找是 `O(E · |f*|)`（可能很慢），用 BFS 找边数最少的就是多项式的 Edmonds-Karp。
+流值 `|f| = Σᵥ f(s,v) − Σᵥ f(v,s)` 是源点**净**流出，也等于汇点净流入；两处相等是把所有中间点的守恒式加起来的结果。不能把全网各段货量相加：一箱货换三趟车仍然只到货一次。若有边进入源点，其流量必须扣除；`|f|` 这里也不是取绝对值。
 
----
+![九条运输线路的流量/容量：源点发出 11 和 8，汇点收到 15 和 4](/clrs/figures/24-shipping-flow.svg)
 
-## 三、流网络与流（24.1）
+图 1 · 原书图 24.1(b) 的可行流。`11/16` 读作「每天实际运 11 箱，最多运 16 箱」，不是除法。核对 v₂：流入 `8 + 4 = 12`，流出 `1 + 11 = 12`；核对 v₃：流入 `12 + 7 = 19`，流出 `4 + 15 = 19`。源、汇各算一次得到 `11 + 8 = 15 + 4 = 19`。可行不等于最优。
 
-### 3.1 定义
+### 把现实中的网络改写成书中的输入
 
-**流网络** `G = (V, E)`：有向图，每条边 `(u, v) ∈ E` 有非负**容量** `c(u, v) ≥ 0`。两条限制：
+**两个方向都有车怎么办？** 图 1 已有 `v₂ → v₁`，容量 4。如果另租一条容量 10 的 `v₁ → v₂` 线路，就出现两条反平行**原边**。按原书图 24.2，把新线路改为 `v₁ → x → v₂`，两段容量都设为 10，保留原来的 `v₂ → v₁`。从旧网络送 k 箱，在两段上各送 k 箱；反过来，x 只有这一进一出，守恒强迫两段流量相等，合并即可。新旧可行流值完全相同。后面为**撤销旧流**出现的反方向箭头不需要这样拆。
 
-- 无**反向平行边**：`(u,v) ∈ E` 则 `(v,u) ∉ E`（3.3 节讲怎么绕过）；
-- 无自环；含**源点 s** 与**汇点 t**；方便起见假设每个顶点都在某条 s ⇝ t 路径上（于是每个非源点至少一条入边，`|E| ≥ |V| - 1`）。
+**多厂多仓**（图 24.3）：加超源 s，向每个工厂连一条边；每个仓库向超汇 t 连一条边。若允许自由分配产量和收货量，新边容量取 ∞；原边容量有限时，取原边容量总和也足够。新边的流量就是相应工厂净发出或仓库净收到的量，故最优总量不变。若每厂必须供给指定数量、每仓必须消费指定数量，且两边总量相等，则把新边容量设为各自配额；只有最大流达到配额总和才算履约。
 
-**流** `f: V × V → ℝ`，满足两条性质：
-
-- **容量约束**：`0 ≤ f(u,v) ≤ c(u,v)`；
-- **流守恒**：对 `u ∈ V - {s, t}`，流入 = 流出（中间节点不囤货；电流情形即基尔霍夫定律）。
-
-**流的值** `|f| = Σ_v f(s,v) - Σ_v f(v,s)`，即源点净流出量（`|·|` 这里不是绝对值）。**最大流问题**：找流值最大的流。
-
-原书 Figure 24.1 的标准例子（Lucky Puck 运输网），边标注「流/容量」，`|f| = 11 + 8 = 19`：
-
-```mermaid
-graph LR
-    s(("s")) -->|"11/16"| v1(("v1"))
-    s -->|"8/13"| v2(("v2"))
-    v1 -->|"12/12"| v3(("v3"))
-    v2 -->|"1/4"| v1
-    v2 -->|"11/14"| v4(("v4"))
-    v3 -->|"4/9"| v2
-    v4 -->|"7/7"| v3
-    v3 -->|"15/20"| t(("t"))
-    v4 -->|"4/4"| t
-
-    classDef src fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef sink fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef normal fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    class s src
-    class t sink
-    class v1,v2,v3,v4 normal
-```
-
-**图 A**（对应 Figure 24.1(b)）：可以顺手验证守恒——v3 流入 12 + 7 = 19，流出 4 + 15 = 19。这个流还不是最大的（本章终点是把它推到 23）。
-
-### 3.2 反向平行边怎么办
-
-原书不允许 `(v₁,v₂)` 与 `(v₂,v₁)` 同时存在。若实际问题里两条都有，**任选一条拆开**：加新顶点 `v'`，把 `(v₁,v₂)` 换成 `(v₁,v') + (v',v₂)`，容量不变（习题 24.1-1 证明等价——直觉：`v'` 的流入必等于流出，合回去毫无区别）。
-
-```mermaid
-flowchart LR
-    subgraph before["转换前（含反向平行边）"]
-        a1(("v1")) -->|"c"| b1(("v2"))
-        b1 -->|"c'"| a1
-    end
-    subgraph after["转换后"]
-        a2(("v1")) -->|"c"| x(("v'"))
-        x -->|"c"| b2(("v2"))
-        b2 -->|"c'"| a2
-    end
-    before -.->|"任选一条边拆分"| after
-
-    classDef normal fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef new fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    class a1,b1,a2,b2 normal
-    class x new
-    style before fill:#161722,stroke:#8be9fd,color:#f8f8f2
-    style after fill:#161722,stroke:#50fa7b,color:#f8f8f2
-```
-
-**图 B**（对应 Figure 24.2）：拆的是 `(v₁,v₂)`，`(v₂,v₁)` 原样保留。
-
-### 3.3 两个实用建模技巧
-
-**多源多汇**：加**超源点 s** 向每个源点连容量 ∞ 的边、**超汇点 t** 收每个汇点容量 ∞ 的边，化为单源单汇（Figure 24.3；∞ 可用「所有容量之和」之类的有限大数代替）。
-
-**顶点也有容量**（习题 24.1-7）：把 v 拆成 `vᵢₙ → v_out`、容量 `l(v)`；入边全接 `vᵢₙ`，出边全从 `v_out` 发出。新网络 `2|V|` 个顶点、`|E| + |V|` 条边。这是「点不相交路径」类问题（如习题 24.1-6 两个孩子上学、思考题 24-1 网格逃生）的标准化归。
+**限制城市本身的吞吐量**（习题 24.1-7）：把点 v 拆成 `v_in → v_out`，容量为其上限；原入边接前者，原出边从后者出发。这样每一单位过境流都必须走这条边。若每个点都拆，得到 `2n` 个点、`m+n` 条边；限制源汇时，新源取 `s_in`、新汇取 `t_out`。
 
 ---
 
-## 四、Ford-Fulkerson 方法（24.2）
+## 24.2 Ford–Fulkerson：寻找能增加净到货量的改动
 
-### 4.1 残量网络：还能怎么调
+`FORD-FULKERSON-METHOD` 从零流开始，反复在残量网络中找增广路径，直到找不到。它叫**方法**，因为没有指定选哪条路。先弄清「路径」所在的是哪张图，再谈找路策略。
 
-给定流 f，边 `(u,v)` 还能再压进去 `c(u,v) - f(u,v)`；同时最多能把已发的 `f(u,v)`「退回来」。**残量容量**：
+### 残量边记录可做的改动，而不是另一条运输线路
 
+对原边 `u → v`，当前运 f，最多运 c。有两个独立的问题：还能增加多少？最多能撤回多少？
 
-```
-c_f(u,v) = c(u,v) - f(u,v) (u,v) ∈ E
-f(v,u) (v,u) ∈ E
-0 其他
-```
+| 在残量网络询问 `u → v` | 容许的改动 | 残量容量 `c_f(u,v)` |
+|---|---|---|
+| 原图有 `u → v` | 增加这条原边的流量 | `c(u,v) − f(u,v)` |
+| 原图有 `v → u` | 减少这条反向原边的流量 | `f(v,u)` |
+| 两条原边都没有 | 无法直接调整 | 0 |
 
+三行互斥，靠的是**原图**不含反平行边。残量网络 `G_f` 和原图顶点相同，但只保留 `c_f > 0` 的方向。原边空载时不能退，满载时不能加，容量为 0 的边两向都走不通；若 `0 < f < c`，同一条原边就产生**两条反平行残量边**，全网最多有 `2m` 条。实现可以保留残量为 0 的记录，但搜索不能走它们。
 
-**残量网络** `G_f = (V, E_f)`，`E_f = {(u,v) : c_f(u,v) > 0}`。`G_f` 的边要么是 E 的边、要么是其反向 ⇒ `|E_f| ≤ 2|E|`。注意 `G_f` 可以有反向平行边（它**不是**严格定义的流网络，但可以在其上定义流）。
+![原边 v₃ 到 v₂ 载流 4/9：残量中 v₃ 到 v₂ 可再加 5，虚线反向 v₂ 到 v₃ 可撤回 4](/clrs/figures/24-residual-cancellation.svg)
 
-```mermaid
-flowchart LR
-    subgraph orig["原图中的一条边"]
-        u1(("u")) -->|"f/c = 11/16"| v1(("v"))
-    end
-    subgraph resid["残量网络中变成两条"]
-        u2(("u")) -->|"残量 5 = c − f"| v2(("v"))
-        v2 -->|"残量 11 = f"| u2
-    end
+图 2 · 只放大图 1 的 `v₃ → v₂`。细实线表示沿原方向可再加 5，虚线表示沿反方向最多撤回 4。沿虚线走 4 的结果是把这条原边改为 `0/9`，**不是**另派卡车从 v₂ 运到 v₃。作为对照，图 1 的 `s → v₁` 为 `11/16`，它的正、反向残量分别为 5、11。
 
-    classDef normal fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    class u1,v1,u2,v2 normal
-    style orig fill:#161722,stroke:#8be9fd,color:#f8f8f2
-    style resid fill:#161722,stroke:#50fa7b,color:#f8f8f2
-```
+### 增广：为什么一条原边少运，总量却增加？
 
-**图 C**（对应原书 24.2 节的 16/11 例子）：正向残量 5 = 还能再加的；反向残量 11 = 还能退的。反向边也叫**撤销（cancellation）**边——u→v 发 5 箱、v→u 发 2 箱，净效果等价于 u→v 发 3 箱。
+**增广路径** p 是 `G_f` 中从 s 到 t 的简单路径。沿整条路做同样大小的改动，否则中间点就不能保持收支平衡。能同时调整的最大流量是**瓶颈** `Δ = min{c_f(u,v) : (u,v) 在 p 上}`。每条残量边都为正，所以 `Δ > 0`。
 
-### 4.2 增广路径：找到就增值
+从图 1 的 19 出发，选 `s → v₂ → v₃ → t`：
 
-**增广路径** p = 残量网络中 s ⇝ t 的**简单路径**。其残量容量（瓶颈）`c_f(p) = min{c_f(u,v) : (u,v) ∈ p}`。沿 p 把每条边的流增广 `c_f(p)`（正向边加、反向边对应的原边减），由流增强的定义 `(f ↑ f')(u,v) = f(u,v) + f'(u,v) - f'(v,u)` 可得：新流仍合法，且流值严格增加 `|fₚ| = c_f(p) > 0`。
+| 残量路径的一步 | 走前可用 | 对应原边的实际流量变化 |
+|---|---:|---|
+| `s → v₂` | `13−8 = 5` | `s → v₂`：8 → 12 |
+| `v₂ → v₃`（撤销） | `4` | `v₃ → v₂`：4 → 0 |
+| `v₃ → t` | `20−15 = 5` | `v₃ → t`：15 → 19 |
 
-用图 A 的流（`|f| = 19`）实际跑一遍——它的残量网络里有这样一条增广路径：
+瓶颈是 `min(5,4,5) = 4`。v₂ 多收源点 4 箱，却少收 v₃ 的 4 箱，自己的出货计划不用变；v₃ 则把不再发往 v₂ 的 4 箱改发仓库。净到货从 19 增到 23。这是原书图 24.4 的一步，**起点是给定可行流**，不是从零开始的第一轮。
 
-```mermaid
-flowchart LR
-    s(("s")) -->|"残量 5"| v2(("v2"))
-    v2 -.->|"残量 4（反向边）"| v3(("v3"))
-    v3 -->|"残量 5"| t(("t"))
+更一般地（引理 24.1–24.2、推论 24.3），设 g 是残量网络中的流。对每条**原边**定义新流 `f′(u,v) = f(u,v) + g(u,v) − g(v,u)`，非边上仍为 0。可加的量不超过 `c−f`，可退的量不超过 f，故新流仍在 `[0,c]` 内。在一个顶点看净流出，减少一条入边和增加一条出边效果相同，所以新流的净流出等于 f 与 g 各自净流出之和。在中间点这是 `0+0`；在源点便有 `|f′| = |f| + |g|`。特别地，在 p 上各送 Δ、其余送 0 就构成值为 Δ 的残量流：中间点一进一出，**总流值**严格增加，而非每条原边都增加。
 
-    classDef src fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef sink fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef normal fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef rev fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2
-    class s src
-    class t sink
-    class v2 normal
-    class v3 rev
-```
+### 割：给「再也运不动」一张可核算的证明
 
-**图 D**（对应 Figure 24.4）：`c_f(p) = min(5, 4, 5) = 4`。关键是中间那条 **v2→v3 在原图中根本不存在**——它是 v3→v2（当前流 4/9）的反向残量边，沿它推 4 单位等价于把 v3→v2 上已发的 4 单位「退回去」另作他用。增广后 `|f| = 19 + 4 = 23`，恰好已是最大流（第七节的代码完整复现了这一步）。
+s–t 割 `(S,T)` 把所有点分成不相交两组，`s ∈ S`、`t ∈ T`。与第 21 章无向图的割不同，这里方向决定记账方式：
 
-### 4.3 割：流值的上界
+- **跨割净流量** = 所有 S→T 原边流量之和 **减去** 所有 T→S 原边流量之和。
+- **割容量** = 所有 S→T 原边**容量**之和，反方向容量既不加也不减。最小割是容量最小的 s–t 割。
 
-**割** `(S, T)`：把 V 分成 S 与 `T = V - S`，要求 `s ∈ S`、`t ∈ T`。两个量（注意不对称，这是重点）：
+图 1 取 `S = {s,v₁,v₂}`，`T = {v₃,v₄,t}`（图 24.5）。前向跨割的是 `v₁ → v₃`、`v₂ → v₄`，反向跨割的是 `v₃ → v₂`。所以净流量为 `12 + 11 − 4 = 19`，而容量为 `12 + 14 = 26`。26 只是一条上界，不能说最大值就是 26。
 
-- **净流量** `f(S,T) = Σ_u ∈ SΣ_v ∈ T f(u,v) - Σ_u ∈ SΣ_v ∈ T f(v,u)`——**双向都算**，T→S 的要减；
-- **容量** `c(S,T) = Σ_u ∈ SΣ_v ∈ T c(u,v)`——**只算 S→T 方向**。
+**为什么切在哪里都不会改变净流量？** 对 S 内每个点求「出−入」再相加。S 内部的每条边出现一正一负，相互抵消，余下的正是跨割净流量；而 S 内除 s 外各点守恒，所以和又等于 `|f|`（引理 24.4）。丢掉被减去的非负回流，再把前向流量换成容量，只会使数值变大。于是**任何可行流值 ≤ 任何割容量**（推论 24.5）。
 
-```mermaid
-flowchart LR
-    subgraph S["S = {s, v1, v2}"]
-        s(("s")) -->|"11/16"| v1(("v1"))
-        s -->|"8/13"| v2(("v2"))
-        v2 -->|"1/4"| v1
-    end
-    subgraph T["T = {v3, v4, t}"]
-        v3(("v3")) -->|"15/20"| t(("t"))
-        v4(("v4")) -->|"7/7"| v3
-        v4 -->|"4/4"| t
-    end
-    v1 -->|"12/12"| v3
-    v2 -->|"11/14"| v4
-    v3 -->|"4/9"| v2
+**最大流最小割定理 24.6** 把三个条件连在一起：
 
-    classDef src fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef sink fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef inS fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef inT fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    class s src
-    class t sink
-    class v1,v2 inS
-    class v3,v4 inT
-    style S fill:#161722,stroke:#8be9fd,color:#f8f8f2
-    style T fill:#161722,stroke:#ff79c6,color:#f8f8f2
-    linkStyle 6,7 stroke:#50fa7b,stroke-width:3px
-    linkStyle 8 stroke:#ff5555,stroke-width:3px
-```
+1. f 已经是最大流；
+2. 在 `G_f` 中从 s 到不了 t；
+3. 存在一个割，容量恰等于 `|f|`。
 
-**图 E**（对应 Figure 24.5）：绿粗边 = S→T 跨割边（计入容量），红粗边 = T→S 跨割边（净流量里要减、容量里不算）。验证：净流量 `= (12 + 11) - 4 = 19 = |f|`；容量 `= 12 + 14 = 26`。这个割不是最小割（26 > 23，最小割见第五节 trace）。
+**1 ⇒ 2**：有增广路就能增加正数 Δ，与最大矛盾。**2 ⇒ 3** 是关键构造：令 S 为残量网络中从 s 可达的所有点，t 不在 S。任何 S→T 原边必已满载，否则它还有正向残量，能把对面点纳入 S。任何 T→S 原边必为零流，否则它的反向残量也能从 S 走到 T。因此割上的净流量恰等于容量。**3 ⇒ 1**：有了同值的上界，任何可行流都不可能更大，该割同时也是最小割。
 
-两条结论（证明是「把流守恒在 S 上求和」的例行展开，按数学克制原则略去）：
+回到增广后的 23：从 s 还可以到 `v₁、v₂、v₄`，到不了 v₃、t。割向外的三条原边容量之和为 `c(v₁,v₃) + c(v₄,v₃) + c(v₄,t) = 12+7+4 = 23`；唯一反向跨割的原边 `v₃ → v₂` 现在运 0。**一份可行流和一个同值割**就足以独立检查最优性，不需要相信找路过程。
 
-- **任何割的净流量都等于 |f|**（直觉：s 发出的每单位流终究要穿过割到达 t）；
-- **推论**：`|f| = f(S,T) ≤ c(S,T)`——**任何流值 ≤ 任何割容量**，于是最大流 ≤ 最小割。
+### 方法何时停？停下来为何正确？这是两个问题
 
-### 4.4 最大流最小割定理（本章核心）
-
-**定理**：以下三个条件互相等价：
-
-```mermaid
-flowchart LR
-    a["① f 是最大流"] <-->|"⇔"| b["② Gf 中无增广路径"] <-->|"⇔"| c["③ 存在割 (S,T)<br/>使 |f| = c(S,T)"]
-
-    classDef cond fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    class a,b,c cond
-```
-
-**证明思路**（三步都很短）：①⇒②：若还有增广路径就能再增广，矛盾；②⇒③：取 S =「`G_f` 中从 s 可达的顶点」，则跨割的 S→T 边必然满载、T→S 边必然零流（否则对面那个点就可达了），于是 `|f| = f(S,T) = c(S,T)`；③⇒①：由上面的推论，流值到顶了。
-
-②⇒③ 是**构造性**的：算法跑完后在残量网络里做一次 BFS/DFS，可达集 S 直接给出最小割——代码里的 `minCut` 就是这么做（也是「最小割 = 最小代价分离」类建模题的标准取割方法）。
-
-### 4.5 伪代码（CLRS，第四版）
-
-```
-FORD-FULKERSON-METHOD(G, s, t)
-1  initialize flow f to 0
-2  while there exists an augmenting path p in the residual network Gf
-3      augment flow f along p
-4  return f
-
+```text
 FORD-FULKERSON(G, s, t)
-1  for each edge (u, v) ∈ G.E
-2      (u, v).f = 0
-3  while there exists a path p from s to t in the residual network Gf
-4      cf(p) = min{cf(u, v) : (u, v) is in p}
-5      for each edge (u, v) in p
-6          if (u, v) ∈ G.E
-7              (u, v).f = (u, v).f + cf(p)
-8          else (v, u).f = (v, u).f - cf(p)
-9  return f
+    对每条原边 (u,v)，置 f(u,v) = 0
+    while 残量网络中有一条从 s 到 t 的简单路径 p
+        Δ = p 上各残量容量的最小值
+        for p 上的每条残量边 (u,v)
+            if (u,v) 是原边
+                f(u,v) = f(u,v) + Δ
+            else
+                f(v,u) = f(v,u) − Δ
+    return f
 ```
 
-第 6–8 行：增广路径上的残量边若是原图的边就加流，若是反向边就把对应原边的流减掉（撤销）。
+循环不变式是「f 可行」，终止判据是「**正残量**下 t 不可达」，不是「源点出边都满了」。定理保证**若停则最优**，但流值严格增加本身不保证有限步终止：
 
-### 4.6 基础分析：`O(E · |f*|)`，以及一个坏例子
+| 容量与策略 | 为何会停／可能不停 |
+|---|---|
+| 整数容量，任意选路，从零流开始 | 当前流、残量、瓶颈都保持整数，每次至少加 1，至多成功 F 次。邻接表 BFS/DFS 找一条路需 `O(n+m)`，在书的网络假设下是 `O(m)`。常写 `O(mF)`；计入初始化和最后一次失败搜索为 `O(m(F+1))` |
+| 有理容量，任意选路，精确运算 | 乘共同分母 D 后化为整数问题，次数受放大后的 `DF` 约束；这不是关于输入位数的多项式保证 |
+| 含无理容量，任意选路 | 存在网络和选路序列使增广永不终止，甚至极限流值也小于 F。不能拿整数的「至少加 1」论证来用 |
 
-整数容量下，每次增广流值至少 +1 ⇒ while 循环至多 `|f*|` 次；每次找路径（BFS 或 DFS）+ 增广是 `O(E)` ⇒ 总计 `O(E · |f*|)`。有理数容量可以先通分转整数；**无理数容量下任意选路径甚至可能永不终止**（流值递增但不收敛到最大流）。
+图 24.7 把伪多项式代价看得很清楚：`s → u → t` 和 `s → v → t` 的四条边容量均为 `10⁶`，另有 `u → v` 容量 1。若第一轮走 `s → u → v → t`，第二轮走 `s → v → u → t` 撤销中间的 1，外围四条边各多运 1，中间边又回到零。按这个选择反复来回，需要 **2,000,000 次**增广。直接走两条两段路径，每次却能运 1,000,000，只需两次。这不是正确性差异，而是**选路规则**的差异。
 
-`|f*|` 大时这个界很糟：
+### Edmonds–Karp：每次都选边数最少的增广路径
 
-```mermaid
-flowchart LR
-    s(("s")) -->|"10^6"| u(("u"))
-    u -->|"10^6"| t(("t"))
-    s -->|"10^6"| v(("v"))
-    v -->|"10^6"| t
-    u -->|"1"| v
+用第 20 章的 BFS 搜索 `G_f`。这里每条残量边长度都是 1，容量只决定能不能走、一次能调多少。BFS 既不最大化瓶颈，也不按运输里程找最短路。回到图 1 的九条原边，这次**从零流开始**。按代码的邻接顺序，得到以下过程（习题 24.2-3）：
 
-    classDef src fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef sink fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef normal fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    class s src
-    class t sink
-    class u,v normal
-```
+| 轮次 | BFS 找到的路径 | 走前各段残量 | 本轮后流值 |
+|---|---|---|---:|
+| 1 | `s → v₁ → v₃ → t` | `16, 12, 20` | 12 |
+| 2 | `s → v₂ → v₄ → t` | `13, 14, 4` | 16 |
+| 3 | `s → v₂ → v₄ → v₃ → t` | `9, 10, 7, 8` | 23 |
+| 4 | t 不可达，`S = {s,v₁,v₂,v₄}` | 无 | 23 |
 
-**图 F**（对应 Figure 24.7）：最大流显然是 2×10⁶（s→u→t 与 s→v→t 各 10⁶）。但如果每次都「不巧」选中 s→u→v→t 或 s→v→u→t（后者走 (v,u) 反向残量边），每次只增广 1 ⇒ **2,000,000 次迭代**。教训：增广路径不能随便挑——下一节的 Edmonds-Karp 用 BFS 选边数最少的路径，这个网络只增广 2 次（代码已验证）。
+这里三轮恰好没走反向边，不能因此删掉它们。与图 24.4 的结果相比，两份最优计划甚至在 `v₂ → v₁` 上分别运 0 和 1；**最大流值唯一，分配未必唯一**。
+
+**为什么 BFS 不受容量大小摆布？** 设 `d(v)` 是当前残量网络从 s 到 v 的最少边数，不可达为 ∞。沿最短增广路径，每走一条边，层数恰加 1。
+
+1. **距离不会下降**（引理 24.7）。增广后仍在的旧边 `x → y` 满足旧层数 `d(y) ≤ d(x)+1`。若是新出现的边 `x → y`，刚才必沿 `y → x` 增广，故旧层数 `d(y) = d(x)−1`，它也满足同一不等式。新边的两端原本都可达。沿**新**网络从 s 起的任意 k 步路径，逐边套用可得终点的**旧**距离不超过 k。所以新最短路不可能比旧最短路更短。
+2. **每个方向只能反复成为瓶颈有限次**（定理 24.8）。若 `u → v` 是关键边，残量等于本轮 Δ，它会被用尽而消失。此时 `d(v)=d(u)+1`。想再出现，某轮必须沿 `v → u` 增广，那时 `d新(u)=d新(v)+1 ≥ d旧(v)+1 = d旧(u)+2`。而关键边起点在简单 s–t 路上，层数最多 `n−2`。故每个方向至多 `O(n)` 次成为关键边；总共至多 `2m` 个方向，每轮至少耗尽一个方向，合计 `O(nm)` 次增广。
+
+每轮用邻接表 BFS 并回溯路径，在书的假设下耗时 `O(m)`，总时间 **`O(nm²)`**，不保存轨迹时工作空间 **`O(n+m)`**。这个按图规模计次的界不要求容量为整数（假设比较和加减精确、按常数时间计）；附后的整数实现不靠浮点近似判断残量。
 
 ---
 
-## 五、Edmonds-Karp 算法：BFS 增广，`O(VE²)`
+## 24.3 最大二分匹配：从「运几箱」到「选哪几对」
 
-### 5.1 分析与两条结论
+无向二分图的顶点分为不相交的 L、R，两端分属不同侧的边表示可配对。**匹配** M 是没有公共端点的一组边；被选中边覆盖的点称为已匹配，其余是未匹配。**最大**匹配要求边数最多，不只是「不能原地再加一条」的**极大**匹配。把 L 看成机器、R 看成任务，每台机器至多领一项任务，每项也至多被领一次。
 
-**Edmonds-Karp** = Ford-Fulkerson 方法 + 用 BFS 在残量网络中找**边数最少**的增广路径。记 `δ_f(s, v)` 为 `G_f` 中 s 到 v 的最短距离（每边单位长度），分析依赖两条结论（原书是反证法引理，这里只留速查形式）：
+像原书图 24.8(c) 那样建立四层：加 s、t，对所有左点加 `s → u`，把候选边定向为 `u → v`，对所有右点加 `v → t`。**每条边容量都是 1**。特别是首尾两层的容量不可省，否则同一台机器或同一项任务可能被计数多次。
 
-- **距离单调性**：每次增广后，所有顶点的 `δ_f(s,v)` **单调不减**（直觉：增广只会「消耗」最短路、或新增指向后方的反向边，没法让任何点离 s 更近）；
-- **增广次数 O(VE)**：增广路径上的瓶颈边叫**关键边**，增广后它从残量网络消失；它要再现（等反向边被增广）时，`δ(s,u)` 已至少涨 2 ⇒ 每条边至多成为关键边 `|V|/2` 次 ⇒ 总增广 `O(VE)`。
+![容量全为 1 的三对三网络：中间实线 u₂ 到 v₁、u₁ 到 v₂、u₃ 到 v₃ 载流 1，虚线候选边载流 0](/clrs/figures/24-unit-matching.svg)
 
-每次增广一次 BFS `O(E)` ⇒ **总时间 `O(VE²)`**，与容量大小无关（真多项式，不是伪多项式）。
+图 3 · 用三个左点、三个右点演示化归（自拟输入）。实线流量 1，虚线流量 0；只读**中间层**的实线，就得到三对匹配。图中特意按搭档而非编号排列顶点。
 
-### 5.2 在 Figure 24.1(a) 网络上的完整 trace
+**匹配与整数流双向对应**（引理 24.9）。给每个配对 `(u,v)` 安排一条单位流 `s → u → v → t`。配对不重端点，因而不争用首尾边；每一对使流值增加 1。反过来，整数流在单位容量边上只能是 0 或 1。左点只有一条容量 1 的入边，守恒迫使它至多选一条出边；右点同理。因此所有载流 1 的 L→R 边构成匹配。看割 `({s} ∪ L, R ∪ {t})`，净流量恰等于选中的配对数。
 
-对图 A 的网络（s=0, v1=1, v2=2, v3=3, v4=4, t=5）跑 Edmonds-Karp（第七节代码的实际输出）：
+**为何可以要求整数流？** 整数性定理 24.10 说：对整数容量，从零流做 Ford–Fulkerson，可得到**每条边上**都为整数的最大流。归纳链是「本轮流量整数 → 正反残量整数 → 瓶颈整数 → 下轮流量仍为整数」。不是说**所有**最优流都必须是整数；例如一台机器可做两项任务，它把 1 单位对半分也是值 1 的最优流，却不是一个配对方案。因此要从一个**整数**最大流提取匹配。两方向合起来得推论 24.11：最大匹配大小等于此网络的最大流值。
 
-| 轮次 | 增广路径（BFS 最短） | 瓶颈 | 累计流值 |
-|------|--------------------|------|---------|
-| 1 | s → v1 → v3 → t | 12 | 12 |
-| 2 | s → v2 → v4 → t | 4 | 16 |
-| 3 | s → v2 → v4 → v3 → t | 7 | **23** |
+**把图 3 倒回开头看一遍。** 左点依次为 u₁、u₂、u₃，邻接顺序为 `u₁: v₁,v₂`、`u₂: v₁`、`u₃: v₂,v₃`。BFS 从零流先选 `u₁–v₁`，再选 `u₃–v₂`。此时空闲 u₂ 和空闲 v₃ 不能直接配对；只看空位会错停在 2。残量中却有
 
-第 4 次 BFS 时 t 不可达，结束。此时残量网络中 s 可达集为 `{s, v₁, v₂, v₄}` ⇒ 最小割 `({s,v₁,v₂,v₄}, {v₃,t})`，容量 `= c(v₁,v₃) + c(v₄,v₃) + c(v₄,t) = 12 + 7 + 4 = 23` ✓（最大流最小割定理）。这正是习题 24.2-3 要求手算的内容。
+`s → u₂ → v₁ → u₁ → v₂ → u₃ → v₃ → t`。
 
-本例三次增广恰好全是正向边；需要**反向边撤销**的场景回看图 D。
+`v₁ → u₁` 和 `v₂ → u₃` 都是撤销旧配对；翻转整条**交错路**，两条旧边换成三条新边，得到图中的 `u₂–v₁、u₁–v₂、u₃–v₃`。总数只加 1，已经等于左点数，不可能更多。
+
+新图有 `n+2` 个顶点和 `m+n` 条边。匹配数至多 `min(|L|,|R|)`，每次增广恰加 1。书假设原二分图没有孤立点，故 `n ≤ 2m`；每次找路 `O(m)`，用 Ford–Fulkerson 即可得到 **`O(nm)`**。有孤立点时可以先花 `O(n+m)` 去掉，答案不变；直接保留时，每次应按 `O(n+m)` 计。第 25 章的 Hopcroft–Karp 会把一批最短增广路放在同一阶段处理。
 
 ---
 
-## 六、最大二分匹配（24.3）
+## 可运行实现：沿残量边更新，沿原边读答案
 
-### 6.1 定义与化归
+两种语言使用相同的边顺序：`s=0，v₁=1，v₂=2，v₃=3，v₄=4，t=5`；左右两侧的匹配点则各自从 0 编号。容量为非负整数，Java 假设流值能用 `long` 表示。每次加一条无自环的原边，结成一对互相引用的残量记录；其中一边扣 Δ，**只给它的搭档**加 Δ。这样无论向前还是向后走，代码完全相同。
 
-**匹配** M：边集的子集，任意两条边不共享顶点。**最大匹配** = 边数最多的匹配。**二分图**：顶点分 L、R 两侧，所有边横跨两侧。应用：机器 ↔ 任务、候选人 ↔ 时段。
+原边句柄的反向残量恰为该边流量。`augment` 在当前残量上工作，返回**本次新增的流量**和最后失败的 BFS 找到的源侧；预设非零流必须事先满足容量、守恒。若从最大流上再次调用，新增量为 0，不是说原来的最大流值变成了 0。只有要求轨迹时才保存各轮路径。
 
-化归成最大流：加源点 s 向每个 L 顶点连边、加汇点 t 收每个 R 顶点的边，原图的边定向为 L→R，**全部容量设为 1**：
-
-```mermaid
-flowchart LR
-    s(("s")) -->|"1"| u1(("u1"))
-    s -->|"1"| u2(("u2"))
-    s -->|"1"| u3(("u3"))
-    u1 -->|"1"| v1(("v1"))
-    u1 -->|"1"| v2(("v2"))
-    u2 -->|"1"| v1
-    u3 -->|"1"| v2
-    u3 -->|"1"| v3(("v3"))
-    v1 -->|"1"| t(("t"))
-    v2 -->|"1"| t
-    v3 -->|"1"| t
-
-    classDef src fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef sink fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef left fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef right fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    class s src
-    class t sink
-    class u1,u2,u3 left
-    class v1,v2,v3 right
-```
-
-**图 G**（对应 Figure 24.8(c) 的构造）：流量为 1 的 L→R 边即匹配边。本例最大匹配 = 3（如 u1-v2、u2-v1、u3-v3），代码验证一致。
-
-### 6.2 为什么成立 + 复杂度
-
-- **对应关系**：匹配 M ⇔ 值为 |M| 的整数值流（每条匹配边对应 1 单位的 s→u→v→t 路径流，这些路径除 s、t 外点不相交）；
-- **完整性定理**：容量全为整数 ⇒ Ford-Fulkerson 产生的最大流是**整数流**（归纳：整数残量 ⇒ 整数瓶颈 ⇒ 增广后仍整数）⇒ 最大流值 = 最大匹配数；
-- **复杂度**：匹配数 `≤ min(|L|, |R|) = O(V)` ⇒ 至多 `O(V)` 次增广，每次 `O(E)` ⇒ **`O(VE)`**。
-
-第 25 章的 Hopcroft-Karp 把「每轮找一条增广路径」改进为「每轮找一批最短增广路径」，做到 `O(√(V)E)`。LeetCode 标注：1820（匈牙利算法裸题）、1349（匹配建模 + König 定理）。
-
----
-
-## 七、代码实现（Java + Python）
-
-约定：伪代码是 CLRS 风格；实战代码统一 **0-indexed**。实现要点：邻接表存储，每条正向边记录**反向边在邻接表中的下标**（`rev`），`cap` 字段直接存**残量容量**——加边时同时挂正向边（cap）与反向边（0），增广 = 正向扣、反向加。取流量用「容量 − 残量」。
-
-以下代码已实际编译运行：Figure 24.1(a) 的 EK trace 与最小割、Figure 24.4 的 cancellation 增广（从 |f|=19 的给定流继续，路径恰为 s→v2→v3→t）、Figure 24.7 坏网络（EK 仅 2 次增广）、LeetCode 1820 官方样例全部对上；另做随机对拍——EK vs DFS 版 Ford-Fulkerson 2000 轮（逐例校验容量约束、流守恒、最大流 = 最小割容量）、匈牙利 vs 最大流匹配 2000 轮，全部一致。
-
-### 7.1 Java
+### Java（17 或以上）
 
 ```java
 import java.util.*;
 
 public class MaxFlow {
-    // ================= Edmonds-Karp：邻接表 + 反向边索引，O(VE^2) =================
-    static class Edge {
-        int to, rev;   // 终点、反向边在 g[to] 中的下标
-        long cap;      // 残量容量（不是固定容量！）
-        Edge(int to, int rev, long cap) { this.to = to; this.rev = rev; this.cap = cap; }
+    static class Arc {
+        final int to;
+        long rem;
+        Arc back;
+        Arc(int to, long rem) { this.to = to; this.rem = rem; }
     }
+    record Step(List<Integer> path, long delta) {}
+    record Result(long added, boolean[] sourceSide) {}
+    record Pair(int left, int right) {}
 
-    int n;
-    List<List<Edge>> g;
-    List<long[]> orig = new ArrayList<>();  // {u, v, cap, indexInG[u]}：记录原始边，便于取流量/重置
-
+    final List<List<Arc>> adj = new ArrayList<>();
     MaxFlow(int n) {
-        this.n = n;
-        g = new ArrayList<>();
-        for (int i = 0; i < n; i++) g.add(new ArrayList<>());
+        for (int v = 0; v < n; ++v) adj.add(new ArrayList<>());
     }
 
-    // 加有向边 u->v（容量 cap），同时挂反向残量边（初始容量 0）
-    void addEdge(int u, int v, long cap) {
-        orig.add(new long[]{u, v, cap, g.get(u).size()});
-        g.get(u).add(new Edge(v, g.get(v).size(), cap));
-        g.get(v).add(new Edge(u, g.get(u).size() - 1, 0));
+    Arc add(int u, int v, long capacity, long flow) {
+        Arc e = new Arc(v, capacity - flow), r = new Arc(u, flow);
+        e.back = r;
+        r.back = e;
+        adj.get(u).add(e);
+        adj.get(v).add(r);
+        return e;  // 这条原边的流量随时可从 e.back.rem 读出
     }
 
-    static class AugStep {
-        List<Integer> path;
-        long bottleneck;
-    }
-
-    // Edmonds-Karp 主过程：BFS 找边数最少的增广路径
-    long maxFlow(int s, int t, List<AugStep> trace) {
-        long flow = 0;
+    Result augment(int s, int t, List<Step> trace) {
+        int n = adj.size();
+        Arc[] via = new Arc[n];
+        int[] queue = new int[n];
+        long added = 0;
         while (true) {
-            // BFS：在残量网络中找 s -> t 最短路径
-            int[] prevV = new int[n];
-            int[] prevE = new int[n];
-            Arrays.fill(prevV, -1);
-            prevV[s] = s;
-            ArrayDeque<Integer> q = new ArrayDeque<>();
-            q.offer(s);
-            while (!q.isEmpty() && prevV[t] < 0) {
-                int u = q.poll();
-                List<Edge> adj = g.get(u);
-                for (int i = 0; i < adj.size(); i++) {
-                    Edge e = adj.get(i);
-                    if (e.cap > 0 && prevV[e.to] < 0) {
-                        prevV[e.to] = u;
-                        prevE[e.to] = i;
-                        q.offer(e.to);
+            Arrays.fill(via, null);
+            int head = 0, tail = 0;
+            queue[tail++] = s;
+            while (head < tail && via[t] == null) {
+                int u = queue[head++];
+                for (Arc e : adj.get(u)) {
+                    if (e.rem > 0 && e.to != s && via[e.to] == null) {
+                        via[e.to] = e;  // 记边而非仅记前驱顶点
+                        queue[tail++] = e.to;
                     }
                 }
             }
-            if (prevV[t] < 0) break;                       // 无增广路径 ⇒ 已达最大流
-            // 瓶颈 = 路径上最小残量容量 cf(p)
-            long bott = Long.MAX_VALUE;
-            for (int v = t; v != s; v = prevV[v])
-                bott = Math.min(bott, g.get(prevV[v]).get(prevE[v]).cap);
-            // 沿路径增广：经过的边扣残量，其反向边加回（= 允许撤销）
-            List<Integer> path = new ArrayList<>();
-            for (int v = t; v != s; v = prevV[v]) {
-                Edge e = g.get(prevV[v]).get(prevE[v]);
-                e.cap -= bott;
-                g.get(v).get(e.rev).cap += bott;
-                path.add(v);
+            if (via[t] == null) {
+                boolean[] side = new boolean[n];
+                for (int i = 0; i < tail; ++i) side[queue[i]] = true;
+                return new Result(added, side);
             }
-            path.add(s);
-            Collections.reverse(path);
-            if (trace != null) {
-                AugStep st = new AugStep();
-                st.path = path;
-                st.bottleneck = bott;
-                trace.add(st);
+            long delta = Long.MAX_VALUE;
+            for (int v = t; v != s; v = via[v].back.to)
+                delta = Math.min(delta, via[v].rem);
+            List<Integer> path = trace == null ? null : new ArrayList<>();
+            for (int v = t; v != s; v = via[v].back.to) {
+                Arc e = via[v];
+                e.rem -= delta;
+                e.back.rem += delta;
+                if (path != null) path.add(v);
             }
-            flow += bott;
-        }
-        return flow;
-    }
-
-    long maxFlow(int s, int t) { return maxFlow(s, t, null); }
-
-    // 最大流算完后，残量网络中从 s 可达的顶点集 = 最小割的 S 侧
-    boolean[] minCut(int s) {
-        boolean[] vis = new boolean[n];
-        vis[s] = true;
-        ArrayDeque<Integer> q = new ArrayDeque<>();
-        q.offer(s);
-        while (!q.isEmpty()) {
-            int u = q.poll();
-            for (Edge e : g.get(u))
-                if (e.cap > 0 && !vis[e.to]) { vis[e.to] = true; q.offer(e.to); }
-        }
-        return vis;
-    }
-
-    // 第 i 条原始边上的流量 = 容量 - 当前残量
-    long flowOn(int i) {
-        long[] oe = orig.get(i);
-        return oe[2] - g.get((int) oe[0]).get((int) oe[3]).cap;
-    }
-
-    // 预设第 i 条原始边的流量为 f（用于从某个给定流继续增广，见 Figure 24.4 测试）
-    void presetFlow(int i, long f) {
-        long[] oe = orig.get(i);
-        Edge fwd = g.get((int) oe[0]).get((int) oe[3]);
-        fwd.cap = oe[2] - f;
-        g.get((int) oe[1]).get(fwd.rev).cap = f;
-    }
-
-    // 恢复所有边为初始状态（流量清零）
-    void resetFlow() {
-        for (long[] oe : orig) {
-            Edge fwd = g.get((int) oe[0]).get((int) oe[3]);
-            fwd.cap = oe[2];
-            g.get((int) oe[1]).get(fwd.rev).cap = 0;
-        }
-    }
-
-    // ================= 对照组：DFS 版 Ford-Fulkerson（任意增广路径） =================
-    long maxFlowDFS(int s, int t) {
-        long flow = 0;
-        while (true) {
-            long f = dfs(s, t, Long.MAX_VALUE, new boolean[n]);
-            if (f == 0) break;
-            flow += f;
-        }
-        return flow;
-    }
-
-    long dfs(int u, int t, long f, boolean[] vis) {
-        if (u == t) return f;
-        vis[u] = true;
-        List<Edge> adj = g.get(u);
-        for (int i = 0; i < adj.size(); i++) {
-            Edge e = adj.get(i);
-            if (e.cap > 0 && !vis[e.to]) {
-                long d = dfs(e.to, t, Math.min(f, e.cap), vis);
-                if (d > 0) {
-                    e.cap -= d;
-                    g.get(e.to).get(e.rev).cap += d;
-                    return d;
-                }
+            if (path != null) {
+                path.add(s);
+                Collections.reverse(path);
+                trace.add(new Step(path, delta));
             }
+            added += delta;
         }
-        return 0;
     }
 
-    // ================= 应用：二分图最大匹配（化为单位容量最大流，O(VE)） =================
-    // nL 个左点、nR 个右点，edges = {左点, 右点}（均 0-indexed）
-    static int maxBipartiteMatching(int nL, int nR, List<int[]> edges) {
-        // 顶点布局：0 = 超源点 s，1..nL = L，nL+1..nL+nR = R，nL+nR+1 = 超汇点 t
-        MaxFlow mf = new MaxFlow(nL + nR + 2);
-        int s = 0, t = nL + nR + 1;
-        for (int i = 0; i < nL; i++) mf.addEdge(s, 1 + i, 1);
-        for (int[] e : edges) mf.addEdge(1 + e[0], 1 + nL + e[1], 1);
-        for (int j = 0; j < nR; j++) mf.addEdge(1 + nL + j, t, 1);
-        return (int) mf.maxFlow(s, t);
-    }
-
-    // ================= LeetCode 1820：最多邀请数（匈牙利算法 = 手动增广路径） =================
-    // grid[g][b] == 1 表示女孩 g 邀请了男孩 b；返回最大匹配数
-    static int maxInvitations(int[][] grid) {
-        int m = grid.length, n = grid[0].length;
-        int[] matchB = new int[n];          // 男孩 b 当前匹配的女孩，-1 = 空
-        Arrays.fill(matchB, -1);
-        int ans = 0;
-        for (int g = 0; g < m; g++)
-            ans += tryMatch(grid, g, new boolean[n], matchB);
-        return ans;
-    }
-
-    // 为女孩 g 找一条增广路径（交错路），找到就翻转匹配状态
-    static int tryMatch(int[][] grid, int g, boolean[] seen, int[] matchB) {
-        for (int b = 0; b < grid[0].length; b++) {
-            if (grid[g][b] == 1 && !seen[b]) {
-                seen[b] = true;
-                // b 空着，或让 b 的现匹配女孩让位（递归 = 沿交错路继续找）
-                if (matchB[b] < 0 || tryMatch(grid, matchB[b], seen, matchB) == 1) {
-                    matchB[b] = g;
-                    return 1;
-                }
-            }
-        }
-        return 0;
-    }
-
-    // ---------- 测试工具 ----------
-    static String show(int v) {
-        String[] names = {"s", "v1", "v2", "v3", "v4", "t"};
-        return names[v];
+    static List<Pair> matching(int left, int right, List<Pair> edges) {
+        int s = 0, t = left + right + 1;
+        MaxFlow g = new MaxFlow(t + 1);
+        for (int i = 0; i < left; ++i) g.add(s, 1 + i, 1, 0);
+        List<Arc> middle = new ArrayList<>();
+        for (Pair p : edges)
+            middle.add(g.add(1 + p.left, 1 + left + p.right, 1, 0));
+        for (int j = 0; j < right; ++j) g.add(1 + left + j, t, 1, 0);
+        g.augment(s, t, null);
+        List<Pair> chosen = new ArrayList<>();
+        int k = 0;
+        for (Pair p : edges)
+            if (middle.get(k++).back.rem == 1) chosen.add(p);
+        return chosen;
     }
 
     public static void main(String[] args) {
-        // ---- 1. CLRS Figure 24.1(a) 网络：Edmonds-Karp 完整 trace ----
-        // 顶点：s=0, v1=1, v2=2, v3=3, v4=4, t=5
-        MaxFlow mf = new MaxFlow(6);
-        mf.addEdge(0, 1, 16);  // s -> v1
-        mf.addEdge(0, 2, 13);  // s -> v2
-        mf.addEdge(1, 3, 12);  // v1 -> v3
-        mf.addEdge(2, 1, 4);   // v2 -> v1
-        mf.addEdge(2, 4, 14);  // v2 -> v4
-        mf.addEdge(3, 2, 9);   // v3 -> v2
-        mf.addEdge(4, 3, 7);   // v4 -> v3
-        mf.addEdge(3, 5, 20);  // v3 -> t
-        mf.addEdge(4, 5, 4);   // v4 -> t
-        List<AugStep> trace = new ArrayList<>();
-        long f = mf.maxFlow(0, 5, trace);
-        System.out.println("Figure 24.1(a) Edmonds-Karp trace:");
-        long acc = 0;
-        for (int i = 0; i < trace.size(); i++) {
-            AugStep st = trace.get(i);
-            acc += st.bottleneck;
-            StringBuilder sb = new StringBuilder();
-            for (int j = 0; j < st.path.size(); j++) {
-                if (j > 0) sb.append(" -> ");
-                sb.append(show(st.path.get(j)));
-            }
-            System.out.println("  第 " + (i + 1) + " 次增广: " + sb + "，瓶颈 " + st.bottleneck + "，累计流值 " + acc);
+        // u, v, 容量, 图 1 中的流量
+        int[][] rows = {{0,1,16,11}, {0,2,13,8}, {1,3,12,12},
+                        {2,1,4,1}, {2,4,14,11}, {3,2,9,4},
+                        {4,3,7,7}, {3,5,20,15}, {4,5,4,4}};
+        for (boolean warm : new boolean[]{false, true}) {
+            MaxFlow g = new MaxFlow(6);
+            List<Arc> original = new ArrayList<>();
+            for (int[] r : rows)
+                original.add(g.add(r[0], r[1], r[2], warm ? r[3] : 0));
+            List<Step> steps = new ArrayList<>();
+            Result result = g.augment(0, 5, steps);
+            for (Step step : steps)
+                System.out.println(step.path + " +" + step.delta);
+            System.out.printf("total=%d, v3->v2=%d%n",
+                (warm ? 19 : 0) + result.added, original.get(5).back.rem);
         }
-        System.out.println("  最大流 = " + f + "（应为 23）");
-        if (f != 23) throw new AssertionError();
-        boolean[] cut = mf.minCut(0);
-        StringBuilder sb = new StringBuilder("  最小割 S 侧 = {");
-        for (int v = 0; v < 6; v++) if (cut[v]) sb.append(show(v)).append(' ');
-        System.out.println(sb.toString().trim() + "}（应为 {s, v1, v2, v4}，容量 23）");
-        if (cut[3] || cut[5] || !cut[4]) throw new AssertionError();
-
-        // ---- 2. Figure 24.4：从 Figure 24.1(b) 的流（|f|=19）继续，验证 cancellation ----
-        mf.resetFlow();
-        long[] preset = {11, 8, 12, 1, 11, 4, 7, 15, 4};   // Figure 24.1(b) 各边流量
-        for (int i = 0; i < preset.length; i++) mf.presetFlow(i, preset[i]);
-        trace.clear();
-        long more = mf.maxFlow(0, 5, trace);
-        System.out.println("Figure 24.4：给定流 |f|=19，残量网络中的增广路径：");
-        for (AugStep st : trace) {
-            StringBuilder p = new StringBuilder();
-            for (int j = 0; j < st.path.size(); j++) {
-                if (j > 0) p.append(" -> ");
-                p.append(show(st.path.get(j)));
-            }
-            System.out.println("  " + p + "，瓶颈 " + st.bottleneck);
-        }
-        System.out.println("  增广后流值 = " + (19 + more) + "（应为 23；路径经反向残量边 (v2,v3)，撤销 v3->v2 的 4 单位流）");
-        if (19 + more != 23) throw new AssertionError();
-        if (!trace.get(0).path.equals(Arrays.asList(0, 2, 3, 5))) throw new AssertionError("路径应为 s->v2->v3->t");
-
-        // ---- 3. Figure 24.7 坏例子（缩小规模）：朴素 FF 可能极慢，EK 两次搞定 ----
-        MaxFlow bad = new MaxFlow(4);
-        bad.addEdge(0, 1, 1_000_000);  // s -> u
-        bad.addEdge(1, 3, 1_000_000);  // u -> t
-        bad.addEdge(0, 2, 1_000_000);  // s -> v
-        bad.addEdge(2, 3, 1_000_000);  // v -> t
-        bad.addEdge(1, 2, 1);          // u -> v
-        List<AugStep> badTrace = new ArrayList<>();
-        long bf = bad.maxFlow(0, 3, badTrace);
-        System.out.println("Figure 24.7 网络：最大流 = " + bf + "，EK 增广次数 = " + badTrace.size() + "（朴素 FF 最坏 2,000,000 次）");
-        if (bf != 2_000_000 || badTrace.size() != 2) throw new AssertionError();
-
-        // ---- 4. 二分匹配：流网络法 vs 匈牙利法 ----
-        // L = {u1,u2,u3}, R = {v1,v2,v3}；边：u1-v1, u1-v2, u2-v1, u3-v2, u3-v3
-        List<int[]> bEdges = Arrays.asList(
-            new int[]{0, 0}, new int[]{0, 1}, new int[]{1, 0}, new int[]{2, 1}, new int[]{2, 2});
-        int m1 = maxBipartiteMatching(3, 3, bEdges);
-        int[][] grid = {{1, 1, 0}, {1, 0, 0}, {0, 1, 1}};
-        int m2 = maxInvitations(grid);
-        System.out.println("二分匹配：最大流法 = " + m1 + "，匈牙利法 = " + m2 + "（应为 3）");
-        if (m1 != 3 || m2 != 3) throw new AssertionError();
-
-        // ---- 5. LeetCode 1820 官方样例 ----
-        int[][] ex1 = {{1, 1, 1}, {1, 0, 1}, {0, 0, 1}};
-        int[][] ex2 = {{1, 0, 1, 0}, {1, 0, 0, 0}, {0, 0, 1, 1}, {1, 0, 1, 0}};
-        System.out.println("LeetCode 1820 样例: " + maxInvitations(ex1) + ", " + maxInvitations(ex2) + "（应为 3, 3）");
-        if (maxInvitations(ex1) != 3 || maxInvitations(ex2) != 3) throw new AssertionError();
-
-        // ---- 6. 随机对拍：EK vs DFS 版 FF + 流合法性 + 最大流最小割 ----
-        Random rnd = new Random(42);
-        for (int trial = 0; trial < 2000; trial++) {
-            int nn = 2 + rnd.nextInt(8);
-            MaxFlow a = new MaxFlow(nn);
-            List<int[]> added = new ArrayList<>();
-            for (int u = 0; u < nn; u++)
-                for (int v = 0; v < nn; v++)
-                    if (u != v && rnd.nextDouble() < 0.3)
-                        added.add(new int[]{u, v, 1 + rnd.nextInt(20)});
-            // 避免反向平行边（流网络定义要求）
-            Set<Long> seen = new HashSet<>();
-            List<int[]> clean = new ArrayList<>();
-            for (int[] e : added) {
-                long key = ((long) e[1] << 32) | e[0];
-                if (!seen.contains(key)) { seen.add(((long) e[0] << 32) | e[1]); clean.add(e); }
-            }
-            for (int[] e : clean) a.addEdge(e[0], e[1], e[2]);
-            int s = 0, t = nn - 1;
-            long f1 = a.maxFlow(s, t);
-            // 流合法性：容量约束 + 流守恒
-            long[] bal = new long[nn];
-            for (int i = 0; i < clean.size(); i++) {
-                long fl = a.flowOn(i);
-                if (fl < 0 || fl > clean.get(i)[2]) throw new AssertionError("容量约束被违反");
-                bal[clean.get(i)[0]] -= fl;
-                bal[clean.get(i)[1]] += fl;
-            }
-            for (int v = 0; v < nn; v++)
-                if (v != s && v != t && bal[v] != 0) throw new AssertionError("流守恒被违反");
-            if (-bal[s] != f1 || bal[t] != f1) throw new AssertionError("流值不自洽");
-            // 最大流最小割：S 侧割容量应等于流值
-            boolean[] reach = a.minCut(s);
-            long cutCap = 0;
-            for (int i = 0; i < clean.size(); i++)
-                if (reach[clean.get(i)[0]] && !reach[clean.get(i)[1]]) cutCap += clean.get(i)[2];
-            if (cutCap != f1) throw new AssertionError("最大流 != 最小割容量");
-            // 对拍：DFS 版 FF 应得相同流值
-            a.resetFlow();
-            long f2 = a.maxFlowDFS(s, t);
-            if (f1 != f2) throw new AssertionError("EK != DFS-FF");
-        }
-        System.out.println("随机对拍 2000 轮通过（EK == DFS-FF；容量约束/流守恒/最大流最小割全部成立）");
-
-        // 匈牙利 vs 最大流匹配：随机二分图
-        for (int trial = 0; trial < 2000; trial++) {
-            int nL = 1 + rnd.nextInt(5), nR = 1 + rnd.nextInt(5);
-            int[][] gr = new int[nL][nR];
-            List<int[]> es = new ArrayList<>();
-            for (int i = 0; i < nL; i++)
-                for (int j = 0; j < nR; j++)
-                    if (rnd.nextDouble() < 0.4) { gr[i][j] = 1; es.add(new int[]{i, j}); }
-            if (maxInvitations(gr) != maxBipartiteMatching(nL, nR, es))
-                throw new AssertionError("匈牙利 != 最大流匹配");
-        }
-        System.out.println("随机对拍 2000 轮通过（匈牙利 == 最大流匹配）");
+        var edges = List.of(new Pair(0,0), new Pair(0,1), new Pair(1,0),
+                            new Pair(2,1), new Pair(2,2));
+        for (Pair p : matching(3, 3, edges))
+            System.out.printf("(%d,%d)%n", p.left, p.right);
     }
 }
 ```
 
-### 7.2 Python
+### Python
 
 ```python
-import random
 from collections import deque
 
 
+class Arc:
+    __slots__ = ("to", "rem", "back")
+
+    def __init__(self, to, rem):
+        self.to, self.rem = to, rem
+
+
 class MaxFlow:
-    """Edmonds-Karp：邻接表 + 反向边索引，O(VE^2)。顶点 0-indexed。"""
-
     def __init__(self, n):
-        self.n = n
-        self.g = [[] for _ in range(n)]   # g[u] = [[to, rev, cap], ...]，cap 为残量容量
-        self.orig = []                    # (u, v, cap, index_in_g[u])：记录原始边
+        self.adj = [[] for _ in range(n)]
 
-    def add_edge(self, u, v, cap):
-        """加有向边 u->v（容量 cap），同时挂反向残量边（初始容量 0）"""
-        self.orig.append((u, v, cap, len(self.g[u])))
-        self.g[u].append([v, len(self.g[v]), cap])
-        self.g[v].append([u, len(self.g[u]) - 1, 0])
+    def add(self, u, v, capacity, flow=0):
+        e, r = Arc(v, capacity - flow), Arc(u, flow)
+        e.back, r.back = r, e
+        self.adj[u].append(e)
+        self.adj[v].append(r)
+        return e
 
-    def max_flow(self, s, t, trace=None):
-        """BFS 找边数最少的增广路径，返回最大流值"""
-        flow = 0
+    def augment(self, s, t, trace=None):
+        added = 0
         while True:
-            # BFS：在残量网络中找 s -> t 最短路径
-            prev_v = [-1] * self.n
-            prev_e = [-1] * self.n
-            prev_v[s] = s
+            via = [None] * len(self.adj)
             q = deque([s])
-            while q and prev_v[t] < 0:
+            while q and via[t] is None:
                 u = q.popleft()
-                for i, (to, _, cap) in enumerate(self.g[u]):
-                    if cap > 0 and prev_v[to] < 0:
-                        prev_v[to] = u
-                        prev_e[to] = i
-                        q.append(to)
-            if prev_v[t] < 0:
-                break                                        # 无增广路径 ⇒ 已达最大流
-            # 瓶颈 = 路径上最小残量容量 cf(p)
-            bott = float("inf")
-            v = t
+                for e in self.adj[u]:
+                    if e.rem > 0 and e.to != s and via[e.to] is None:
+                        via[e.to] = e
+                        q.append(e.to)
+            if via[t] is None:
+                return added, {v for v, e in enumerate(via) if v == s or e is not None}
+
+            v, delta = t, via[t].rem
             while v != s:
-                bott = min(bott, self.g[prev_v[v]][prev_e[v]][2])
-                v = prev_v[v]
-            # 沿路径增广：经过的边扣残量，其反向边加回（= 允许撤销）
-            path = []
+                e = via[v]
+                delta = min(delta, e.rem)
+                v = e.back.to
             v = t
+            path = [] if trace is not None else None
             while v != s:
-                e = self.g[prev_v[v]][prev_e[v]]
-                e[2] -= bott
-                self.g[v][e[1]][2] += bott
-                path.append(v)
-                v = prev_v[v]
-            path.append(s)
-            path.reverse()
-            if trace is not None:
-                trace.append((path, bott))
-            flow += bott
-        return flow
-
-    def min_cut(self, s):
-        """最大流算完后，残量网络中从 s 可达的顶点集 = 最小割的 S 侧"""
-        vis = [False] * self.n
-        vis[s] = True
-        q = deque([s])
-        while q:
-            u = q.popleft()
-            for to, _, cap in self.g[u]:
-                if cap > 0 and not vis[to]:
-                    vis[to] = True
-                    q.append(to)
-        return vis
-
-    def flow_on(self, i):
-        """第 i 条原始边上的流量 = 容量 - 当前残量"""
-        u, _, cap, idx = self.orig[i]
-        return cap - self.g[u][idx][2]
-
-    def preset_flow(self, i, f):
-        """预设第 i 条原始边的流量为 f（用于从某个给定流继续增广）"""
-        u, v, cap, idx = self.orig[i]
-        fwd = self.g[u][idx]
-        fwd[2] = cap - f
-        self.g[v][fwd[1]][2] = f
-
-    def reset_flow(self):
-        """恢复所有边为初始状态（流量清零）"""
-        for u, v, cap, idx in self.orig:
-            fwd = self.g[u][idx]
-            fwd[2] = cap
-            self.g[v][fwd[1]][2] = 0
-
-    # ---------- 对照组：DFS 版 Ford-Fulkerson（任意增广路径） ----------
-    def max_flow_dfs(self, s, t):
-        flow = 0
-        while True:
-            f = self._dfs(s, t, float("inf"), [False] * self.n)
-            if f == 0:
-                break
-            flow += f
-        return flow
-
-    def _dfs(self, u, t, f, vis):
-        if u == t:
-            return f
-        vis[u] = True
-        for e in self.g[u]:
-            to, rev, cap = e
-            if cap > 0 and not vis[to]:
-                d = self._dfs(to, t, min(f, cap), vis)
-                if d > 0:
-                    e[2] -= d
-                    self.g[to][rev][2] += d
-                    return d
-        return 0
+                e = via[v]
+                e.rem -= delta
+                e.back.rem += delta
+                if path is not None:
+                    path.append(v)
+                v = e.back.to
+            if path is not None:
+                path.append(s)
+                path.reverse()
+                trace.append((path, delta))
+            added += delta
 
 
-def max_bipartite_matching(n_l, n_r, edges):
-    """二分图最大匹配（化为单位容量最大流，O(VE)）。
-    顶点布局：0 = 超源点 s，1..nL = L，nL+1..nL+nR = R，nL+nR+1 = 超汇点 t"""
-    s, t = 0, n_l + n_r + 1
-    mf = MaxFlow(n_l + n_r + 2)
-    for i in range(n_l):
-        mf.add_edge(s, 1 + i, 1)
-    for u, v in edges:
-        mf.add_edge(1 + u, 1 + n_l + v, 1)
-    for j in range(n_r):
-        mf.add_edge(1 + n_l + j, t, 1)
-    return mf.max_flow(s, t)
-
-
-def max_invitations(grid):
-    """LeetCode 1820：匈牙利算法 = 手动增广路径。
-    grid[g][b] == 1 表示女孩 g 邀请了男孩 b；返回最大匹配数。"""
-    m, n = len(grid), len(grid[0])
-    match_b = [-1] * n          # 男孩 b 当前匹配的女孩，-1 = 空
-
-    def try_match(g, seen):
-        # 为女孩 g 找一条增广路径（交错路），找到就翻转匹配状态
-        for b in range(n):
-            if grid[g][b] == 1 and not seen[b]:
-                seen[b] = True
-                # b 空着，或让 b 的现匹配女孩让位（递归 = 沿交错路继续找）
-                if match_b[b] < 0 or try_match(match_b[b], seen):
-                    match_b[b] = g
-                    return 1
-        return 0
-
-    return sum(try_match(g, [False] * n) for g in range(m))
+def matching(left, right, edges):
+    s, t = 0, left + right + 1
+    g = MaxFlow(t + 1)
+    for i in range(left):
+        g.add(s, 1 + i, 1)
+    middle = [(i, j, g.add(1 + i, 1 + left + j, 1)) for i, j in edges]
+    for j in range(right):
+        g.add(1 + left + j, t, 1)
+    g.augment(s, t)
+    return [(i, j) for i, j, e in middle if e.back.rem == 1]
 
 
 if __name__ == "__main__":
-    names = ["s", "v1", "v2", "v3", "v4", "t"]
-
-    # ---- 1. CLRS Figure 24.1(a) 网络：Edmonds-Karp 完整 trace ----
-    # 顶点：s=0, v1=1, v2=2, v3=3, v4=4, t=5
-    mf = MaxFlow(6)
-    for u, v, c in [(0, 1, 16), (0, 2, 13), (1, 3, 12), (2, 1, 4), (2, 4, 14),
-                    (3, 2, 9), (4, 3, 7), (3, 5, 20), (4, 5, 4)]:
-        mf.add_edge(u, v, c)
-    trace = []
-    f = mf.max_flow(0, 5, trace)
-    print("Figure 24.1(a) Edmonds-Karp trace:")
-    acc = 0
-    for i, (path, bott) in enumerate(trace, 1):
-        acc += bott
-        print(f"  第 {i} 次增广: {' -> '.join(names[v] for v in path)}，瓶颈 {bott}，累计流值 {acc}")
-    print(f"  最大流 = {f}（应为 23）")
-    assert f == 23
-    cut = mf.min_cut(0)
-    s_side = [names[v] for v in range(6) if cut[v]]
-    print(f"  最小割 S 侧 = {{{', '.join(s_side)}}}（应为 {{s, v1, v2, v4}}，容量 23）")
-    assert s_side == ["s", "v1", "v2", "v4"]
-
-    # ---- 2. Figure 24.4：从 Figure 24.1(b) 的流（|f|=19）继续，验证 cancellation ----
-    mf.reset_flow()
-    for i, fl in enumerate([11, 8, 12, 1, 11, 4, 7, 15, 4]):   # Figure 24.1(b) 各边流量
-        mf.preset_flow(i, fl)
-    trace = []
-    more = mf.max_flow(0, 5, trace)
-    print("Figure 24.4：给定流 |f|=19，残量网络中的增广路径：")
-    for path, bott in trace:
-        print(f"  {' -> '.join(names[v] for v in path)}，瓶颈 {bott}")
-    print(f"  增广后流值 = {19 + more}（应为 23；路径经反向残量边 (v2,v3)，撤销 v3->v2 的 4 单位流）")
-    assert 19 + more == 23
-    assert trace[0][0] == [0, 2, 3, 5], "路径应为 s->v2->v3->t"
-
-    # ---- 3. Figure 24.7 坏例子：朴素 FF 可能极慢，EK 两次搞定 ----
-    bad = MaxFlow(4)
-    for u, v, c in [(0, 1, 10**6), (1, 3, 10**6), (0, 2, 10**6), (2, 3, 10**6), (1, 2, 1)]:
-        bad.add_edge(u, v, c)
-    bad_trace = []
-    bf = bad.max_flow(0, 3, bad_trace)
-    print(f"Figure 24.7 网络：最大流 = {bf}，EK 增广次数 = {len(bad_trace)}（朴素 FF 最坏 2,000,000 次）")
-    assert bf == 2 * 10**6 and len(bad_trace) == 2
-
-    # ---- 4. 二分匹配：流网络法 vs 匈牙利法 ----
-    # L = {u1,u2,u3}, R = {v1,v2,v3}；边：u1-v1, u1-v2, u2-v1, u3-v2, u3-v3
-    b_edges = [(0, 0), (0, 1), (1, 0), (2, 1), (2, 2)]
-    m1 = max_bipartite_matching(3, 3, b_edges)
-    grid = [[1, 1, 0], [1, 0, 0], [0, 1, 1]]
-    m2 = max_invitations(grid)
-    print(f"二分匹配：最大流法 = {m1}，匈牙利法 = {m2}（应为 3）")
-    assert m1 == 3 and m2 == 3
-
-    # ---- 5. LeetCode 1820 官方样例 ----
-    ex1 = [[1, 1, 1], [1, 0, 1], [0, 0, 1]]
-    ex2 = [[1, 0, 1, 0], [1, 0, 0, 0], [0, 0, 1, 1], [1, 0, 1, 0]]
-    print(f"LeetCode 1820 样例: {max_invitations(ex1)}, {max_invitations(ex2)}（应为 3, 3）")
-    assert max_invitations(ex1) == 3 and max_invitations(ex2) == 3
-
-    # ---- 6. 随机对拍：EK vs DFS 版 FF + 流合法性 + 最大流最小割 ----
-    rnd = random.Random(42)
-    for _ in range(2000):
-        nn = rnd.randint(2, 9)
-        cand = [(u, v, rnd.randint(1, 20))
-                for u in range(nn) for v in range(nn)
-                if u != v and rnd.random() < 0.3]
-        # 避免反向平行边（流网络定义要求）
-        seen, clean = set(), []
-        for u, v, c in cand:
-            if (v, u) not in seen:
-                seen.add((u, v))
-                clean.append((u, v, c))
-        a = MaxFlow(nn)
-        for u, v, c in clean:
-            a.add_edge(u, v, c)
-        s, t = 0, nn - 1
-        f1 = a.max_flow(s, t)
-        # 流合法性：容量约束 + 流守恒
-        bal = [0] * nn
-        for i, (u, v, c) in enumerate(clean):
-            fl = a.flow_on(i)
-            assert 0 <= fl <= c, "容量约束被违反"
-            bal[u] -= fl
-            bal[v] += fl
-        for v in range(nn):
-            if v != s and v != t:
-                assert bal[v] == 0, "流守恒被违反"
-        assert -bal[s] == f1 == bal[t], "流值不自洽"
-        # 最大流最小割：S 侧割容量应等于流值
-        reach = a.min_cut(s)
-        cut_cap = sum(c for u, v, c in clean if reach[u] and not reach[v])
-        assert cut_cap == f1, "最大流 != 最小割容量"
-        # 对拍：DFS 版 FF 应得相同流值
-        a.reset_flow()
-        assert a.max_flow_dfs(s, t) == f1, "EK != DFS-FF"
-    print("随机对拍 2000 轮通过（EK == DFS-FF；容量约束/流守恒/最大流最小割全部成立）")
-
-    # 匈牙利 vs 最大流匹配：随机二分图
-    for _ in range(2000):
-        n_l, n_r = rnd.randint(1, 5), rnd.randint(1, 5)
-        gr = [[1 if rnd.random() < 0.4 else 0 for _ in range(n_r)] for _ in range(n_l)]
-        es = [(i, j) for i in range(n_l) for j in range(n_r) if gr[i][j] == 1]
-        assert max_invitations(gr) == max_bipartite_matching(n_l, n_r, es), "匈牙利 != 最大流匹配"
-    print("随机对拍 2000 轮通过（匈牙利 == 最大流匹配）")
+    rows = [(0,1,16,11), (0,2,13,8), (1,3,12,12),
+            (2,1,4,1), (2,4,14,11), (3,2,9,4),
+            (4,3,7,7), (3,5,20,15), (4,5,4,4)]
+    for warm in (False, True):
+        g = MaxFlow(6)
+        original = [g.add(u, v, c, f if warm else 0) for u, v, c, f in rows]
+        steps = []
+        added, side = g.augment(0, 5, steps)
+        for path, delta in steps:
+            print(f"{path} +{delta}")
+        print(f"total={(19 if warm else 0) + added}, v3->v2={original[5].back.rem}")
+    for i, j in matching(3, 3, [(0,0), (0,1), (1,0), (2,1), (2,2)]):
+        print(f"({i},{j})")
 ```
 
-两种语言跑出的结果一致：
+两段程序的输出相同。第二次建图从 19 开始，沿反向边抵消 4；末三行是图 3 配对的 0-based 编号：
 
-```
-Figure 24.1(a)：增广 3 次（12 + 4 + 7），最大流 = 23，最小割 S 侧 = {s, v1, v2, v4}
-Figure 24.4：从 |f|=19 继续，增广路径 s->v2->v3->t（瓶颈 4，经反向边），流值 19 -> 23
-Figure 24.7 网络：最大流 = 2,000,000，EK 仅 2 次增广
-二分匹配：最大流法 = 匈牙利法 = 3；LeetCode 1820 样例 = 3, 3
-随机对拍：EK vs DFS-FF 2000 轮、匈牙利 vs 最大流匹配 2000 轮，全部通过
+```text
+[0, 1, 3, 5] +12
+[0, 2, 4, 5] +4
+[0, 2, 4, 3, 5] +7
+total=23, v3->v2=0
+[0, 2, 3, 5] +4
+total=23, v3->v2=0
+(0,1)
+(1,0)
+(2,2)
 ```
 
 ---
 
-## 八、复杂度速查 + 易混点对比
+## 读完再试：用反例检查建模
 
-### 8.1 速查表
+- **换一个割（24.2-2）**：在图 1 中取 `S = {s,v₂,v₄}`，先自己列出跨割边。净流量是 `11+1+7+4−4 = 19`；容量是 `16+4+7+4 = 31`。割变了，净流量没变。
+- **找出原书图 24.6 中真正发生撤销的一轮（24.2-4）**：图 24.6(c) 走 `s → v₁ → v₂ → v₃ → t`，瓶颈 4；`v₁ → v₂` 撤销原边 `v₂ → v₁` 上的 4，`v₂ → v₃` 同时撤销原边 `v₃ → v₂` 上的 4。这与图 24.4 从给定的 19 继续增广不同。两种执行最后都有同一个容量 23 的割证书。
+- **交错增广路能有多长？（24.3-3）** 去掉 s、t，剩余顶点按左、右交替，以左点开始、右点结束，故左右用到的点数相同。路径不重复顶点；若两侧分别有 p、q 个点，整条路最多 `2 min(p,q)+1` 条边。图 3 最后一轮恰好用了 7 条。
+- **限制边，还是限制点？（24.1-6、24-1）** 两个孩子可在路口相遇但不能共用街段，限制的是**边**：无向街段可先建两个方向的单位边，有对向流时先成对抵消，再分解成两条不共边的路径；要符合书的原图定义时先做拆边。网格逃生则要求**点**不重用：拆每个格点，内部边容量 1；超源连每个起点，边界点连超汇，也各容量 1。最大流等于起点数才是所有人都能逃出。
+- **DAG 的最小路径覆盖（24-2）**：为每点造左右各一份，把原边 `i → j` 变成候选配对 `i左–j右`。每选一对就接起两段路径，每个点至多有一个前驱、一个后继；无环保证不会接成回路。因此最少路径条数为 `n − 最大匹配数`，孤点算一条长度为 0 的路径。在有环图上最后的计数理由不再成立。
+- **最大净收益（24-3）**：原书让「选中」的专家类别和工作落在 T 侧。`s → 专家` 容量是聘金，`工作 → t` 容量是收入，必要的 `专家 → 工作` 容量为 ∞（可取大于总收入的整数）。选工作却没聘必要专家就会切到大容量边；否则割价恰为「聘金 + 没接到的收入」。最大净收益 = 全部收入 − 最小割容量。
+- **整数最大流的局部更新（24-4）**：一条边容量加 1，原流仍合法，任何割容量最多增加 1，所以最多再增广一次。若满载边 `u → v` 减容 1，先在残量网络中避开该边，尝试从 u 绕行到 v。绕得过就把这 1 单位改走绕行路径，原流值不变。绕不过，该边不在正流环上（环上其余边的反向本可用于绕行），可在原正流图中找一条经过它的 s–t 路，沿整条路撤回 1。此时若能保住旧值，两流之差本应提供上述绕行，故新值恰少 1。各次搜索只需 `O(n+m)`；未满载的整数边减容 1 不影响原流。
+- **选路还可以怎样改？（24-5、24-6）** 容量缩放对正整数最大容量 C 从不超过 C 的最大 2 的幂 K 开始，只走残量至少 K 的边，直到找不到路再将 K 减半。上一尺度结束时可达集给出剩余差距 `O(Km)` 的割界，所以本尺度只需 `O(m)` 次成功增广；总时间 `O(m²(1+lg C))`。最宽路则每次最大化瓶颈，不是最小化边数；用「取最小沿边延伸、取最大择路」改造 Dijkstra 即可找路。剩余差距为 D 时，可把一份最优补流去环并分解成至多 m 条路径（先抵消同一原边上方向相反的改动），所以至少有一条能送 `D/m`。整数容量下，差距降到 1 以下便归零。
+- **别混淆两种最小割（24-7）**：无向图的全局最小割不预先固定 s、t。Karger 随机收缩算法每次均匀选一条边收缩，保留重边、去掉自环，剩两个超点时报出中间边数。固定的最小割有至少 `2/(n(n−1))` 的概率全程未被收缩；独立重复可以提高成功概率。这是另一类问题，不是 Edmonds–Karp 找 s–t 割的步骤。
 
-| 算法 | 时间复杂度 | 说明 |
-|------|-----------|------|
-| Ford-Fulkerson（任意增广路径） | `O(E · ‖f*‖)` | 整数容量下每次至少 +1；无理数容量可能不终止 |
-| Edmonds-Karp（BFS 最短增广路径） | `O(VE²)` | 增广 `O(VE)` 次 × 每次 BFS `O(E)`；与容量值无关 |
-| 最大二分匹配（化归 + EK） | `O(VE)` | 单位容量，匹配数 `O(V)`；第 25 章 Hopcroft-Karp 改进到 `O(√(V)E)` |
-| 容量缩放算法（思考题 24-5） | `O(E² lg C)` | C = 最大容量；按 `K = 2^(⌊ lg C ⌋)` 逐位缩放 |
-| 最宽增广路径（思考题 24-6） | 至多 `‖E‖ ln ‖f*‖` 次增广 | 每次选瓶颈最大的路径（改造 Dijkstra，找路 `O(E lg V)`） |
-| Dinic（章末注记） | `O(V²E)` | 层次图 + 阻塞流；单位容量网络 `O(√(V)E)` |
-| 推送-重标记（章末注记） | `O(V³)` | 允许违反守恒的预流；实践中最快 |
+章末注记（第 702–703 页）也给出另一种思路：**推送–重标记**先允许中间点有超额流入，在带高度的残量网络中推送超额、必要时提高顶点高度，直到消除超额。它维护的是预流，不是本章每次增广前后都守恒的可行流。Dinic 的阻塞流则仍从分层的残量网络入手。
 
-### 8.2 易混点对比
+## 题型迁移：直接在二分图上走交错路
 
-| 易混点 | 辨析 |
-|-------|------|
-| 割的净流量 vs 容量 | 净流量**双向**（S→T 减 T→S）；容量**只算 S→T**。刻意的不对称：推论 `‖f‖ ≤ c(S,T)` 靠它成立 |
-| 残量网络的边 ≠ 原图的边 | `G_f` 含反向边（撤销用），可能有反向平行边；`‖E_f‖ ≤ 2‖E‖` |
-| 增广 ≠ 只加不减 | 经反向边增广会**减少**某些原边的流（cancellation），但总流值严格增加 |
-| 最大流 = 最小割 | 等于**最小**割的容量，不是最大割；算完最大流后在残量网络 BFS 取可达集即得最小割 |
-| Ford-Fulkerson 是方法不是算法 | 增广路径的找法不定死；BFS 找法才叫 Edmonds-Karp |
-| 整数容量 ⇒ 整数最大流 | 完整性定理（归纳：整数残量 ⇒ 整数瓶颈）；二分匹配化归能成立全靠它 |
-| 反向平行边 vs 反向残量边 | **输入网络**禁止前者（有就拆点，图 B）；**残量网络**天然含后者（图 C），两回事 |
-| `‖f‖` 不是绝对值 | 是流值记号：源点净流出量 |
-| 本章的割 vs 第 21 章的割 | 同是把顶点分两侧；但本章在有向图上、固定 s ∈ S 与 t ∈ T，且关心容量而非最小跨割边 |
-
----
-
-## 九、LeetCode 题单 + 习题快问快答
-
-### 9.1 LeetCode 题单
-
-定位语：**LeetCode 没有需要手写最大流的题**；可考的是二分图判定（二染色，785/886 起手）与二分图最大匹配（匈牙利 DFS 增广 = 手动版 Ford-Fulkerson，1820 是裸题，1349 是建模 + König 定理）。
-
-| 题号 | 题目 | 难度 | 考点 |
-|-----|------|-----|------|
-| 785 | 判断二分图 | 中 | 二染色判定：DFS/BFS 给相邻点染异色，冲突即否 |
-| 886 | 可能的二分法 | 中 | 同上，dislike 关系建图再染色 |
-| 1820 | 最多邀请数 | 中 | **二分图最大匹配**：匈牙利算法（DFS 找增广路径），`O(VE)` |
-| 1349 | 参加考试的最大学生数 | 难 | 匹配建模：座位按奇偶列分两侧 + 作弊冲突连边；最大独立集 = 总数 − 最大匹配（König：二分图最小点覆盖 = 最大匹配） |
-
-### 9.2 详解：1820 最多邀请数（匈牙利算法）
-
-**题目**：m 个女孩、n 个男孩，`grid[g][b] = 1` 表示 g 邀请了 b；每对男女至多共舞一曲，每人至多舞一次。求最大舞曲数 = 二分图最大匹配。
-
-**核心思路**：匈牙利算法就是**在单位容量流网络上手动跑 Ford-Fulkerson**——为每个女孩 DFS 找一条「交错路」（未匹配边、匹配边交替，即残量网络里的正向边、反向边），找到就沿路翻转匹配状态（= 增广）。每个左点一次 DFS，`O(VE)`。
+[LeetCode 1820 · 最多邀请的个数](https://leetcode.cn/problems/maximum-number-of-accepted-invitations/) 给出左右两侧的邀请矩阵，每人至多配对一次。无需创建 s、t 和所有反向记录：`owner[v]` 存右点 v 现有的搭档。一个空闲左点尝试某个右点 v，若 v 已满，就递归问 `owner[v]` 能否另找位置。成功返回时才改写搭档；这恰是在交错路上翻转已匹配／未匹配边。每次搜索单独标记看过的右点，不能跨轮沿用标记。这里是**无权匹配的 DFS 增广法**，不是带权指派问题的 Hungarian 算法。
 
 ```java
-static int maxInvitations(int[][] grid) {
-    int m = grid.length, n = grid[0].length;
-    int[] matchB = new int[n];          // 男孩 b 当前匹配的女孩，-1 = 空
-    Arrays.fill(matchB, -1);
-    int ans = 0;
-    for (int g = 0; g < m; g++)
-        ans += tryMatch(grid, g, new boolean[n], matchB);
-    return ans;
-}
+import java.util.*;
 
-static int tryMatch(int[][] grid, int g, boolean[] seen, int[] matchB) {
-    for (int b = 0; b < grid[0].length; b++) {
-        if (grid[g][b] == 1 && !seen[b]) {
-            seen[b] = true;
-            // b 空着，或让 b 的现匹配女孩让位（递归 = 沿交错路继续找）
-            if (matchB[b] < 0 || tryMatch(grid, matchB[b], seen, matchB) == 1) {
-                matchB[b] = g;
-                return 1;
+public class Invitations {
+    static boolean move(int u, List<List<Integer>> adj, int[] owner, boolean[] seen) {
+        for (int v : adj.get(u)) {
+            if (seen[v]) continue;
+            seen[v] = true;
+            if (owner[v] == -1 || move(owner[v], adj, owner, seen)) {
+                owner[v] = u;
+                return true;
             }
         }
+        return false;
     }
-    return 0;
+
+    static int maxInvitations(int[][] grid) {
+        if (grid.length == 0) return 0;
+        int[] owner = new int[grid[0].length];
+        Arrays.fill(owner, -1);
+        List<List<Integer>> adj = new ArrayList<>();
+        for (int[] row : grid) {
+            List<Integer> neighbors = new ArrayList<>();
+            for (int v = 0; v < row.length; ++v)
+                if (row[v] == 1) neighbors.add(v);
+            adj.add(neighbors);
+        }
+        int count = 0;
+        for (int u = 0; u < grid.length; ++u)
+            if (move(u, adj, owner, new boolean[owner.length])) ++count;
+        return count;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(maxInvitations(new int[][]{{1,1,0},{1,0,0},{0,1,1}}));
+    }
 }
 ```
 
 ```python
 def max_invitations(grid):
-    m, n = len(grid), len(grid[0])
-    match_b = [-1] * n
-
-    def try_match(g, seen):
-        for b in range(n):
-            if grid[g][b] == 1 and not seen[b]:
-                seen[b] = True
-                if match_b[b] < 0 or try_match(match_b[b], seen):
-                    match_b[b] = g
-                    return 1
+    if not grid:
         return 0
+    adj = [[v for v, allow in enumerate(row) if allow] for row in grid]
+    owner = [-1] * len(grid[0])
 
-    return sum(try_match(g, [False] * n) for g in range(m))
+    def move(u, seen):
+        for v in adj[u]:
+            if seen[v]:
+                continue
+            seen[v] = True
+            if owner[v] == -1 or move(owner[v], seen):
+                owner[v] = u
+                return True
+        return False
+
+    return sum(move(u, [False] * len(owner)) for u in range(len(grid)))
+
+
+if __name__ == "__main__":
+    print(max_invitations([[1,1,0], [1,0,0], [0,1,1]]))
 ```
 
-官方样例 `[[1,1,1],[1,0,1],[0,0,1]]` 与 `[[1,0,1,0],[1,0,0,0],[0,0,1,1],[1,0,1,0]]` 都得 3（第七节代码与最大流实现交叉验证过 2000 轮随机二分图）。
+两段都在图 3 的输入上输出 `3`。处理每个新左点前，已处理点上的匹配是最大的；加一个左点至多让最优解增加 1，若能增加，则一定存在从这个新点出发的交错增广路（否则原先的匹配就不是最大的）。因此成功就翻转，失败也可以继续下一个左点。若有 p 行、q 列、m 个允许配对，读矩阵建表 `O(pq)`，每次搜索最多扫描 m 条候选边并清空 q 个标记，总时间 `O(pq + pm)`（非空矩阵）。题中两个样例 `[[1,1,1],[1,0,1],[0,0,1]]`、`[[1,0,1,0],[1,0,0,0],[0,0,1,1],[1,0,1,0]]` 的答案也都是 3。
 
-### 9.3 习题快问快答（第四版编号）
-
-- **24.1-1** 边分裂等价：`G'` 中由守恒 `f(u,x) = f(x,v)`，合并即还原 G 中的流，值不变；反向构造同理 ⇒ 最大流值相同。
-- **24.1-3** u 不在任何 s ⇝ t 路径上 ⇒ 存在最大流使 u 关联的边全为 0：取任意最大流，u 上的流由守恒只能构成环流，沿环逐一消掉（流分解）即可，流值不变。
-- **24.1-6** 两个孩子上学：每个街区 = 容量 1 的边（不能共用街区 ⇒ **边**不相交；路口可交叉 ⇒ 顶点不设容量），家 = s、学校 = t；能同校 ⇔ 最大流 ≥ 2。
-- **24.1-7** 顶点容量：v 拆成 `vᵢₙ → v_out`（容量 `l(v)`），入边接 `vᵢₙ`、出边接 `v_out`；`|V'| = 2|V|`，`|E'| = |E| + |V|`。
-- **24.2-2** 图 A 中割 `({s,v₂,v₄}, {v₁,v₃,t})`：净流量 `= 11 + 1 + 7 + 4 - 4 = 19`（`= |f|` ✓）；容量 `= 16 + 4 + 7 + 4 = 31`。
-- **24.2-4** 最小割 `({s,v₁,v₂,v₄}, {v₃,t})`，容量 `12 + 7 + 4 = 23`；示例中取消流的是经过反向残量边 `(v₂,v₃)` 的那次增广——它撤销了 v3→v2 上已发送的流（cancellation）。
-- **24.2-8** 残量网络禁止进入 s 的边仍正确：增广路径是从 s 出发的**简单**路径，永远不会回到 s，那些边本来就用不上。
-- **24.2-10** 至多 |E| 条增广路径就够：先任意求出最大流，再做流分解——每次取一条带正流的 s ⇝ t 路径、减去瓶颈，至少一条边归零 ⇒ ≤ |E| 条。
-- **24.3-2** 完整性定理：对迭代次数归纳。基例 f = 0；归纳步：整数容量 + 整数流 ⇒ 残量容量全整数 ⇒ 瓶颈 `c_f(p)` 是整数 ⇒ 增广后仍全整数。
-- **24.3-3** 增广路径长度上界：路径在 L、R 间交替且简单 ⇒ 至多经过每个顶点一次 ⇒ `O(min(|L|,|R|)) = O(V)`。
-
-### 9.4 思考题选
-
-- **24-1 网格逃生**：顶点拆点、容量 1（点不相交），起点全接超源、边界点全接超汇，最大流 ≥ m 即可逃生；配合 24.1-7 的拆点法，`O(VE)`。
-- **24-2 DAG 最小路径覆盖**：每个 v 拆成左点 `x_v`、右点 `y_v`，边 `(i,j)` 变 `xᵢ → y_j`，跑二分匹配；答案 = `|V|` − 最大匹配数。有环时不成立：匹配可能拼出环，不再是路径覆盖。
-- **24-4 更新最大流**：容量 +1 ⇒ 残量网络里再找一条增广路径即可，`O(V + E)`；容量 −1 且该边满载 ⇒ 先在残量网络里给这 1 单位流找「绕行」路径（u ⇝ v 绕开该边）或直接 s⇝u、t⇝v 调整，再补一次增广，`O(V + E)`。
-- **24-5 容量缩放**：`K` 从 `2^(⌊ lg C ⌋)` 开始逐轮减半，每轮只增广瓶颈 ≥ K 的路径；每轮内层至多 `O(E)` 次增广 ⇒ `O(E² lg C)`。
-- **24-6 最宽增广路径**：每次选瓶颈最大的路径（把 Dijkstra 的「距离最小」换成「瓶颈最大」）；由流分解，残量网络中必有路径瓶颈 ≥ `(|f*| - |f|)/|E|` ⇒ 每轮把差距缩小 `(1 - 1/|E|)` 倍 ⇒ 至多 `|E| ln |f*|` 次增广。
-- **24-7 全局最小割（Karger 收缩算法）**：随机选边收缩直到剩 2 个超点，跨边数即一个割；单次命中最小割概率 ≥ `1/binom|V|2` ⇒ 重复 `binom|V|2 ln |V|` 次把失败率压到 `1/|V|`，总时间 `O(V⁴ lg V)`——不用任何最大流计算。
-
-### 9.5 章末注记
-
-Ford-Fulkerson 方法源于 Ford 与 Fulkerson（1956），他们同时开创了二分匹配等网络流问题的研究。Edmonds 与 Karp（1972）证明 BFS 增广给出多项式算法，Dinic（1970）独立得到同结论并提出「阻塞流」。**推送-重标记**（Goldberg、Goldberg-Tarjan）走另一条路：允许「预流」在顶点处暂时违反守恒，顶点带高度，超额顶点向更低的邻居推送、被堵住就抬升高度——队列实现 `O(V³)`，动态树实现 `O(VE lg(V²/E + 2))`；第四版已把它从正文移到注记（第三版曾有 26.4/26.5 两节）。理论最快：King-Rao-Tarjan 与 Goldberg-Rao 的路线，Orlin（2013）给出 `O(VE)`。基于连续优化/电流的路线（Madry、Lee-Sidford、Liu-Sidford 等）近年刷新了近线性界。实践中推送-重标记占主导。
+- [LeetCode 785 · 判断二分图](https://leetcode.cn/problems/is-graph-bipartite/)／[886 · 可能的二分法](https://leetcode.cn/problems/possible-bipartition/)：先练清楚「能分两侧」只是二染色判定，并不求配对数。
+- [LeetCode 1349 · 参加考试的最大学生数](https://leetcode.cn/problems/maximum-students-taking-exam/)：座位按列奇偶分两侧，将作弊冲突连边。可坐的互不冲突座位构成独立集；用二分图的 König 定理，最大独立集大小 = 可用座位数 − 最大匹配数。
 
 ---
 

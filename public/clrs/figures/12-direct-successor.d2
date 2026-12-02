@@ -1,0 +1,20 @@
+# 后继 10 本来就是 8 的右孩子，顶替 8 时原右子树 14 不动。
+...@reading-style
+vars: {d2-config: {layout-engine: tala}}
+classes: {node: {shape: circle; width: 42; height: 42; label.near: center-center; style: {font-size: 23; stroke-width: 1}}}
+
+before: "删 8 前" {class: heading; left: 39; top: 0}
+a8: "8" {class: node; left: 45; top: 50}
+a3: "3" {class: node; left: 0; top: 115}
+a10: "10" {class: [node; focus]; left: 90; top: 115}
+a14: "14" {class: node; left: 133; top: 180}
+a8 -- a3
+a8 -- a10
+a10 -- a14
+
+after: "删 8 后" {class: heading; left: 242; top: 0}
+b10: "10" {class: [node; focus]; left: 248; top: 50}
+b3: "3" {class: node; left: 202; top: 115}
+b14: "14" {class: node; left: 294; top: 115}
+b10 -- b3
+b10 -- b14

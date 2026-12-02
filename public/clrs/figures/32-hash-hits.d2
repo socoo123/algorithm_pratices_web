@@ -1,0 +1,19 @@
+# 同一指纹筛出两个候选，只有逐位等于模式的窗口才报告。
+...@reading-style
+grid-columns: 1
+vertical-gap: 6
+pat: "模式 31415　指纹 7（模 13）" {class: heading}
+first: "位移 6　·　指纹 7" {class: note}
+true_window: {
+  class: [group; strip]
+  *.class: [cell; outline]
+  a: 3; b: 1; c: 4; d: 1; e: 5
+}
+matched: "五位相等 → 报告 6" {class: note}
+second: "位移 12　·　指纹 7" {class: note}
+false_window: {
+  class: [group; strip]
+  *.class: [cell; outline]
+  a: 6 {class: [cell; focus]}; b: 7; c: 3; d: 9; e: 9
+}
+rejected: "首位 6 ≠ 3 → 排除 12" {class: note}

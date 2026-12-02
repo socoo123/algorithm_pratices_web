@@ -1,0 +1,36 @@
+# A near red nephew becomes a far red nephew before the missing black is repaid.
+...@reading-style
+vars: {d2-config: {layout-engine: tala}}
+*.label.near: center-center
+classes: {
+  title: {shape: text; width: 110; height: 24; style: {font-size: 21; bold: true}}
+  black: {width: 44; height: 33; style: {font-size: 21; bold: true; border-radius: 7; stroke-width: 2}}
+  red: {width: 44; height: 33; style: {font-size: 21; border-radius: 7; stroke-dash: 4; fill: transparent}}
+  leaf: {width: 66; height: 31; style: {font-size: 17; bold: true; border-radius: 3; stroke-width: 2}}
+}
+start: 删去 1 {class: title; left: 17; top: 0}
+s_p: 2R {class: red; left: 50; top: 39}
+s_x: NIL +1 {class: leaf; left: 0; top: 99}
+s_w: 5B {class: black; left: 91; top: 99}
+s_n: 4R {class: red; left: 65; top: 159}
+s_p -- s_x
+s_p -- s_w
+s_w -- s_n
+
+turn: 右旋 5 {class: title; left: 170; top: 0}
+t_p: 2R {class: red; left: 203; top: 39}
+t_x: NIL +1 {class: leaf; left: 153; top: 99}
+t_w: 4B {class: black; left: 244; top: 99}
+t_f: 5R {class: red; left: 269; top: 159}
+t_p -- t_x
+t_p -- t_w
+t_w -- t_f
+
+finish: 左旋 2 {class: title; left: 352; top: 0}
+f_r: 4R {class: red; left: 385; top: 39}
+f_p: 2B {class: black; left: 350; top: 99}
+f_f: 5B {class: black; left: 424; top: 99}
+f_x: NIL {class: leaf; left: 321; top: 159}
+f_r -- f_p
+f_r -- f_f
+f_p -- f_x

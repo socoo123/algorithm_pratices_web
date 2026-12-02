@@ -1,0 +1,26 @@
+# 恰好四分之一不缩；下一次删除越过阈值，只搬幸存的一项。
+...@reading-style
+grid-columns: 1
+vertical-gap: 7
+vars: {
+  row: {class: [group; strip]}
+  empty: {class: [cell; outline]}
+}
+start_heading: "① 删去 3：2 / 8，不缩" {class: heading}
+quarter: {
+  ...${row}
+  a: 1 {class: cell}; b: 2 {class: cell}; c: "·" {...${empty}}; d: "·" {...${empty}}
+  e: "·" {...${empty}}; f: "·" {...${empty}}; g: "·" {...${empty}}; h: "·" {...${empty}}
+}
+cross_heading: "② 再删 2：1 / 8，触发缩容" {class: heading}
+below: {
+  ...${row}
+  a: 1 {class: cell}; b: "·" {...${empty}}; c: "·" {...${empty}}; d: "·" {...${empty}}
+  e: "·" {...${empty}}; f: "·" {...${empty}}; g: "·" {...${empty}}; h: "·" {...${empty}}
+}
+final_heading: "③ 只搬 1 项：1 / 4，完成" {class: heading}
+contracted: {
+  ...${row}
+  a: 1 {class: [cell; focus]}; b: "·" {...${empty}}; c: "·" {...${empty}}; d: "·" {...${empty}}
+  gap: "" {width: 184; height: 42; style: {opacity: 0; stroke-width: 0}}
+}

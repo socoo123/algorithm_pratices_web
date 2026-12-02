@@ -1,0 +1,17 @@
+# 向右时，局部秩要减去左段和主元合计的 k，而不是只减左段的长度。
+...@reading-style
+grid-columns: 1
+vertical-gap: 8
+first: "丢弃 A[1..4]：含主元 4" {class: heading}
+skip: {
+  class: [group; strip]
+  a: 3 {class: [cell; outline]}; b: 2 {class: [cell; outline]}
+  c: 1 {class: [cell; outline]}; pivot: 4 {class: [cell; focus]}
+}
+second: "保留 A[5..12]：还未排序" {class: heading}
+keep: {
+  class: [group; strip]
+  a: 7 {class: cell}; b: 6 {class: cell}; c: 5 {class: cell}; d: 11 {class: cell}
+  e: 10 {class: cell}; f: 12 {class: cell}; g: 9 {class: cell}; h: 8 {class: cell}
+}
+rank: "原第 8 小 → 右段第 8 − 4 = 4 小" {class: note}

@@ -1,0 +1,26 @@
+# 原图有四组互达顶点，跨组的箭头不能沿别的路返回。
+...@reading-style
+grid-rows: 2
+grid-columns: 4
+horizontal-gap: 42
+vertical-gap: 58
+classes.vertex: {shape: circle; width: 52; height: 52; style: {font-size: 24; bold: true; stroke-width: 2}}
+a: a {class: vertex}
+b: b {class: vertex}
+c: c {class: vertex}
+d: d {class: vertex}
+e: e {class: vertex}
+f: f {class: vertex}
+g: g {class: vertex}
+h: "h ↺" {class: vertex; width: 62; height: 62}
+a -> b
+b -> e
+e -> a
+b -> c
+b -> f
+e -> f
+c <-> d
+c -> g
+d -> h
+f <-> g
+g -> h

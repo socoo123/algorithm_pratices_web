@@ -1,0 +1,20 @@
+# 同样四个点，Lloyd 固定点的簇内平方和可以大于全局最优。
+...@reading-style
+grid-columns: 1
+vertical-gap: 9
+fixed: "Lloyd 停止　·　代价 5" {class: heading}
+first: {
+  class: [group; strip]
+  a: "1" {class: cell}; b: "2" {class: cell}
+  gap: {class: spacer; width: 18}
+  c: "3" {class: [cell; focus]}; d: "6" {class: [cell; focus]}
+}
+first_mean: "质心 1.5、4.5；点 3 平局留右" {class: note}
+opt: "全局最优　·　代价 2" {class: heading}
+second: {
+  class: [group; strip]
+  a: "1" {class: cell}; b: "2" {class: cell}; c: "3" {class: cell}
+  gap: {class: spacer; width: 18}
+  d: "6" {class: [cell; focus]}
+}
+second_mean: "质心 2、6；点 6 单独成簇" {class: note}

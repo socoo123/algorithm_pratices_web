@@ -1,0 +1,16 @@
+# 同一个 M[2,1] 在线性数组中的位置取决于先跨过整行还是整列。
+...@reading-style
+grid-columns: 1
+vertical-gap: 6
+row_label: "按行排（每行 3 项）" {class: heading}
+row: {
+  class: [group; strip]
+  a: 1 {class: cell}; b: 2 {class: cell}; c: 3 {class: cell}
+  d: 4 {class: [cell; focus]}; e: 5 {class: cell}; f: 6 {class: cell}
+}
+col_label: "按列排（每列 2 项）" {class: heading}
+col: {
+  class: [group; strip]
+  a: 1 {class: cell}; b: 4 {class: [cell; focus]}; c: 2 {class: cell}
+  d: 5 {class: cell}; e: 3 {class: cell}; f: 6 {class: cell}
+}

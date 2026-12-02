@@ -79,6 +79,7 @@ export interface ClrsChapter {
   title: string;
   partId: string;
   hasContent: boolean;
+  reviewed?: boolean;
 }
 
 export interface ClrsIndex {

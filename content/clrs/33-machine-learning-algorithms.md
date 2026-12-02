@@ -1,488 +1,225 @@
-# 第 33 章：机器学习算法（Machine-Learning Algorithms）——深度版
+# 第 33 章：机器学习算法（Machine-Learning Algorithms）
 
-## 一、开篇定位
+把数据分成几组、每天跟着专家猜一次、给带标签的数据拟合一条直线，都可以叫「学习」，但**怎样才算学得好**？把三种保证放在一起，就能看到差别：
 
-本章回答一个问题：**手上有一批数据，怎样从里面挤出一个「假设」，用来分组、做预测、拟合模型？**第四版新开这一章，只挑三条骨架，不讲神经网络、不讲反向传播：
+| 第四版阅读路线（印刷页） | 在什么量上评价结果 | 能证明什么 |
+|---|---|---|
+| **33.1 聚类**（1005–1014） | 样本到最近中心的平方距离和 | Lloyd 停在一个不能靠两步交替更新继续改进的解；不保证全局最优或固定近似比 |
+| **33.2 乘法权重**（1015–1022） | 在线预测累计错多少次 | 和同一段时间内**一个固定专家**的错次比较；确定性界和随机期望界不同 |
+| **33.3 梯度下降**（1022–1038） | 函数值离最小值还有多少 | 在凸性、梯度范数上界和合适步长等前提下，平均迭代点的目标差有界 |
 
-- **无监督**：把 `n` 个点分成 `k` 堆——`k`-means / Lloyd；
-- **在线监督**：一串 0/1 事件，旁边坐着 `n` 个专家，你要比最好的那个专家错得不太离谱——乘性权重 / 加权多数；
-- **优化**：连续函数找极小——梯度下降，顺手拟合一条直线（线性回归）。
+章首（1003–1005）区分了三种场景。监督学习用带标签的训练样本形成假设，再对新样本预测，例如判断邮件是否是垃圾邮件；无监督学习没有标签，聚类要自己从特征里发现结构；强化学习中行动会改变环境并得到反馈，本章不展开。在线学习把训练和预测交错在一起：今天揭晓的结果只能帮你改进明天的预测，不能用来改写今天的答案。
 
-机器学习通常先训练、再预测；在线学习里这两步是缠在一起的。监督学要用带标签的例子（垃圾邮件 / 非垃圾邮件）；无监督没有标签，聚类就是在猜「中心在哪」；强化学习（下棋、自动驾驶）本章不讲。
-
-与前后章节的关系：
-
-- **第 27 章在线算法**：竞争比是跟**离线最优**比；本章后悔是跟**最好的那个专家**比。专家再差，你也只跟他比，不跟「上帝视角的最优预测」比；
-- **第 16 章势能**：加权多数的总权重 `W`、梯度下降的 `‖x^((t))-x*‖²`，都是势能。分析手法和 MOVE-TO-FRONT 同一套；
-- **第 28.3 节最小二乘**：线性回归的精确解走法方程 `Aᵀ A,c=Aᵀ y`。数据一大，求逆 `Θ(d³)` 吃不消，才换成梯度下降，每次只要 `O(md)`；
-- **第 29 章线性规划**：目标、约束都线性时走 LP。本章允许二次损失、球约束，用投影梯度；
-- **第 34 章**：`k`-means 精确最优是 NP-hard，Lloyd 只保证局部最优。
-
-做题定位：LeetCode **不考手写反向传播**。能直接练的是一维最优划分（1478、813、410——和 33.1-4 同一套 DP）、牛顿迭代开方（69）、按权重抽样（528，加权多数的随机版）。面试更常手写 **k-means**。本章要带走的三句话：**簇中心必须是质心，点必须跟最近中心**；**专家错了就把权重乘上 `1-ε`，别一票否决**；**凸函数上梯度下降走 `Θ(1/ε²)` 步，误差减半就要步数乘 4**。
-
-**本章主线**：假设空间 + 损失 + 优化 → Lloyd → 加权多数 → 梯度下降 / 投影 → 线性回归 → Java + Python → 速查 / 易混 → 题单与习题。
-
-```mermaid
-flowchart TD
-    q["数据里挤出一个假设"] --> m["工具：优化损失"]
-    q --> a["33.1 聚类<br/>k-means"]
-    q --> b["33.2 在线预测<br/>乘性权重"]
-    q --> c["33.3 拟合模型<br/>梯度下降"]
-    m --> m1["假设空间 θ<br/>损失 f 越小越好"]
-    a --> a1["Lloyd 交替<br/>划分 / 质心"]
-    b --> b1["错一次乘 1-ε<br/>后悔有界"]
-    c --> c1["负梯度走一步<br/>凸则逼近全局"]
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef prob fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef algo fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class q start
-    class m,a,b,c prob
-    class m1,a1,b1,c1 algo
-```
-
-记号：本章向量用粗体 `x=(x₁,…,x_d)`，分量不粗。乘性权重的折扣写 `ε`，梯度下降的步长写 `η`，精度写 `δ`——三个希腊字母别混（原书排版里有的地方看起来像同一个符号）。
+学习通常要先说清楚**假设空间**和**损失**：参数 θ 决定了候选假设，损失衡量它与已知数据的不合程度，优化方法负责寻找参数。训练误差低，不等于在新数据上一定准确，更不等于找到了因果解释。为避免过拟合，可以惩罚太复杂的假设，也可以限制参数取值的范围；本章最后会看到后者。
 
 ---
 
-## 二、核心思想：先定义「差」，再迭代往下压
+## 33.1 聚类：为什么轮流选最近中心和求均值？
 
-大白话：机器学习不是「从数据里变出魔法」，是三步：
+给定 n 个 d 维特征向量组成的多重集 S 和正整数 k。重复的样本**按出现次数**计数；输出 k 个有编号的簇，每个样本恰好归入一个簇，允许有空簇。中心可以是空间中的任意点，不必是输入点。有了中心，就能用同一规则给新点分组。
 
-1. 选定一套参数 `θ`，每个 `θ` 对应一个假设 `h_θ`（`k` 个中心、一条直线、一串专家权重）；
-2. 写一个数 `f(E,θ)` 衡量「假设跟训练数据 `E` 有多不合」，越小越好；
-3. 用某种迭代把 `f` 往下推，停在一个**局部**最小。
+这里的「不像」用平方欧氏距离 `δ(x,y) = ‖x−y‖² = Σⱼ(xⱼ−yⱼ)²` 衡量。单位不是无关紧要的：若一维是绩点、一维是收入，把元改写成分会让后一项平方后膨胀一万倍。实做前可按维缩放到同一范围，或对非恒定特征减均值再除以标准差；缺值可剔除或用该维中位数填补。归一化是在**选择怎样比较**，而非算法的数学前提。
 
-`k`-means 的 `θ` 是 `dk` 维的中心序列，`h_θ` 是「跟最近中心一伙」；`f` 是到最近中心的平方距离之和。加权多数的 `θ` 是专家权重。梯度下降直接在参数空间里沿着 `-∇ f` 走。
+### 两个分别容易的问题
 
-正则化（惩罚太复杂的假设、防止过拟合）可以加进 `f`，也可以加成约束 `‖w‖≤ B`。本章点到为止。
+设 C 是 k 个中心，aᵢ 是点 xᵢ 的簇号。把两种代价分开写，下降证明就不会混淆：
 
-```mermaid
-flowchart TD
-    data["训练数据 E"] --> hyp["选定假设空间<br/>每个 θ 对应 h_θ"]
-    hyp --> loss["损失 f(E, θ)<br/>越小越贴数据"]
-    loss --> opt["迭代优化 θ"]
-    opt --> loc["得到局部最小 θ*"]
-    loc --> pred["拿假设<br/>预测新数据"]
+- **给定归属和中心**：`Q(a,C) = Σᵢ ‖xᵢ−c[aᵢ]‖²`。
+- **只给定中心**：`f(S,C) = Σᵢ minⱼ ‖xᵢ−cⱼ‖² = minₐ Q(a,C)`（式 33.2）。k-means 求的是让这个 f **全局最小**的中心序列。
 
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef key fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    class data start
-    class hyp,loss,opt judge
-    class loc,pred good
+**定理 33.1（固定归属）。** 对一个非空簇 U，设 `μ = (Σₓ∈U x)/|U|`。把 `x−c` 拆成 `(x−μ)+(μ−c)` 后展开平方，交叉项消失，因为 `Σₓ∈U(x−μ)=0`。于是
+
+`Σₓ∈U ‖x−c‖² = Σₓ∈U ‖x−μ‖² + |U|·‖c−μ‖²`。
+
+所以该簇的唯一最佳中心是**质心** μ；离它越远，支付的额外代价恰是第二项。对空簇没有唯一最佳中心，本章随原书约定用零向量。注意：一维**绝对**距离和由中位数最小化，不是本式。
+
+**定理 33.2（固定中心）。** 每个点独立贡献 Q 的一项，故 Q 最小**当且仅当**每个点都归入其最近中心之一。有两个中心并列最近，不等于该点进两个簇。首次分配取编号最小者；以后只要旧簇仍并列最近，就保留旧归属；若旧簇不是最近，取最近者中编号最小的。
+
+### Lloyd 过程：何时可以宣布停止？
+
+原书从 S 独立随机抽 k 个初始中心，让所有点暂归第一簇。下面把首次重算质心单独保证下来：例如 k=1 时第一次分配绝不会换簇，但抽到的那一个点一般**不是**全体的均值。示例实现直接传入初始中心，便于重现同一轮次。中心编号在伪代码里是 1..k，在 Java/Python 里是 0..k−1。
+
+```
+LLOYD(S, C)
+    所有点尚未分配
+    repeat
+        对每个点，按最近中心规则选出簇号；按上述规则打破平局
+        若所有簇号均与上轮相同，返回簇号和中心 C
+        对每个非空簇重算质心；空簇中心置零
 ```
 
-三条算法对应三种「差」：
+第一次分配后一定执行一次重算。从此，在轮首中心总是上次划分的质心。只要有点改簇，它到新中心就**严格**更近，固定 C 的 Q 严格下降；再更新中心，固定归属的 Q 只会更小或不变。每个划分的质心代价是确定的，故严格改进不可能重访旧划分。至多 kⁿ 种带编号的划分，因而有限步停止（按精确算术分析）。这不是多项式轮数保证。若为加速设置迭代上限或相对改进阈值，应把退出称为**提前停止**，不能宣称已经达到固定点。
 
-| 问题 | 假设 | 差（损失） | 迭代 |
-|------|------|-----------|------|
-| 聚类 | `k` 个中心 | 点到最近中心的平方距离之和 | 划分 ↔ 质心 |
-| 专家预测 | 权重向量 | 你错的次数 vs 最好专家 | 错的专家权重 `×(1-ε)` |
-| 拟合 | 模型参数 `w` | 预测与标签的平方误差 | `w←w-η∇ f` |
+### 把一次重算走完
+
+六点 `A=(0,0), B=(1,0), C=(0,1), D=(10,10), E=(10,11), F=(11,10)`，以 A、D 为初始中心：
+
+| 点 | 到 A 的平方距离 | 到 D 的平方距离 | 首次归属 |
+|---|---:|---:|---|
+| A | 0 | 200 | 左 |
+| B | 1 | 181 | 左 |
+| C | 1 | 181 | 左 |
+| D | 200 | 0 | 右 |
+| E | 221 | 1 | 右 |
+| F | 221 | 1 | 右 |
+
+两簇各贡献 `0+1+1=2`，总代价 4。左质心变为 `(1/3,1/3)`，左簇三点贡献 `2/9、5/9、5/9`，和为 `4/3`；右簇是左簇平移并交换点的次序，质心 `(31/3,31/3)`，同样贡献 `4/3`。再分配没人换簇，返回代价 `8/3`。
+
+**停了，为什么还可能有更好的解？** 直线上的 `1,2,3,6`，k=2，从中心 `1,3` 出发：点 2 平局取左，得到 `{1,2} | {3,6}`。重算中心 `1.5,4.5` 后点 3 恰好等距，按约定仍留右；两簇代价 `0.5+4.5=5`。但把点 3 分到左边**并同时重新求质心**，会得到 `{1,2,3} | {6}`，代价只有 2。
+
+![同样的四个点，两个划分的质心代价分别为 5 和 2](/clrs/figures/33-lloyd-fixed-point.svg)
+
+图 33-A　间隔表示分簇。上行满足「归最近中心、中心是质心」，下行才是全局最优。这里的「局部解」指两步分别做都不能改进。遇到并列时，固定点甚至未必是连续中心目标 f 的局部极小：在上行让左中心从 1.5 向右挪 h（`0<h<1/2`），点 3 就改归左簇，代价变为 `5−3h+3h² < 5`。
+
+失败并非只因平局：把数据换成 `1,2,4,7`，中心从 `2,4` 出发，得到 `{1,2} | {4,7}`，新中心 `1.5,5.5`，全都严格归最近者，代价 5；而 `{1,2,4} | {7}` 的代价是 `14/3 < 5`。多次随机重启后取最小 f 通常有帮助，却没有从中推出固定近似比。章末注记提到的 `9+ε` 近似保证属于另一种算法，不属于 Lloyd。
+
+### 复杂度、一维精确解与两个应用
+
+一次分配要比较 nk 对 d 维向量，时间 `O(ndk)`；逐点累加并写回各簇中心为 `O((n+k)d)`，共 I 轮为 `O(Indk)`，除输入外存归属和中心需 `O(n+kd)`。重复点很多时，即使无放回地抽样本**下标**也可能抽到相同坐标；若希望最多的不同初始位置，应先按坐标去重，抽 `min(k,不同位置数)` 个不同位置，再按需重复。
+
+一般问题即使在平面上（k 是输入的一部分）也已 NP-hard。一维却有精确 DP：排序后，按从左到右的中心划分，两个中心的分界是中点，平局一致处理，因此**存在**各簇皆为连续段的最优划分。用前缀和与平方和，半开段 `[l,r)` 的单簇代价为 `cost(l,r)=Σx²−(Σx)²/(r−l)`。令 `D[j,i]` 为前 i 点恰好分成 j 个非空段的最小代价。枚举最后一段开始位置 t：
+
+`D[0,0]=0`；其余不可能状态为正无穷。`D[j,i]=min_{j−1 ≤ t < i}(D[j−1,t]+cost(t,i))`。
+
+允许空簇时用 `min(k,n)` 个非空段就够：把一个段拆开不增加最优代价。加上排序，耗时 `O(n lg n + min(k,n)n²)`，滚动保存相邻两层需 `O(n)` 空间。对 `1,2,3,6` 检查三个切口，代价依次为 `26/3、5、2`，也就证明了图中的最优值。
+
+原书图 33.1 用 48 个州首府和华盛顿特区的经纬度分四簇，初始代价 `3659.13`，第 10、11 轮同为 `1395.73`。图 33.2 则把照片的每个像素当作三维 RGB 点：k 个中心构成调色板，像素保存最近中心编号；取 k=4、16、64、256 时分别仅需 2、4、6、8 位/像素，另付调色板成本。节省空间的代价是有损：原本不同的颜色可能恢复成同一颜色。
 
 ---
 
-## 三、`k`-means 与 Lloyd 过程（33.1）
+## 33.2 乘法权重：预测时不能偷看答案
 
-### 3.1 直觉
+在 T 轮中，n 个专家先各报一位，再由学习者报一位，**此后**才揭晓结果。所有人都按同一个 0/1 错误计费。记学习者错次为 m，专家 i 错次为 mᵢ，`m* = minᵢ mᵢ`。后悔（regret）是 `m−m*`，可以为负；基准是事后选出的一个**始终不换的专家**，不是每轮事后挑那个答对的人。这里没有独立同分布、专家独立或未来和过去相似的假设。
 
-`n` 个例子，每个是 `d` 维特征。目标：拆成至多 `k` 个**不相交**的簇，让同一簇里的点彼此像。`k` 本章当作输入（实践里有时要自己估）。
+### 从淘汰一半到只打一个折
 
-「像」用反过来的**不像**定义：平方欧氏距离
+**引理 33.3。** 若至少一个专家从不错，维护至今没错过的集合 S，跟随其中的多数票，每轮揭晓后淘汰所有报错者。每逢学习者错，至少一半候选者出局，而完美专家永不出局。故 `1 ≤ |S| ≤ n/2ᵐ`，特别地满足书中的 `m ≤ ⌈lg n⌉`。没有完美专家时，可以在集合变空后重置。每个完整阶段消耗最佳固定专家至少一次错误，至多 `⌊lg n⌋+1` 次学习者错误（含清空的一次）；最后可能还有一个没清空的阶段，至多 `⌊lg n⌋` 次。不能简单把整条序列的错次写成与 m* 成正比、没有加法项的界：即使 m*=0，学习者也可能第一轮就猜错。
 
-
-```
-δ(x,y)=‖x-y‖²=Σ_a=1^(d)(xₐ-yₐ)².
-```
-
-
-选平方而不是直线距离，是因为它好求导：簇的最佳中心恰好是**质心**（各维的均值）。
-
-特征要先洗。纬度 `[-90,90]`、经度 `[-180,180]`，尺度差一倍；GPA 和家庭收入更是差几个数量级。常用线性缩放到 `[0,1]`，或每维减均值除标准差。缺值：丢掉该点，或拿该维中位数填上。点可以重复，`S` 是多重集。
-
-一个 **`k`-聚类**是把 `S` 拆成 `k` 个不相交子集（允许空簇）。本章只讨论由 `k` 个中心 `c^((1)),…,c^((k))∈ℝ^(d)` 诱导的聚类：**最近中心规则**——点 `x` 进簇 `ℓ`，当且仅当 `c^((ℓ))` 是离它最近的中心之一。中心不必是 `S` 里的点。平局任意破，但有一条硬纪律：**除非新中心严格更近，否则不要改一个点的簇**——否则算法可能在并列方案之间来回抖，不终止。
-
-**`k`-means 问题**：找中心序列 `C`，最小化
-
-
-```
-f(S,C)=Σ_x∈ Smin_1≤ j≤ kδ(x,c^((j))).
-```
-
-
-精确最优是 NP-hard（连平面上的点都是）。Lloyd 找的是**局部**最小：中心已经是质心，点已经跟最近中心。这两个条件必要，不够充分（习题 33.1-2）。
-
-### 3.2 两个局部最优条件
-
-**质心公式**（簇 `S^((ℓ))` 非空）：
-
-
-```
-c^((ℓ))=1/|S^((ℓ))|Σ_x∈ S^((ℓ))x.
-```
-
-
-定理：非空簇里，让 `Σδ(x,c)` 最小的 `c` **唯一**就是质心。直觉：每个坐标是独立的凸二次，求导令为 0 就是该维的均值。空簇约定中心为零向量。
-
-定理：中心固定时，最近中心规则（平局任意）让 `f` 最小——每个点对总和只贡献一次，当然挑最近的。
-
-于是一个「两边都最优」的迭代：按中心划分，再把中心改成质心，直到划分不再变。
-
-### 3.3 示意图：Lloyd 在转什么
-
-原书 Figure 33.1 把美国本土 48 州首府 + 华盛顿共 49 个点分成 `k=4` 簇。初始中心随便抓了阿肯色、堪萨斯、路易斯安那、田纳西，`f=3659`。每一轮 `f` 严格下降，第 10、11 轮都是 `1395.73`，停。
-
-下面用 6 个点、`k=2` 把同一过程摊开。点 `A..C` 在原点附近，`D..F` 在 `(10,10)` 附近。初始中心取 `A` 和 `D`。
-
-| 点 | 坐标 |
-|----|------|
-| `A` | `(0,0)` |
-| `B` | `(1,0)` |
-| `C` | `(0,1)` |
-| `D` | `(10,10)` |
-| `E` | `(10,11)` |
-| `F` | `(11,10)` |
-
-**第 0 轮（初始）**：中心 `c₁=(0,0)`，`c₂=(10,10)`。
-
-**第 1 轮划分**：
-
-| 点 | 到 `c₁` 的 `δ` | 到 `c₂` 的 `δ` | 簇 |
-|----|-------------------------------|-------------------------------|----|
-| `A` | `0` | `200` | 1 |
-| `B` | `1` | `181` | 1 |
-| `C` | `1` | `181` | 1 |
-| `D` | `200` | `0` | 2 |
-| `E` | `221` | `1` | 2 |
-| `F` | `221` | `1` | 2 |
-
-质心：`c₁=(/13,/13)`，`c₂=(31/3,31/3)`。
-
-
-```
-f_old=2+2=4, f_new=4/3+4/3=8/3.
-```
-
-
-（对当前划分，每个簇用旧中心算平方和是 `0+1+1=2`，换成质心压到 `4/3`；两边各一簇，总代价 `4→ 8/3`。）
-
-**第 2 轮划分**：六个点仍跟同一侧，划分不变，停。两组已经分开。
-
-```mermaid
-flowchart TD
-    init["随机从 S 里抽 k 个中心<br/>点先全部丢进簇 1"] --> asg["最近中心规则重新划分"]
-    asg --> ch{"有点换了簇?"}
-    ch -->|"没有"| done["返回划分和中心"]
-    ch -->|"有"| ctr["每个非空簇改成质心<br/>空簇中心记 0"]
-    ctr --> asg
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef key fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    class init start
-    class asg,ch judge
-    class done good
-    class ctr key
-```
-
-### 3.4 伪代码（1-indexed 风格）
-
-```
-LLOYD(S, k)
-1  从 S 独立随机抽 k 个点当中心 c[1..k]
-2  把所有点先放进簇 1
-3  loop
-4      用最近中心规则重划分（新中心必须严格更近才改簇）
-5      if 没有任何点改簇
-6          return 划分和中心
-7      for ℓ = 1 to k
-8          if 簇 ℓ 非空
-9              c[ℓ] = 该簇的质心
-10         else
-11             c[ℓ] = 零向量
-```
-
-### 3.5 复杂度与实践
-
-- 终止：每一轮（除最后一轮）`f` 严格下降；划分只有 `≤ kⁿ` 种，所以有限步停。实践里 `kⁿ` 吓死人，常用「`f` 的相对下降低于阈值」提前停；
-- 每轮：划分 `O(dkn)`，重算质心 `O(dn)`。总时间 `O(T d k n)`，`T` 是轮数；
-- 只保证局部最优 → **多随机几个初始中心，留 `f` 最小的那次**；
-- 大量重复点时，独立抽样容易抽到同一个点当两个中心。习题 33.1-3：改成尽量抽不同的点（无放回，或先对去重点均匀抽）。
-
-`d=1` 时精确最优是多项式的（33.1-4）：先排序，最优簇一定是一段连续区间，DP 即可。`d≥ 2` 就 NP-hard。
-
-另一个应用是**向量量化**（Figure 33.2）：照片每个像素是 24-bit RGB，当 `d=3` 的点。Lloyd 压成 `k=4,16,64,256` 种颜色，像素只存 `⌈lg k⌉` 位加一张调色板。有损压缩，颜色越少块状感越重。
-
-LeetCode：没有原版 `k`-means。一维最优划分练 **1478**（L1 用中位数，L2 用均值，DP 骨架一样）、**813**、**410**。最近中心这一步的味道接近 **973**。
-
----
-
-## 四、乘性权重与加权多数（33.2）
-
-### 4.1 直觉
-
-`T` 件事要预测，每件结果 `o^((t))∈{0,1}`。旁边 `n` 个专家，第 `t` 轮专家 `i` 先报 `qᵢ^((t))∈{0,1}`，你再报 `p^((t))`。报完才揭晓 `o^((t))`。你的总错次 `m=Σₜ|p^((t))-o^((t))|`，专家 `i` 的错次 `mᵢ`，最好专家 `m*=minᵢ mᵢ`。
-
-**后悔** `m-m*`。目标：后悔不要太大。专家可以合谋骗你（博弈里真会发生），你对股票涨跌、天气也**不做任何分布假设**——这是第 27 章那套在线模型，比较对象换成「最好专家」而不是离线最优。
-
-先看一个暖场：假如**真有一个专家从不错**。维护「目前还没错过」的集合 `S`，跟 `S` 里的多数票。你每错一次，`S` 至少被砍半（错的那一半出局）。`S` 最多砍 `⌈lg n⌉` 次就只剩完美元老，之后你再不错。于是 `m≤⌈lg n⌉`（引理 33.3）。
-
-没有完美元老就把 `S` 砍空：空了就重置为全体，再砍。每个阶段最好专家至少错 1 次才会让阶段结束（否则他一直留在 `S` 里），阶段数 `O(m*)`，每阶段错次 `O(lg n)`。原书写成 `m≤ m*⌈lg n⌉`。
-
-加权多数更细：不要「错过一次就除名」，改成**信任打折**。每人一个权重，初始全是 1。按权重投票；谁错了，权重乘 `1-ε`（`0<ε≤ 1/2`）。错得多的人声音自动变小。
-
-### 4.2 示意图
-
-3 个专家，`ε=1/2`，结果序列 `1,0,1`。专家预测：
-
-| 轮 | `E₁` | `E₂` | `E₃` | 结果 |
-|----|-------|-------|-------|------|
-| 1 | 1 | 0 | 1 | 1 |
-| 2 | 1 | 0 | 0 | 0 |
-| 3 | 1 | 0 | 1 | 1 |
-
-权重演变（加粗是本轮被打折的）：
-
-| 轮前权重 | up（报 1） | down（报 0） | 你的预测 | 对错 |
-|----------|------------|--------------|----------|------|
-| `1,1,1` | `2` | `1` | 1 | 对，`E₂` 乘 `1/2` |
-| `1,0.5,1` | `1` | `1.5` | 0 | 对，`E₁` 乘 `1/2` |
-| `0.5,0.5,1` | `1.5` | `0.5` | 1 | 对，`E₂` 再乘 `1/2` |
-
-结束权重 `0.5,0.25,1`。你错 `0` 次，最好专家 `E₃` 也是 `0`。`E₂` 错了两回，权重大约只剩 `1/4`。
-
-```mermaid
-flowchart TD
-    w["每人权重从 1 起"] --> pred["专家先报 0/1"]
-    pred --> vote["比两边的<br/>权重和"]
-    vote --> you["权和更大的那边<br/>平局报 1"]
-    you --> out["揭晓结果"]
-    out --> cut["报错的专家<br/>权重乘 1-ε"]
-    cut --> nxt{"还有下一轮?"}
-    nxt -->|"有"| pred
-    nxt -->|"没有"| done["对比最好专家的错次"]
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef key fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    class w start
-    class pred,vote,you,nxt judge
-    class out,done good
-    class cut key
-```
-
-### 4.3 伪代码（1-indexed）
+更温和的办法是**不淘汰，只降低信任**。确定性的 `WEIGHTED-MAJORITY` 初始权重全为 1，折扣参数 `0 < ε ≤ 1/2`。专家即使站在少数一边也可能是正确的，处罚依据是揭晓后的真值，而不是是否和学习者站在一起。
 
 ```
 WEIGHTED-MAJORITY(E, T, n, ε)
-1  for i = 1 to n
-2      w[i] = 1
-3  for t = 1 to T
-4      每个专家 i 给出 q[i]
-5      upweight   = 所有 q[i]==1 的 w[i] 之和
-6      downweight = 所有 q[i]==0 的 w[i] 之和
-7      if upweight >= downweight
-8          p = 1
-9      else
-10         p = 0
-11     揭晓 o
-12     for i = 1 to n
-13         if q[i] != o
-14             w[i] = (1-ε) * w[i]
-15     输出 p
+    w[1..n] = 1
+    for t = 1 to T
+        收到专家本轮的 q[1..n]
+        up = 报 1 者的权重和；down = 报 0 者的权重和
+        发布预测 p = (up ≥ down ? 1 : 0)
+        揭晓本轮结果 o
+        对每个 q[i] ≠ o 的专家：w[i] = (1−ε) · w[i]
 ```
 
-### 4.4 界：比最好专家差多少
+取 ε=1/2。表中的权重和投票**都在揭晓之前**；最后一列是揭晓之后的动作：
 
-势能取总权重 `W=Σᵢ wᵢ`，初始 `W=n`。专家 `i` 错了 `mᵢ` 次则 `wᵢ=(1-ε)^(mᵢ)`。
+| 轮 | 专家预测 (E₁,E₂,E₃) | 轮前权重 | up : down | 预测 / 结果 | 打折者 |
+|---|---|---|---|---|---|
+| 1 | (1,0,1) | (1,1,1) | 2 : 1 | 1 / 1 | E₂ |
+| 2 | (1,0,0) | (1,1/2,1) | 1 : 3/2 | 0 / 0 | E₁ |
+| 3 | (1,0,1) | (1/2,1/2,1) | 3/2 : 1/2 | 1 / 1 | E₂ |
+| 4 | (1,0,1) | (1/2,1/4,1) | 3/2 : 1/4 | 1 / 0 | E₁、E₃ |
 
-你每错一次，多数派（权和 `≥ W/2`）被打 `ε` 折，于是 `W← W(1-ε/2)`。不错的轮次 `W` 只减不增。`T'` 轮之后 `W≤ n(1-ε/2)^(m)`，又 `W≥ wᵢ=(1-ε)^(mᵢ)`。两边取对数、用 `ln(1-x)≤ -x` 和 `ln(1-x)≥ -x-x²`（`0<x≤ 1/2`），得到对**任意**专家、任意前缀：
+![第 4 轮报 1 方权重减半，报 0 方不变](/clrs/figures/33-vote-discount.svg)
 
+图 33-B　第 4 轮报 1 方的 3/2 权重损失一半，总权重从 7/4 减至 1。末权重 `(1/4,1/4,1/2)` 正好对应专家错次 `(2,2,1)`；学习者错 1 次，后悔为 0。
 
-```
-m≤ 2(1+ε),mᵢ+(2ln n)/(ε).
-```
+### 势能证明：一次猜错要消耗多少权重？
 
+按**已完成的轮数**编号：`W₀=n`，第 t 轮更新完是 Wₜ。若该轮错方投票总权重为 A，则 `Wₜ = Wₜ₋₁ − εA`。学习者猜错说明 `A ≥ Wₜ₋₁/2`，所以 `Wₜ ≤ (1−ε/2)Wₜ₋₁`，不一定恰好等于；猜对时 W 也不会增加。这就是证明中那个 2 的来源。
 
-对最好专家就是 `m≤ 2(1+ε)m*+(2ln n)/ε`。直觉：**前面那个 2 来自「多数派至少一半」**，所以确定性投票比随机版多付一倍。
+固定任意前缀 s，暂用 m、mᵢ 表示该前缀的错次。一面是总量的上界，另一面是仍留在总量中的某个专家：
 
-选 `ε=√((ln n)/m*)`（假设这项 `≤ 1/2`）可整理成 `m≤ 2m*+4√(m*ln n)`——主项是最好专家的两倍，附加项通常比 `m*` 涨得慢。
+`(1−ε)^(mᵢ) ≤ Wₛ ≤ n·(1−ε/2)^m`。左边是专家 i 被打折 mᵢ 次后的权重；右边只计入学习者猜错的 m 轮。
 
-`ε=1/2` 时至多 `3m*+4ln n` 次错。数字例子：20 个专家、1000 轮、最好专家 95% 正确（错 50 次），取 `ε=1/4`，你至多错 149 次，正确率至少 85%。
+取自然对数，用 `−z−z² ≤ ln(1−z) ≤ −z`（`0≤z≤1/2`），得到 `−(ε+ε²)mᵢ ≤ ln n − εm/2`。移项即**定理 33.4**：
 
-随机化（33.2-4）：把权重当成分布，抽一个专家、照抄他。期望错次 `≤(1+ε)m*+(ln n)/ε`，前面的 2 没了。思考题 33-2 的 Hedge 把折扣改成 `e^(-ε)`，期望 `≤ m*+(ln n)/ε+ε T`。
+`m ≤ 2(1+ε)mᵢ + 2 ln(n)/ε`，对每一个前缀、每一个专家同时成立。
 
-推广：预测和结果可以是实数，用损失而不是 0/1 对错，权重按损失连乘。同类界仍然成立。这一族算法还能拿来近似解 LP、多商品流，以及 boosting。
+全程取最佳专家即推论 33.5。它界的是**错次**，不是直接界后悔；减去 m* 后，上界仍含 `(1+2ε)m*`，不能据此声称确定性算法有次线性后悔。若预知 `m*>0` 且 `ε=√(ln(n)/m*)` 落在允许范围，则两项平衡为 `m ≤ 2m*+4√(m* ln n)`。原书举例：20 位专家、1000 轮、m*=50，取 ε=1/4，界为 `125+8 ln 20 < 149`，正确率至少 85%。每轮扫描 n 位专家，时间 `O(n)`；在线只需保留 `O(n)` 权重和本轮预测，不需存此前所有预测。
 
-LeetCode：**528** 按权重抽样就是随机加权多数的「抽专家」那一步；确定性投票本身几乎不出现在题库里。后悔分析和第 27 章一起记。
+**随机版与 Hedge。** 若改为按 `wᵢ/W` 抽一名专家，直接跟随他的预测，一轮期望损失恰是报错权重占比 `q=A/W`，不再需要用多数派的一半做换算。具体地，`Wₜ/Wₜ₋₁=1−εq ≤ exp(−εq)`，求积取对数，再拿最佳专家的末权重作下界，可得 `E[m] ≤ (1+ε)m*+ln(n)/ε`（习题 33.2-4）。这是对固定的专家预测和结果序列、就学习者抽样而言的期望；若对手看到当轮抽样结果才定真值，这个论证不成立。思考题 33-2 的 Hedge 用相同抽样，但把错方权重乘 `exp(−ε)`，得到 `E[m] ≤ m*+ln(n)/ε+εT`（`0<ε<1`）。推广到有界实值损失，就按损失的大小打折；乘法权重还用于博弈与近似求解线性规划。
 
 ---
 
-## 五、梯度下降（33.3）
+## 33.3 梯度下降：平均的是点，界的是函数值
 
-### 5.1 直觉
-
-连续函数 `f:ℝⁿ→ℝ`，想找一个局部最小。站在山坡上，看哪边最陡往下，走一小步；地形变了再看。梯度 `∇ f` 是「函数值局部涨得最快」的方向，所以走 `-∇ f`。
-
-一维时梯度就是 `f'`。步子太小，爬得慢；步子太大，会跨过谷底甚至走到更高处。非凸时只能保证局部最小——从 `x^((0))` 顺着下坡走，到不了隔壁更深的谷。
-
-凸函数（线段在图像上方）：`f(λx+(1-λ)y)≤λ f(x)+(1-λ)f(y)`。凸 ⇒ 局部最小就是全局最小。可微凸函数躺在自己的切平面上方：
-
+给定可微目标函数 f，梯度 `∇f(x)=(∂f/∂x₁,…,∂f/∂x_d)`。在点 x 沿单位方向 v 的一阶变化率是内积 `⟨∇f(x),v⟩`。因此梯度非零时，欧氏单位方向中下降最快的是负梯度方向。实际一步 `x ← x−η∇f(x)` 的**距离**是 `η‖∇f(x)‖`，不总是 η。这个论证只说附近；大步可能跨过谷底，非凸时还可能停在鞍点或较差的谷。
 
 ```
-f(y)≥ f(x)+⟨∇ f(x),y-x⟩,
+GRADIENT-DESCENT(f, x⁽⁰⁾, η, T)
+    sum = 零向量
+    for t = 0 to T−1
+        sum = sum + x⁽ᵗ⁾
+        x⁽ᵗ⁺¹⁾ = x⁽ᵗ⁾ − η∇f(x⁽ᵗ⁾)
+    return sum / T
 ```
 
+以 `f(x)=(x−3)²/2` 为例，`f′(x)=x−3`。从 0 出发，η=1/2，T=4。误差满足 `x⁽ᵗ⁺¹⁾−3=(1−η)(x⁽ᵗ⁾−3)`，每步向谷底走剩余距离的一半：
 
-笔记里后面分析用的是它的改写 `f(x)≤ f(y)+⟨∇ f(x),x-y⟩`。
+| t | 更新前 x⁽ᵗ⁾ | 梯度 | 更新后 x⁽ᵗ⁺¹⁾ | 累加器（已计入本轮起点） |
+|---|---:|---:|---:|---:|
+| 0 | 0 | −3 | 1.5 | 0 |
+| 1 | 1.5 | −1.5 | 2.25 | 1.5 |
+| 2 | 2.25 | −0.75 | 2.625 | 3.75 |
+| 3 | 2.625 | −0.375 | 2.8125 | 6.375 |
 
-```mermaid
-flowchart LR
-    A["非凸：可能停在<br/>局部最低"]
-    B["凸：局部 = 全局"]
-    A ~~~ B
+![四个更新前位置进入平均，最后的位置单列](/clrs/figures/33-gradient-average.svg)
 
-    classDef bad fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class A bad
-    class B good
-```
+图 33-C　返回平均点 `6.375/4=1.59375`，不是末点 `2.8125`。尤其 T=1 时，平均点就是起点。在同一函数上取 η=2 会在 0、6 之间往返；η>2 才会让离 3 的距离逐步放大。凸性本身不能替任意步长担保。
 
-### 5.2 无约束梯度下降
+### 凸性提供了哪两座桥？
 
-固定步长乘数 `η>0`，走 `T` 步。原书返回的不是最后一点 `x^((T))`，而是前 `T` 个点的平均 `x_avg`——分析凸函数时，平均能把「有的步走过头、有的步太短」抹平。实践里更常返回 `x^((T))`，或再用线搜索挑步长。
+原书分析闭、可微、凸的 f，并假定最小值能够在某点 x* 取得。凸即任意两点连线上的函数值不超过端点值的线性插值：`f((1−λ)x+λy) ≤ (1−λ)f(x)+λf(y)`，`0≤λ≤1`。若 x 只是局部极小而 y 比它更低，沿 x 到 y 任走一个很小的正比例就已更低，矛盾；故凸函数的局部极小都是全局极小，不一定唯一。
 
-```
-GRADIENT-DESCENT(f, x0, η, T)
-1  sum = 0
-2  for t = 0 to T-1
-3      sum = sum + x^{(t)}
-4      x^{(t+1)} = x^{(t)} - η * (∇f)(x^{(t)})
-5  return sum / T
-```
+1. **切平面下界（引理 33.6）。** 上式移项除以 λ，让 λ 从右趋近 0，得 `f(y) ≥ f(x)+⟨∇f(x),y−x⟩`。把 y 取作 x*，当前函数值的差就被一个与更新方向有关的内积控制住。
+2. **平均点（引理 33.7）。** 从两点凸组合归纳到 T 点平均，得 `f((Σₜ x⁽ᵗ⁾)/T) ≤ (Σₜ f(x⁽ᵗ⁾))/T`。分析可以先管各轮的平均损失，再兑现为**一个可返回的点**的损失。
 
-理想情况（凸、步长合适）：每步沿着负梯度走，越靠近最低点梯度越小、步长越短，到 `x*` 的距离单调下降。反例：非凸停在局部；`η` 太大越过最低点，函数值反而升。
+### 定理 33.8：把一步的平方距离展开
 
-一维示意 `f(x)=/12(x-3)²`，`f'(x)=x-3`，从 `x=0`、`η=0.4` 走 4 步（这里返回序列本身，方便看轨迹）：
+设 `T ≥ 1`，`R=‖x⁽⁰⁾−x*‖`。令 L 是**本次会求梯度的那 T 个点**的梯度范数上界，即对 `t=0,…,T−1` 有 `‖∇f(x⁽ᵗ⁾)‖ ≤ L`。这里没有假定梯度是 L-Lipschitz。取正的 R、L（起点已最优的情形不必更新），步长 **η = R/(L√T)**。定理保证：
 
-| `t` | `x^((t))` | `f'(x)` | `x-η f'` | `f(x)` |
-|-----|-----------|---------|-------------|--------|
-| 0 | `0.00` | `-3.00` | `1.20` | `4.50` |
-| 1 | `1.20` | `-1.80` | `1.92` | `1.62` |
-| 2 | `1.92` | `-1.08` | `2.35` | `0.58` |
-| 3 | `2.35` | `-0.65` | `2.61` | `0.21` |
-| 4 | `2.61` | | | `0.08` |
+**对 `x̄=(x⁽⁰⁾+⋯+x⁽ᵀ⁻¹⁾)/T`，有 `0 ≤ f(x̄)−f(x*) ≤ RL/√T`。**
 
-在往 3 靠近，`f` 单调降。若 `η=2`，一步从 0 跳到 `0-2·(-3)=6`，已经越过 3 且 `f` 一样大，再走会发散——步长不能随便取。
+为什么恰好是这个步长？记 `gₜ=∇f(x⁽ᵗ⁾)`，令势能 `Φₜ=‖x⁽ᵗ⁾−x*‖²/(2η)`。直接展开更新后的模平方：
 
-```mermaid
-flowchart TD
-    x0["从 x0 出发"] --> g["算 ∇f(x)"]
-    g --> step["x ← x<br/>- η ∇f(x)"]
-    step --> acc["累加访问过的 x"]
-    acc --> more{"满 T 步?"}
-    more -->|"否"| g
-    more -->|"是"| avg["返回平均值<br/>x_avg"]
+`Φₜ₊₁−Φₜ = −⟨gₜ,x⁽ᵗ⁾−x*⟩ + η‖gₜ‖²/2`。
 
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef key fill:#2b2d3a,stroke:#ff79c6,color:#f8f8f2
-    class x0 start
-    class g,more judge
-    class avg good
-    class step,acc key
-```
+第一项由切平面下界不超过 `−(f(x⁽ᵗ⁾)−f(x*))`。因此每轮「函数值差 + 势能变化」至多 `ηL²/2`（引理 33.9）。把 T 轮相加，中间势能两两抵消，留下 `Φ₀−Φ_T ≤ R²/(2η)`；除以 T，再用平均点引理：
 
-### 5.3 凸函数上的速度（结论即可）
+`f(x̄)−f(x*) ≤ R²/(2ηT) + ηL²/2`。
 
-记 `R=‖x^((0))-x*‖`（起步离最优多远），`L` 是沿途梯度范数的上界 `‖∇ f(x^((t)))‖≤ L`。取 `η=R/(L√(T))`，则
+第一项在 η 太小时变大，第二项在 η 太大时变大。取上述步长使两项各等于 `RL/(2√T)`。在四步例子里 `R=3, L=3` 即可，故 η=1/2 正是定理步长；实际目标差 `2025/2048` 小于上界 `9/2`。这是目标差而非 `‖x̄−x*‖`，并不保证每步目标都降、末点达到同一界或轨迹收敛到唯一参数。若有可预知且与 T 无关的 R、L 上界，保证误差至多 δ，取 `T ≥ (RL/δ)²` 即可；是充分步数，不是所有输入都必须走这么久。
 
+**光滑性是另外的条件。** β-光滑说的是任意两点的**梯度变化**满足 `‖∇f(x)−∇f(y)‖ ≤ β‖x−y‖`，而非单点梯度大小。四步例子中 β=1，在起点梯度范数却是 3，在整条实线上甚至无界。光滑性给出二次**上**界 `f(y) ≤ f(x)+⟨∇f(x),y−x⟩+(β/2)‖y−x‖²`；代入负梯度步可见，当 `0<η≤1/β` 时函数值不增。在无约束、β-光滑、凸且存在最优点的条件下，取 `η=1/β` 可对**末点**推出 `f(x⁽ᵀ⁾)−f(x*) ≤ βR²/(2T)`。这是另一组假设和返回量，不能套在定理 33.8 上。R、L 不知道时，实做也可沿方向试 `f(x−s∇f(x))`，回溯找满足充分下降的 s（线搜索）；这又是另一种选步规则。
+
+### 约束梯度下降：为什么投影不损失迭代界？
+
+若只许在非空闭凸集 K 内行动，应从 `x⁽⁰⁾ ∈ K` 出发。`GRADIENT-DESCENT-CONSTRAINED(f,x⁽⁰⁾,η,T,K)` 仍先累加更新前的点，但把更新拆成两步：
 
 ```
-f(x_avg)-f(x*)≤RL/√(T).
+y = x⁽ᵗ⁾ − η∇f(x⁽ᵗ⁾)
+x⁽ᵗ⁺¹⁾ = Π_K(y)       // K 中与 y 欧氏距离最近的点
 ```
 
+闭凸性保证投影存在且唯一。令 `b=Π_K(y)`，任取 `a∈K`，线段 `b+s(a−b)`（`0≤s≤1`）都在 K 内。到 y 的平方距离在 s=0 已最小，故右导数非负，即 `⟨y−b,a−b⟩≤0`。展开 `‖y−a‖²` 得 `‖b−a‖²≤‖y−a‖²`（引理 33.10）。取 a 为**约束问题**的最优点，投影不增加相对于它的势能。原证明中的等号变成方向有利的不等号，其余照旧：定理 33.11 对同一步长、同一前 T 点平均给出 `RL/√T`，且平均点因凸性也在 K 中。相同的是**迭代界**；若投影昂贵，每步时间可能完全不同。
 
-想要误差 `≤δ`，需要 `T≥ R² L²/δ²` 步。**误差减半，步数乘 4**。势能取 `‖x^((t))-x*‖²/(2η)`，摊还进度每步至多 `η L²/2`，再 Jensen（平均值的 `f` ≤ `f` 的平均）把点列平均送回函数值——和第 16 章同一套「势能 + 摊还」。
+对于球 `K={w:‖w‖≤B}`，球内含边界的点不动，球外的点缩成 `B·w/‖w‖`，投影只需 `O(d)`。例：仍取 `f(x)=(x−3)²/2`，但 K=[−1,1]。从 0 取 η=1/2，第一步的候选 1.5 投成 1；下一步的候选 2 又投成 1。T=2 返回 `(0+1)/2=0.5`，约束最优是 1 而非 3。
 
-`R` 和 `L` 事先不知道（知道 `x*` 就不需要下降了）。实践：
+### 两个应用：解方程与拟合直线
 
-- 线搜索：先试一个小 `s` 让 `f` 下降，再倍增直到不再降，然后在 `[s,2s]` 里二分。不固定 `η` 往往更稳；
-- 问题结构会送上 `R,L` 的上界（下一节球约束就是）。
+**解 `Ax=b`。** 一维中 `ax−b` 是 `ax²/2−bx` 的导数；当 `a>0`，最小值点正是方程的解。推广到 `F(x)=xᵀAx/2−bᵀx`：A **对称**时 `∇F=Ax−b`，Hessian 即 A；再要求 A 半正定才得到凸性。正定时存在唯一解；若仅半正定，还要有 `b∈range(A)` 才存在最小值，解也可能不唯一。稠密矩阵一次梯度需要 `O(d²)`；能否胜过 `Θ(d³)` 消元取决于精度、迭代数及矩阵结构。小目标差不能不加条件地当作小参数误差。
 
-每步的瓶颈是算梯度，复杂度完全取决于 `f`。
+**线性回归。** m 个样本各有 d 个特征 xᵢ 和真实标签 yᵢ，例如用年龄、血压等预测疾病严重度。把截距并入 `zᵢ=(1,xᵢ)`，要调的是权重 w，**不是**训练点。预测值 `wᵀzᵢ`，残差 `eᵢ=wᵀzᵢ−yᵢ`，式 33.33 的损失 `F(w)=Σᵢeᵢ²` 用的是标签方向上的误差，不是到拟合直线的几何垂距。平方仿射函数的和是凸函数；写成矩阵，Hessian 是 `2ZᵀZ`，即使特征相关也半正定。
 
-### 5.4 约束：先走一步，再投影回来
+对 w 求导，`∇F(w)=2Σᵢeᵢ zᵢ`：每个样本先算一次残差，再用同一个残差更新 d+1 个分量，故每步 `O(md)`（d≥1）。例如六个 x 为 `0,1,2,3,4,5`，标签 `y=2+3x`，在 `(截距,斜率)=(0,0)` 处梯度为 `(-114,-390)`，而 `(2,3)` 的损失和梯度都为 0；给新点 x=6 就预测 20。第 28.3 节的直接方法解法方程 `ZᵀZw=Zᵀy`；梯度下降适合只需近似解或一次稀疏乘法很便宜的情况。相关特征可能有多组同样好的系数，权重大小也不能解释为因果效应。
 
-`x` 必须落在闭凸体 `K` 里（线段整个在 `K` 内，且含极限点）。算法几乎原样，只多一步：无约束更新得到 `x'` 后，把它拉回 `K` 里离 `x'` 最近的点 `Π_K(x')`。
-
-```
-GRADIENT-DESCENT-CONSTRAINED(f, x0, η, T, K)
-1  要求 x0 ∈ K
-2  for t = 0 to T-1
-3      累加 x^{(t)}
-4      x' = x^{(t)} - η ∇f(x^{(t)})
-5      x^{(t+1)} = Π_K(x')
-6  return 平均
-```
-
-关键几何：最优 `x*∈ K`。把 `K` 外的 `x'` 投到边界点 `b`，不会离 `x*` 更远（`‖b-x*‖≤‖x'-x*‖`）。钝角 + 勾股：投影之后势能不会比无约束更新更差，所以**迭代次数的渐近界原样成立**。
-
-```mermaid
-flowchart TD
-    x["当前 x 在 K 内"] --> raw["x' = x<br/>- η ∇f(x)"]
-    raw --> inK{"x' 还在 K 里?"}
-    inK -->|"是"| keep["下一步就是 x'"]
-    inK -->|"否"| proj["投到 K 内最近点"]
-    keep --> nxt["继续"]
-    proj --> nxt
-
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    classDef bad fill:#2b2d3a,stroke:#ff5555,color:#f8f8f2
-    class x start
-    class raw,inK judge
-    class keep,nxt good
-    class proj bad
-```
-
-球约束 `K={w:‖w‖≤ B}` 的投影特别干净：`‖w'‖≤ B` 则不动，否则缩放到边界 `w←w'· B/‖w'‖`。此时 `R=O(B)`、`L=O(B)`（线性回归那套损失），`T` 步之后误差 `O(B²/√(T))`。
-
-### 5.5 两个应用
-
-**解 `Ax=b`（近似）。** `f(x)=/12xᵀ Ax-bᵀx` 的梯度是 `Ax-b`。若 `A` 对称正定（Hessian 是 `A`），`f` 凸，最小值点就是 `Ax=b`。高斯消元 `Θ(n³)`；只想要近似、且 `R,L` 不太大时，梯度下降每步一次矩阵-向量乘 `O(n²)`，步数跟 `1/δ²` 走，矩阵很大时有时更划算。一维原型：解 `ax=b`（`a≥ 0`）= 最小化 `/12 ax²-bx`。
-
-**线性回归。** `m` 个病人，每人 `d` 个属性 `x^((i))`，标签 `y^((i))`（心脏病严重程度）。假设线性
-
-
-```
-f(x)=w₀+Σ_j=1^(d)w_j x_j,
-```
-
-
-损失取平方和 `Σᵢ(f(x^((i)))-y^((i)))²`。这是 `w₀,…,w_d` 的凸函数（线性的平方和）。梯度第 `j` 个分量对每个样本是线性的，整个梯度 `O(md)`，与输入规模线性。第 28 章精确解要弄 `(d+1)×(d+1)` 的法方程；维度高时下降通常更快。权重归一化之后，绝对值大的维就是更强的预测因子。
-
-过拟合：给权重加 `‖w≤ B‖`，就是上一节的球约束投影。
-
-用梯度下降直接做 `k`-means（33.3-7）也行：把 `k` 个中心当成 `dk` 维参数，损失就是 `f(S,C)`。Lloyd 可以看成「划分固定时对中心做一步精确最小化，中心固定时对划分做一步精确最小化」的坐标下降；普通 GD 则是中心连续挪。
-
-LeetCode：牛顿开方 **69**（思考题 33-1 的根查找）；线搜索的味道接近二分 **875**。回归本身几乎不出现。
+**球约束正则化。** 限制 `‖w‖≤B` 可控制模型复杂度，且两个可行点间 `R≤2B`。若 `‖zᵢ‖≤M`、`|yᵢ|≤Y`，则在球内 `|eᵢ|≤BM+Y`，可取 `L=2mM(BM+Y)`。因此书中说的 `L=O(B)`、目标差 `O(B²/√T)` 把**数据规模和幅度视作常数，并考虑 B≥1**；不能对任意放大后的数据仍沿用同一常数。若将平方**和**换成均值，整个梯度和 L 都要再除以 m。
 
 ---
 
-## 六、代码实现（Java + Python）
+## 可运行实现：使用同一批输入
 
-约定：伪代码保持原书 **1-indexed** 风格；下面两份可运行代码统一 **0-indexed**。点用 `double[]`，簇编号 `0..k-1`。平方距离 `δ` 不先开方。加权多数平局报 1，与原书 `upweight >= downweight` 一致。梯度下降返回前 `T` 个点的平均。
+两份示例均从 0 编号：点按行、专家预测矩阵为「专家 × 轮」。Lloyd 接受指定初始中心（至少一个）；输入点非空且同维。平方距离不需开方。在线算法为便于重放接收整段输入，但第 t 轮只访问本列，先做预测再读真值；示例用普通浮点权重，极长序列应在对数域表示以避免下溢。梯度下降的平均版要求 T≥1，约束版要求可行起点；线性回归另演示固定步长取**末点**，不把它当作定理 33.8 的返回值。
 
-下面两份从本文原样抽出即可编译运行；`main` 核对 3.3 节 6 点例子、加权多数 3 专家轨迹、一维二次下降，并用随机实例对拍：Lloyd 的 `f` 不低于一维 DP 最优、加权多数不超过定理界、线性回归逼近法方程。
-
-### 6.1 Java
+### Java
 
 ```java
 import java.util.Arrays;
@@ -503,43 +240,24 @@ public class MachineLearning {
         return s;
     }
 
-    static double[][] copyPoints(double[][] pts) {
-        double[][] out = new double[pts.length][];
-        for (int i = 0; i < pts.length; i++) out[i] = pts[i].clone();
-        return out;
-    }
-
     static class KMeansResult {
         int[] assign;
         double[][] centers;
         double f;
-        int iters;
     }
 
-    /**
-     * Lloyd。初始中心：无放回尽量抽不同点（33.1-3）；点不够再补零向量。
-     * 平局保留旧簇，除非新中心严格更近。
-     */
-    static KMeansResult lloyd(double[][] points, int k, Random rng, int maxIter) {
-        int n = points.length, d = points[0].length;
-        int[] idx = new int[n];
-        for (int i = 0; i < n; i++) idx[i] = i;
-        for (int i = n - 1; i > 0; i--) {
-            int j = rng.nextInt(i + 1);
-            int tmp = idx[i];
-            idx[i] = idx[j];
-            idx[j] = tmp;
-        }
+    // 未分配记为 -1；第一轮即使 k=1，也必须重算质心。
+    static KMeansResult lloyd(double[][] points, double[][] initial) {
+        int n = points.length, d = points[0].length, k = initial.length;
         double[][] centers = new double[k][d];
-        int take = Math.min(k, n);
-        for (int i = 0; i < take; i++) centers[i] = points[idx[i]].clone();
-        int[] assign = new int[n];
-        KMeansResult res = new KMeansResult();
-        int it = 0;
-        for (; it < maxIter; it++) {
+        for (int c = 0; c < k; c++)
+            System.arraycopy(initial[c], 0, centers[c], 0, d);
+        int[] assign = new int[n], cnt = new int[k];
+        Arrays.fill(assign, -1);
+        while (true) {
             boolean changed = false;
             for (int i = 0; i < n; i++) {
-                int best = assign[i];
+                int best = assign[i] < 0 ? 0 : assign[i];
                 double bestD = dist2(points[i], centers[best]);
                 for (int c = 0; c < k; c++) {
                     double di = dist2(points[i], centers[c]);
@@ -553,25 +271,22 @@ public class MachineLearning {
                     changed = true;
                 }
             }
-            if (it > 0 && !changed) break;
-            int[] cnt = new int[k];
-            double[][] sum = new double[k][d];
+            if (!changed) break;
+            for (double[] row : centers) Arrays.fill(row, 0);
+            Arrays.fill(cnt, 0);
             for (int i = 0; i < n; i++) {
                 int c = assign[i];
                 cnt[c]++;
-                for (int a = 0; a < d; a++) sum[c][a] += points[i][a];
+                for (int a = 0; a < d; a++) centers[c][a] += points[i][a];
             }
             for (int c = 0; c < k; c++) {
-                if (cnt[c] == 0) {
-                    Arrays.fill(centers[c], 0.0);
-                } else {
-                    for (int a = 0; a < d; a++) centers[c][a] = sum[c][a] / cnt[c];
-                }
+                if (cnt[c] != 0)
+                    for (int a = 0; a < d; a++) centers[c][a] /= cnt[c];
             }
         }
+        KMeansResult res = new KMeansResult();
         res.assign = assign;
         res.centers = centers;
-        res.iters = it;
         res.f = kmeansF(points, centers);
         return res;
     }
@@ -597,27 +312,21 @@ public class MachineLearning {
             pref[i + 1] = pref[i] + a[i];
             pref2[i + 1] = pref2[i] + a[i] * a[i];
         }
-        double[][] cost = new double[n][n];
-        for (int l = 0; l < n; l++) {
-            for (int r = l; r < n; r++) {
-                int cnt = r - l + 1;
-                double sum = pref[r + 1] - pref[l];
-                double sum2 = pref2[r + 1] - pref2[l];
-                double mean = sum / cnt;
-                cost[l][r] = sum2 - mean * mean * cnt;
-            }
-        }
-        double[][] dp = new double[k + 1][n];
-        for (int i = 0; i < n; i++) dp[1][i] = cost[0][i];
-        for (int c = 2; c <= k; c++) {
-            Arrays.fill(dp[c], Double.POSITIVE_INFINITY);
-            for (int i = c - 1; i < n; i++) {
-                for (int t = c - 2; t < i; t++) {
-                    dp[c][i] = Math.min(dp[c][i], dp[c - 1][t] + cost[t + 1][i]);
+        double[] prev = new double[n + 1], next = new double[n + 1];
+        Arrays.fill(prev, Double.POSITIVE_INFINITY);
+        prev[0] = 0;
+        for (int j = 1; j <= Math.min(k, n); j++) {
+            Arrays.fill(next, Double.POSITIVE_INFINITY);
+            for (int i = j; i <= n; i++) {
+                for (int t = j - 1; t < i; t++) {
+                    double sum = pref[i] - pref[t];
+                    double cost = pref2[i] - pref2[t] - sum * sum / (i - t);
+                    next[i] = Math.min(next[i], prev[t] + cost);
                 }
             }
+            double[] tmp = prev; prev = next; next = tmp;
         }
-        return dp[k][n - 1];
+        return prev[n];
     }
 
     static class WMResult {
@@ -737,29 +446,25 @@ public class MachineLearning {
         return x;
     }
 
-    static double[] projectBall(double[] w, double B) {
-        double nrm = 0;
-        for (double v : w) nrm += v * v;
-        nrm = Math.sqrt(nrm);
-        if (nrm <= B) return w.clone();
-        double[] out = new double[w.length];
-        double s = B / nrm;
-        for (int i = 0; i < w.length; i++) out[i] = w[i] * s;
-        return out;
+    static void projectBall(double[] x, double radius) {
+        double norm = 0;
+        for (double v : x) norm = Math.hypot(norm, v);
+        if (norm > radius) {
+            for (int i = 0; i < x.length; i++) x[i] *= radius / norm;
+        }
     }
 
     static double[] gdConstrainedBall(double[] x0, double eta, int T, double B, GradFn g) {
-        int d = x0.length;
-        double[] x = projectBall(x0, B);
-        double[] sum = new double[d];
+        double[] x = x0.clone(), sum = new double[x.length];  // x0 ∈ K
         for (int t = 0; t < T; t++) {
-            for (int i = 0; i < d; i++) sum[i] += x[i];
             double[] gr = g.grad(x);
-            double[] xp = new double[d];
-            for (int i = 0; i < d; i++) xp[i] = x[i] - eta * gr[i];
-            x = projectBall(xp, B);
+            for (int j = 0; j < x.length; j++) {
+                sum[j] += x[j];
+                x[j] -= eta * gr[j];
+            }
+            projectBall(x, B);
         }
-        for (int i = 0; i < d; i++) sum[i] /= T;
+        for (int j = 0; j < x.length; j++) sum[j] /= T;
         return sum;
     }
 
@@ -793,15 +498,19 @@ public class MachineLearning {
             sxy += xs[i] * ys[i];
         }
         double den = m * sxx - sx * sx;
-        double w1 = (m * sxy - sx * sy) / den;
+        double w1 = den == 0 ? 0 : (m * sxy - sx * sy) / den;
         double w0 = (sy - w1 * sx) / m;
         return new double[] {w0, w1};
     }
 
     static double newtonRoot(double x, ObjFn f, GradFn fp, int T) {
         for (int t = 0; t < T; t++) {
-            double[] g = fp.grad(new double[] {x});
-            x = x - f.f(new double[] {x}) / g[0];
+            double[] point = {x};
+            double value = f.f(point);
+            if (value == 0) return x;
+            double slope = fp.grad(point)[0];
+            if (slope == 0) throw new ArithmeticException("horizontal tangent");
+            x -= value / slope;
         }
         return x;
     }
@@ -815,142 +524,45 @@ public class MachineLearning {
     }
 
     public static void main(String[] args) {
-        // 3.3 节 6 点例子
-        double[][] pts = {
-            {0, 0}, {1, 0}, {0, 1}, {10, 10}, {10, 11}, {11, 10}
-        };
-        double best6 = Double.POSITIVE_INFINITY;
-        int it6 = 0;
-        for (int seed = 0; seed < 15; seed++) {
-            KMeansResult km = lloyd(pts, 2, new Random(seed), 50);
-            if (km.f < best6) {
-                best6 = km.f;
-                it6 = km.iters;
-            }
-        }
-        check(close(best6, 8.0 / 3.0, 1e-9), "6-point f=" + best6);
-        check(it6 <= 8, "should stop quickly");
+        double[][] pts = {{0,0},{1,0},{0,1},{10,10},{10,11},{11,10}};
+        KMeansResult six = lloyd(pts, new double[][]{pts[0], pts[3]});
+        check(Arrays.equals(six.assign, new int[]{0,0,0,1,1,1}), "six labels");
+        check(close(six.f, 8.0/3, 1e-12), "six cost");
+        double[][] trap = {{1},{2},{3},{6}};
+        KMeansResult local = lloyd(trap, new double[][]{{1},{3}});
+        check(Arrays.equals(local.assign, new int[]{0,0,1,1}) && local.f == 5, "tie");
+        check(optimal1D(new double[]{1,2,3,6}, 2) == 2, "global optimum");
+        check(lloyd(trap, new double[][]{{1}}).centers[0][0] == 3, "first centroid");
+        KMeansResult empty = lloyd(new double[][]{{4},{4}}, new double[][]{{4},{4}});
+        check(empty.centers[1][0] == 0 && empty.f == 0, "empty cluster");
 
-        // 33.1-2 / 33-3：1,2,3,6 的局部非最优
-        double[] trap = {1, 2, 3, 6};
-        double[][] trapPts = new double[4][1];
-        for (int i = 0; i < 4; i++) trapPts[i][0] = trap[i];
-        double opt = optimal1D(trap, 2);
-        check(close(opt, 2.0, 1e-9), "1d opt of 1,2,3,6 should be 2, got " + opt);
-        // 手工固定中心 1.5 与 4.5，划分 {1,2}/{3,6}
-        double[][] badC = {{1.5}, {4.5}};
-        double badF = kmeansF(trapPts, badC);
-        check(badF > opt + 1e-9, "local not global");
-
-        // 加权多数 4.2 节轨迹
-        int[][] ex = {{1, 1, 1}, {0, 0, 0}, {1, 0, 1}};
-        int[] o = {1, 0, 1};
+        int[][] ex = {{1,1,1,1}, {0,0,0,0}, {1,0,1,1}};
+        int[] o = {1,0,1,0};
         WMResult wm = weightedMajority(ex, o, 0.5);
-        check(wm.mistakes == 0, "wm mistakes");
-        check(close(wm.weights[0], 0.5, 1e-12), "w0");
-        check(close(wm.weights[1], 0.25, 1e-12), "w1");
-        check(close(wm.weights[2], 1.0, 1e-12), "w2");
-        int mrEx = majorityReset(ex, o);
-        check(mrEx <= 2, "majority reset " + mrEx);
+        check(Arrays.equals(wm.preds, new int[]{1,0,1,1}), "online predictions");
+        check(wm.mistakes == 1 && Arrays.equals(wm.weights, new double[]{.25,.25,.5}), "weights");
 
-        // 一维二次 GD：f(x)=0.5 (x-3)^2，f'=x-3
-        double[] avg = gdAvg(new double[] {0}, 0.4, 20, x -> new double[] {x[0] - 3});
-        double[] last = gdLast(new double[] {0}, 0.4, 40, x -> new double[] {x[0] - 3});
-        check(Math.abs(last[0] - 3) < 0.01, "gd last " + last[0]);
-        check(Math.abs(avg[0] - 3) < 0.5, "gd avg " + avg[0]);
+        GradFn g = x -> new double[]{x[0]-3};
+        double avg = gdAvg(new double[]{0}, 0.5, 4, g)[0];
+        check(avg == 1.59375 && gdLast(new double[]{0}, 0.5, 4, g)[0] == 2.8125, "avg vs last");
+        check(gdAvg(new double[]{0}, 0.5, 1, g)[0] == 0, "T=1");
+        check((avg-3)*(avg-3)/2 == 2025.0/2048, "objective gap");
+        check(gdConstrainedBall(new double[]{0}, 0.5, 2, 1, g)[0] == 0.5, "projection");
 
-        // 球约束：f(x)=0.5 x^2，K=[-0.5,0.5] 在 1 维就是 |x|<=0.5
-        double[] ball = gdConstrainedBall(new double[] {2}, 0.3, 30, 0.5, x -> x.clone());
-        check(Math.abs(ball[0]) <= 0.5 + 1e-9, "projection");
-        check(Math.abs(ball[0]) < 0.2, "should approach 0 inside ball, got " + ball[0]);
-
-        // 线性回归：y = 2 + 3x
-        double[] xs = {0, 1, 2, 3, 4, 5};
-        double[] ys = new double[xs.length];
-        double[][] X = new double[xs.length][1];
-        for (int i = 0; i < xs.length; i++) {
-            X[i][0] = xs[i];
-            ys[i] = 2 + 3 * xs[i];
-        }
-        double[] exact = linregExact(xs, ys);
-        check(close(exact[0], 2, 1e-9) && close(exact[1], 3, 1e-9), "exact");
-        double[] wgd = linregFit(X, ys, 0.01, 5000);
-        check(Math.abs(wgd[0] - 2) < 0.05 && Math.abs(wgd[1] - 3) < 0.05,
-                "gd linreg " + Arrays.toString(wgd));
-
-        // 牛顿求 (x-3)^2 的根：线性收敛，40 步应从 3.5 走到很近
-        double nr = newtonRoot(3.5, x -> (x[0] - 3) * (x[0] - 3),
-                x -> new double[] {2 * (x[0] - 3)}, 40);
-        check(Math.abs(nr - 3) < 1e-9, "newton " + nr);
-
-        // 随机对拍
-        Random r = new Random(33);
-        for (int trial = 0; trial < 80; trial++) {
-            int n = 8 + r.nextInt(12);
-            int k = 1 + r.nextInt(4);
-            double[] xs1 = new double[n];
-            double[][] p1 = new double[n][1];
-            for (int i = 0; i < n; i++) {
-                xs1[i] = r.nextGaussian() * 10;
-                p1[i][0] = xs1[i];
-            }
-            double best = Double.POSITIVE_INFINITY;
-            for (int restart = 0; restart < 12; restart++) {
-                KMeansResult got = lloyd(copyPoints(p1), k, new Random(r.nextLong()), 80);
-                best = Math.min(best, got.f);
-            }
-            double dp = optimal1D(xs1, k);
-            check(best + 1e-6 >= dp, "lloyd beat dp? " + best + " vs " + dp);
-            check(best <= dp * 8 + 50, "lloyd wildly worse " + best + " vs " + dp);
-        }
-
-        for (int trial = 0; trial < 60; trial++) {
-            int n = 2 + r.nextInt(8);
-            int T = 40 + r.nextInt(80);
-            double eps = 0.1 + r.nextDouble() * 0.3;
-            int[][] pred = new int[n][T];
-            int[] outc = new int[T];
-            for (int t = 0; t < T; t++) {
-                outc[t] = r.nextInt(2);
-                for (int i = 0; i < n; i++) pred[i][t] = r.nextInt(2);
-            }
-            WMResult got = weightedMajority(pred, outc, eps);
-            int mStar = T;
-            for (int i = 0; i < n; i++) {
-                int mi = 0;
-                for (int t = 0; t < T; t++) if (pred[i][t] != outc[t]) mi++;
-                mStar = Math.min(mStar, mi);
-            }
-            double bound = 2 * (1 + eps) * mStar + 2 * Math.log(n) / eps;
-            check(got.mistakes <= bound + 1e-6, "wm bound " + got.mistakes + " > " + bound);
-            int mr = majorityReset(pred, outc);
-            int lg = (int) Math.ceil(Math.log(n) / Math.log(2.0));
-            check(mr <= (mStar + 1) * (lg + 1) + 1e-9, "reset " + mr + " vs " + mStar + "*" + lg);
-        }
-
-        // 有完美元老时多数淘汰 ≤ ceil(lg n)
-        for (int trial = 0; trial < 40; trial++) {
-            int n = 2 + r.nextInt(16);
-            int T = 30 + r.nextInt(40);
-            int[][] pred = new int[n][T];
-            int[] outc = new int[T];
-            int perfect = r.nextInt(n);
-            for (int t = 0; t < T; t++) {
-                outc[t] = r.nextInt(2);
-                for (int i = 0; i < n; i++) pred[i][t] = r.nextInt(2);
-                pred[perfect][t] = outc[t];
-            }
-            int mr = majorityReset(pred, outc);
-            int lg = (int) Math.ceil(Math.log(n) / Math.log(2));
-            check(mr <= lg, "lemma 33.3 " + mr + " > " + lg);
-        }
-
-        System.out.println("MachineLearning: all checks passed");
+        double[][] X = {{0},{1},{2},{3},{4},{5}};
+        double[] xs = {0,1,2,3,4,5}, ys = {2,5,8,11,14,17};
+        check(Arrays.equals(linregGrad(X, ys, new double[2]), new double[]{-114,-390}), "gradient");
+        check(Arrays.equals(linregExact(xs, ys), new double[]{2,3}), "exact fit");
+        double[] w = linregFit(X, ys, .01, 800);
+        check(close(w[0]+6*w[1], 20, 1e-8), "new prediction");
+        double root = newtonRoot(3.5, x -> (x[0]-3)*(x[0]-3), x -> new double[]{2*(x[0]-3)}, 4);
+        check(root == 3.03125, "double root");
+        System.out.println("Lloyd: 5 vs 2; WM: 1 mistake; GD average: " + avg);
     }
 }
 ```
 
-### 6.2 Python
+### Python
 
 ```python
 import math
@@ -964,19 +576,14 @@ def dist2(a, b):
     return sum((x - y) ** 2 for x, y in zip(a, b))
 
 
-def lloyd(points, k, rng, max_iter=80):
-    n, d = len(points), len(points[0])
-    idx = list(range(n))
-    rng.shuffle(idx)
-    centers = [points[idx[i]][:] for i in range(min(k, n))]
-    while len(centers) < k:
-        centers.append([0.0] * d)
-    assign = [0] * n
-    it = 0
-    for it in range(max_iter):
+def lloyd(points, initial):
+    n, d, k = len(points), len(points[0]), len(initial)
+    centers = [list(c) for c in initial]
+    assign = [-1] * n
+    while True:
         changed = False
         for i, x in enumerate(points):
-            best = assign[i]
+            best = 0 if assign[i] == -1 else assign[i]
             best_d = dist2(x, centers[best])
             for c in range(k):
                 di = dist2(x, centers[c])
@@ -986,7 +593,7 @@ def lloyd(points, k, rng, max_iter=80):
             if best != assign[i]:
                 assign[i] = best
                 changed = True
-        if it > 0 and not changed:
+        if not changed:
             break
         cnt = [0] * k
         sm = [[0.0] * d for _ in range(k)]
@@ -1001,7 +608,7 @@ def lloyd(points, k, rng, max_iter=80):
             else:
                 centers[c] = [sm[c][a] / cnt[c] for a in range(d)]
     f = kmeans_f(points, centers)
-    return assign, centers, f, it
+    return assign, centers, f
 
 
 def kmeans_f(points, centers):
@@ -1019,22 +626,16 @@ def optimal_1d(xs, k):
     for i, v in enumerate(a):
         pref[i + 1] = pref[i] + v
         pref2[i + 1] = pref2[i] + v * v
-    cost = [[0.0] * n for _ in range(n)]
-    for l in range(n):
-        for r in range(l, n):
-            cnt = r - l + 1
-            sm = pref[r + 1] - pref[l]
-            sm2 = pref2[r + 1] - pref2[l]
-            mean = sm / cnt
-            cost[l][r] = sm2 - mean * mean * cnt
-    dp = [[math.inf] * n for _ in range(k + 1)]
-    for i in range(n):
-        dp[1][i] = cost[0][i]
-    for c in range(2, k + 1):
-        for i in range(c - 1, n):
-            for t in range(c - 2, i):
-                dp[c][i] = min(dp[c][i], dp[c - 1][t] + cost[t + 1][i])
-    return dp[k][n - 1]
+    prev = [0.0] + [math.inf] * n
+    for j in range(1, min(k, n) + 1):
+        nxt = [math.inf] * (n + 1)
+        for i in range(j, n + 1):
+            for t in range(j - 1, i):
+                s = pref[i] - pref[t]
+                cost = pref2[i] - pref2[t] - s * s / (i - t)
+                nxt[i] = min(nxt[i], prev[t] + cost)
+        prev = nxt
+    return prev[n]
 
 
 def weighted_majority(expert_pred, outcome, eps):
@@ -1115,15 +716,15 @@ def gd_last(x0, eta, T, grad):
 
 
 def project_ball(w, B):
-    nrm = math.sqrt(sum(v * v for v in w))
+    nrm = math.hypot(*w)
     if nrm <= B:
-        return w[:]
+        return w
     s = B / nrm
     return [v * s for v in w]
 
 
 def gd_constrained_ball(x0, eta, T, B, grad):
-    x = project_ball(x0, B)
+    x = x0[:]  # x0 ∈ K；不把不可行的起点偷偷纳入平均
     sm = [0.0] * len(x)
     for _ in range(T):
         for i in range(len(x)):
@@ -1158,92 +759,47 @@ def linreg_exact(xs, ys):
     sxx = sum(x * x for x in xs)
     sxy = sum(x * y for x, y in zip(xs, ys))
     den = m * sxx - sx * sx
-    w1 = (m * sxy - sx * sy) / den
+    w1 = 0.0 if den == 0 else (m * sxy - sx * sy) / den
     w0 = (sy - w1 * sx) / m
     return [w0, w1]
 
 
 def newton_root(x, f, fp, T):
     for _ in range(T):
-        x = x - f(x) / fp(x)
+        value = f(x)
+        if value == 0:
+            return x
+        x -= value / fp(x)
     return x
 
 
 def main():
     pts = [[0, 0], [1, 0], [0, 1], [10, 10], [10, 11], [11, 10]]
-    best6 = min(lloyd(pts, 2, random.Random(seed))[2] for seed in range(15))
-    assert abs(best6 - 8 / 3) < 1e-9, best6
+    labels, centers, cost = lloyd(pts, [pts[0], pts[3]])
+    assert labels == [0, 0, 0, 1, 1, 1] and math.isclose(cost, 8/3)
+    trap = [[1], [2], [3], [6]]
+    assert lloyd(trap, [[1], [3]]) == ([0, 0, 1, 1], [[1.5], [4.5]], 5)
+    assert optimal_1d([1, 2, 3, 6], 2) == 2
+    assert lloyd(trap, [[1]])[1] == [[3]]
+    assert lloyd([[4], [4]], [[4], [4]]) == ([0, 0], [[4], [0]], 0)
 
-    trap = [1, 2, 3, 6]
-    trap_pts = [[v] for v in trap]
-    opt = optimal_1d(trap, 2)
-    assert abs(opt - 2.0) < 1e-9, opt
-    assert kmeans_f(trap_pts, [[1.5], [4.5]]) > opt + 1e-9
+    ex = [[1,1,1,1], [0,0,0,0], [1,0,1,1]]
+    assert weighted_majority(ex, [1,0,1,0], .5) == ([1,0,1,1], [.25,.25,.5], 1)
+    g = lambda x: [x[0] - 3]
+    avg = gd_avg([0], .5, 4, g)[0]
+    assert avg == 1.59375 and gd_last([0], .5, 4, g) == [2.8125]
+    assert gd_avg([0], .5, 1, g) == [0] and (avg-3)**2/2 == 2025/2048
+    assert gd_constrained_ball([0], .5, 2, 1, g) == [.5]
 
-    ex = [[1, 1, 1], [0, 0, 0], [1, 0, 1]]
-    o = [1, 0, 1]
-    preds, w, m = weighted_majority(ex, o, 0.5)
-    assert m == 0 and abs(w[0] - 0.5) < 1e-12 and abs(w[1] - 0.25) < 1e-12 and abs(w[2] - 1) < 1e-12
-    assert majority_reset(ex, o) <= 2
-
-    last = gd_last([0.0], 0.4, 40, lambda x: [x[0] - 3])
-    avg = gd_avg([0.0], 0.4, 20, lambda x: [x[0] - 3])
-    assert abs(last[0] - 3) < 0.01, last
-    assert abs(avg[0] - 3) < 0.5, avg
-
-    ball = gd_constrained_ball([2.0], 0.3, 30, 0.5, lambda x: x[:])
-    assert abs(ball[0]) <= 0.5 + 1e-9
-    assert abs(ball[0]) < 0.2, ball
-
-    xs = [0, 1, 2, 3, 4, 5]
-    ys = [2 + 3 * x for x in xs]
+    xs = list(range(6))
     X = [[x] for x in xs]
-    exact = linreg_exact(xs, ys)
-    assert abs(exact[0] - 2) < 1e-9 and abs(exact[1] - 3) < 1e-9
-    wgd = linreg_fit(X, ys, 0.01, 5000)
-    assert abs(wgd[0] - 2) < 0.05 and abs(wgd[1] - 3) < 0.05, wgd
-
-    nr = newton_root(3.5, lambda x: (x - 3) ** 2, lambda x: 2 * (x - 3), 40)
-    assert abs(nr - 3) < 1e-9, nr
-
-    r = random.Random(33)
-    for trial in range(80):
-        n = 8 + r.randrange(12)
-        k = 1 + r.randrange(4)
-        xs1 = [r.gauss(0, 10) for _ in range(n)]
-        p1 = [[v] for v in xs1]
-        best = min(lloyd([row[:] for row in p1], k, random.Random(r.random()), 80)[2] for _ in range(12))
-        dp = optimal_1d(xs1, k)
-        assert best + 1e-6 >= dp, (best, dp)
-        assert best <= dp * 8 + 50, (best, dp)
-
-    for trial in range(60):
-        n = 2 + r.randrange(8)
-        T = 40 + r.randrange(80)
-        eps = 0.1 + r.random() * 0.3
-        pred = [[r.randrange(2) for _ in range(T)] for _ in range(n)]
-        outc = [r.randrange(2) for _ in range(T)]
-        _, _, got = weighted_majority(pred, outc, eps)
-        m_star = min(sum(pred[i][t] != outc[t] for t in range(T)) for i in range(n))
-        bound = 2 * (1 + eps) * m_star + 2 * math.log(n) / eps
-        assert got <= bound + 1e-6, (got, bound)
-        mr = majority_reset(pred, outc)
-        lg = math.ceil(math.log(n, 2))
-        assert mr <= (m_star + 1) * (lg + 1) + 1e-9, (mr, m_star, lg)
-
-    for trial in range(40):
-        n = 2 + r.randrange(16)
-        T = 30 + r.randrange(40)
-        perfect = r.randrange(n)
-        outc = [r.randrange(2) for _ in range(T)]
-        pred = [[r.randrange(2) for _ in range(T)] for _ in range(n)]
-        for t in range(T):
-            pred[perfect][t] = outc[t]
-        mr = majority_reset(pred, outc)
-        lg = math.ceil(math.log(n, 2))
-        assert mr <= lg, (mr, lg)
-
-    print("MachineLearning: all checks passed")
+    ys = [2+3*x for x in xs]
+    assert linreg_grad(X, ys, [0,0]) == [-114,-390]
+    assert linreg_exact(xs, ys) == [2,3]
+    w = linreg_fit(X, ys, .01, 800)
+    assert abs(w[0] + 6*w[1] - 20) < 1e-8
+    assert newton_root(3.5, lambda x: (x-3)**2, lambda x: 2*(x-3), 4) == 3.03125
+    print(f"Lloyd: 5 vs 2; WM: 1 mistake; GD average: {avg}")
 
 
 if __name__ == "__main__":
@@ -1252,120 +808,30 @@ if __name__ == "__main__":
 
 ---
 
-## 七、复杂度速查 + 易混点
+## 章末自测与延伸（1038–1041 页）
 
-| 算法 | 时间 | 保证 |
-|------|------|------|
-| Lloyd | `O(T d k n)` | 局部最小；`T` 最坏可到 `kⁿ`，实践远小 |
-| 一维最优 `k`-means | `O(k n²)` 排序后 DP | 全局最优；簇必为连续段 |
-| 精确 `k`-means（`d≥ 2`） | NP-hard | 平面上已经 hard |
-| 多数淘汰（有完美元老） | `O(nT)` | `m≤⌈lg n⌉` |
-| 多数淘汰 + 重置 | `O(nT)` | 每阶段 `O(lg n)` 次错，共 `O(m*)` 段 |
-| 加权多数 | `O(nT)` | `m≤ 2(1+ε)m*+(2ln n)/ε` |
-| 随机加权多数 | `O(nT)` | `E[m]≤(1+ε)m*+(ln n)/ε` |
-| Hedge | `O(nT)` | `E[m]≤ m*+(ln n)/ε+ε T` |
-| 凸无约束 GD | `T` 次梯度 | `f(x_avg)-f*≤ RL/√(T)`，`T=Θ(R²L²/δ²)` |
-| 凸约束 GD | 同上 + 投影 | 同样的 `RL/√(T)` |
-| 线性回归梯度 | 每步 `O(md)` | 损失凸 |
-| 法方程精确回归 | `Θ(d³+md²)` | 第 28 章 |
+| 看起来都像「近似」 | 应当再问一句 |
+|---|---|
+| Lloyd 两步都做到最好 | 是固定另一半之后做到最好，还是所有中心一起的全局比例保证？ |
+| 加权多数与最好专家接近 | 量的是累计错次还是加性后悔？保证是逐序列成立，还是只对抽样取期望？ |
+| 平均点的目标值接近最优 | 平均的索引包含起点吗？是真的得到目标差，还是误读为末点的位置误差？ |
+| 梯度「有界」 | 指各迭代点梯度范数，还是两点间梯度变化率？能否证实所用步长的前提？ |
 
-| 易混 | 记法 |
-|------|------|
-| 后悔 vs 竞争比 | 后悔跟**最好专家**比；竞争比跟**离线最优**比（第 27 章）。专家全错，你跟他们对齐也「后悔小」 |
-| 局部最小 vs 全局 | Lloyd / 非凸 GD 只保证局部。凸函数上局部=全局 |
-| 质心 vs 中位数 | 平方欧氏 → 均值；绝对值距离 → 中位数（1478 是后者） |
-| `δ` 用平方 | 不为了「距离」，为了质心公式干净。比大小时平方与不平方同序 |
-| 平局不改簇 | 为了终止。改成「任意平局」可能在两个等距划分之间振荡 |
-| 空簇中心 = 0 | 原书约定。实践常重采样一个点把空簇救活 |
-| 返回 `x_avg` vs `x^((T))` | 原书为了证明用平均；工程上常用最后一点或线搜索 |
-| `ε` vs `η` vs `δ` | 折扣 / 步长 / 精度。`η=R/(L√(T))`，`δ=RL/√(T)` |
-| 步数 `1/δ²` | 普通凸。强凸是 `1/(αδ)`（章末注记），光滑还有更好的 |
-| 监督 / 无监督 / 在线 | 聚类无标签；回归有标签；加权多数边预测边更新 |
+**沿着书后习题再推一步：**
 
-```mermaid
-flowchart TD
-    q["手头的学习题"] --> t{"要做什么?"}
-    t -->|"把点分成 k 堆"| kmeans["Lloyd<br/>多随机重启"]
-    t -->|"一维且要最优"| dp["排序 + DP"]
-    t -->|"一串专家帮你猜 0/1"| wm["加权多数<br/>或 Hedge"]
-    t -->|"拟合凸损失"| gd["梯度下降"]
-    t -->|"精确最小二乘、d 不大"| ls["第 28 章法方程"]
-    t -->|"参数必须落在凸集"| proj["走一步再投影"]
+- **33.1-1 / 33.1-4。** 单个非空簇 U 取质心时，簇内平方和也等于 `Σₓ∈U Σᵧ∈U ‖x−y‖²/(2|U|)`：展开双重和，注意每一对按两个方向计数。它衡量的是同簇内的分散程度；排序后再用连续段 DP，才获得一维的全局解。
+- **33.2-2 / 33.2-3。** 对数下界也可由求导验证：`ln(1−z)+z+z²` 在 `[0,1/2]` 上从 0 单调不减。若有完美专家，每轮**随机**跟随仍未出错的一位，候选者从 s 减到 s′ 后，条件错误概率是 `1−s′/s ≤ ln(s/s′)`，并不要求该轮把候选池砍半。求和相消，期望错次至多 `ln n`。
+- **33.3-4 至 33.3-7。** 线性预测对参数仿射，平方损失才是要优化的二次函数。对 k-means，最近归属唯一且不变的区域内，中心 c 对应的偏梯度为 `2Σₓ∈U(c−x)`；跨等距边界时损失可能不可微，整体非凸。不能照搬凸梯度下降的全局界。
+- **33-1 牛顿法。** 求根而非求最小值：切线的横截距给出 `x ← x−f(x)/f′(x)`。在单根附近、导数非零且二阶导数连续时，误差可二次收敛。重根 `f(x)=(x−3)²` 则从 3.5 起每步把误差减半，四步得 `3.03125`；若用这同一个 f 做最小化，普通 GD 取 η=1/2 反而一步到 3。
+- **33-2 / 33-3。** Hedge 在 `ln n<T`、`n>1` 时可取 `ε=√(ln(n)/T)`，期望后悔至多 `2√(T ln n)`。一维也不能挽救 Lloyd 的全局最优性，图 33-A 即反例。
+- **33-4 随机梯度。** 若目标是 m 个平方误差的**均值**，每轮独立均匀抽一例，`2eᵢzᵢ` 的条件期望就是当前全梯度。若目标还是平方**和**，无偏估计应乘 m。把平方距离证明对抽样取条件期望，在凸性和随机梯度二阶矩上界 `E[‖gₜ‖² | x⁽ᵗ⁾] ≤ L²` 下得到同类的 `E[f(x̄)−f(x*)] ≤ RL/√T`。
 
-    classDef start fill:#2b2d3a,stroke:#f1fa8c,color:#f8f8f2
-    classDef judge fill:#2b2d3a,stroke:#8be9fd,color:#f8f8f2
-    classDef good fill:#2b2d3a,stroke:#50fa7b,color:#f8f8f2
-    class q start
-    class t judge
-    class kmeans,dp,wm,gd,ls,proj good
-```
+章末注记把 Lloyd–Forgy 过程与向量量化、Littlestone–Warmuth 的加权多数与 Winnow、boosting 等联系起来。梯度下降的势能证明与第 16 章摊还分析同源；更快的界需要更强的几何条件，例如强凸给一阶切平面加二次**下**界，光滑给二次**上**界，方向恰好相反。
 
----
+**可迁移的练习**（不是原问题的同义替换）：
 
-## 八、LeetCode 题单 + 习题快问快答
+- [1478 · 安排邮筒](https://leetcode.cn/problems/allocate-mailboxes/)：同样是排序后一维分段；这里是绝对距离，段内最佳代表点改成中位数。
+- [528 · 按权重随机选择](https://leetcode.cn/problems/random-pick-with-weight/)：练习把权重变成抽样分布；选出专家后还要更新权重，才是此处的在线算法。
+- [69 · x 的平方根](https://leetcode.cn/problems/sqrtx/)：对照思考题 33-1，用牛顿法求根，并区分连续根与题目所需的整数下取整。
 
-### 8.1 LeetCode 题单
-
-定位语：**不考手写反向传播，考一维划分 DP、牛顿迭代、按权重抽样。k-means 出现在面试手写，不出现在题号里。**
-
-| 题号 | 题目 | 难度 | 考点 |
-|------|------|------|------|
-| 1478 | 安排邮筒 | 难 | 一维 `k` 聚类 DP；L1 用中位数，L2 换均值即 33.1-4 |
-| 813 | 最大平均值和的分组 | 中 | 一维连续划分 DP |
-| 410 | 分割数组的最大值 | 难 | 一维划分；二分 + 贪心或 DP |
-| 1278 | 分割回文串 III | 难 | 连续段代价 + `k` 段 DP |
-| 973 | 最接近原点的 K 个点 | 中 | 最近中心 / 距离选择 |
-| 215 | 数组中的第K个最大元素 | 中 | 选代表点；面试里和 k-means 初始化一起出现 |
-| 69 | x 的平方根 | 易 | 牛顿求 `x²-a=0` 的根（思考题 33-1） |
-| 367 | 有效的完全平方数 | 易 | 同上，只要判定 |
-| 50 | Pow(x, n) | 中 | 反复平方，和牛顿同属「迭代逼近」 |
-| 875 | 爱吃香蕉的珂珂 | 中 | 线搜索 / 二分步长的离散版 |
-| 528 | 按权重随机选择 | 中 | 随机加权多数：权重 → 分布 → 抽样 |
-| 1232 | 缀点成线 | 易 | 线性模型的退化：共线判定 |
-| 149 | 直线上最多的点数 | 难 | 几何拟合，不是最小二乘 |
-| 462 | 最少移动次数使数组元素相等 II | 中 | L1 最优中心是中位数，对照 `k`-means 的均值 |
-| 296 | 最佳的碰头地点 | 难 | 网格 L1 中位数；二维可分离 |
-
-竞赛向：`k`-means++ 初始化（Arthur–Vassilvitskii）、Mini-batch / 随机梯度下降（思考题 33-4）、感知机与 Winnow、Hedge 解零和博弈。第四版正文未收神经网络。
-
-### 8.2 习题快问快答（第四版编号）
-
-- **33.1-1** 质心满足 `Σ_x∈ S^((ℓ))δ(x,c)= 1/2|S^((ℓ))|Σ_x≠yδ(x,y)`。把 `f` 按簇展开即得。平方距离对质心的那条恒等式。
-- **33.1-2 / 33-3** 直线上 `1,2,3,6`，`k=2`。全局：`{1,2,3}` 与 `{6}`，`f=2`。中心 `1.5` 与 `4.5` 诱导 `{1,2}` 与 `{3,6}`，`f=5`，点 `3` 两边等距，按「不严格更近不改簇」Lloyd 停在这里。一维也会停在非最优。
-- **33.1-3** 先列出不同的点（或不同的特征向量），再无放回均匀抽 `k` 个；不足 `k` 个不同点时，多出来的中心只能重复或置零。对应 5.3-5 的无放回均匀抽样。
-- **33.1-4** 排序后最优簇是连续段。前缀和 / 前缀平方和 `O(1)` 算一段的 `Σ(x-μ)²`。`dp[j][i]=` 前 `i` 个点分成 `j` 簇的最小代价，`O(kn²)`。
-- **33.2-1** `S` 空则重置。每一阶段 `S` 从 `n` 一路砍半；错一次至少去掉一半。阶段数 `≤ m*+1`（最后一段可能没把最好专家再错一次就结束），每阶段至多 `⌊lg n⌋+1` 次错。原书写成 `m≤ m*⌈lg n⌉`，是同一数量级的紧凑写法。
-- **33.2-2** `ln(1-x)=-x-x²/2-x³/3-⋯`。`0<x≤ 1/2` 时后面从 `x³/3` 起的绝对值 `≤ (x³/3)/(1-x)≤ x²/2`，于是 `ln(1-x)≥ -x-x²`。
-- **33.2-3** 每轮从 `S` 均匀抽一个专家照抄。错的条件是抽到了本轮会错的人；完美元老一直在 `S` 里，错一次 `S` 至少砍半，期望错次仍 `⌈lg n⌉`。
-- **33.2-4** 按 `wᵢ/W` 抽专家。期望损失相对最好专家的势能分析把「多数派 `≥ 1/2`」换成「按分布的期望」，系数 2 消失：`E[m]≤(1+ε)m*+(ln n)/ε`。
-- **33.3-1** 凸 ⇒ 图像在割线下方；让割线的 `λ→ 1` 再除以步长，得到切线下方，即引理 33.6。一维先写，高维沿 `y-x` 做同样的差商。
-- **33.3-2** 对 `T` 个点反复用两点凸组合（权重都是 `1/T`），即 Jensen：`f(平均)≤` 平均 `f`。
-- **33.3-3** `‖a+b‖²-‖a‖²=2⟨b,a⟩+‖b‖²`。展开内积即可，与维数无关。
-- **33.3-4** `f(x)=w₀+Σ w_j x_j` 对 `w` 是仿射的，仿射既凸也凹。
-- **33.3-5** `∂ L/∂ w₀=2Σᵢ e^((i))`，`∂ L/∂ w_j=2Σᵢ e^((i))x_j^((i))`，`e^((i))=f(x^((i)))-y^((i))`。扫一遍 `m` 个样本、`d` 维，`O(md)`。
-- **33.3-6** `‖w‖≤ B` 且特征有界时，梯度是 `O(B)` 的线性函数，故 `L=O(B)`。
-- **33.3-7** 把 `k` 个中心排成 `dk` 维向量，损失即 `f(S,C)`。对每个中心坐标，`f` 是「归属该簇的点」的平方和，梯度 `=2Σ_x∈簇(c-x)`，再投影或不管约束地做无约束 GD。Lloyd 是它的「分块精确最小化」版。
-
-### 8.3 思考题选
-
-- **33-1 牛顿法**：切线 `y=f'(x^((t)))(x-x^((t)))+f(x^((t)))` 的横截距给出 `x^((t+1))=x^((t))-f(x^((t)))/f'(x^((t)))`。单根且起步够近时误差二次收敛：`εₜ₊₁≈ c,εₜ²`，精度 `δ` 大约 `Θ(loglog(1/δ))` 步。`f(x)=(x-3)²` 是重根，`f'(3)=0`，牛顿退化成 `x←(x+3)/2`，从 `3.5` 出发误差每步减半（线性）。同一 `f` 当目标函数做 GD：`f'=2(x-3)`，`η=1/2` 时一步到 `3`。最小化牛顿（用 `f'/f''`）对这个二次也是一步。
-- **33-2 Hedge**：按 `wᵢ/Z` 抽专家；错则 `w← w e^(-ε)`。期望错次 `≤ m*+(ln n)/ε+ε T`。取 `ε=√((ln n)/T)` 得到 `m*+2√(Tln n)`。
-- **33-3** 即 33.1-2 的一维反例：Lloyd 停在非最优。
-- **33-4 随机梯度下降**：拟合 `ax+b` 时每步只抽一个样本 `(xᵢ,yᵢ)`，用该项的梯度 `2(axᵢ+b-yᵢ)·(xᵢ,1)` 更新。期望梯度等于全梯度，把原书势能证明里的确定进度换成期望，得到同类 `E[f(x_avg)-f*]≤ RL/√(T)` 形式（`L` 改成随机梯度范数的界）。大数据集上这是默认做法。
-
-### 8.4 章末注记
-
-AI 通论见 Russell–Norvig；ML 通论见 Murphy。`k`-means 的交替过程 Lloyd（1957）与 Forgy 独立提出，所以也叫 Lloyd–Forgy。平面上精确 `k`-means 是 NP-hard（Mahajan 等）；Kanungo 等给出 `9+ε` 近似。乘性权重的综述是 Arora–Hazan–Kale。思想在博弈论里以 Brown 的虚构对局出现，Robinson 证明收敛到零和博弈的值。机器学习里 Littlestone 的 Winnow、Littlestone–Warmuth 的加权多数是直接源头，和 Freund–Schapire 的 boosting、感知机、装箱 LP 都是近亲。
-
-本章梯度下降的势能写法跟 Bansal–Gupta 的讲义。更强假设有更好速率：`α`-强凸时变步长 `ηₜ=1/(α(t+1))`，误差 `O(L²/(α T))`，**跟起步点无关、对 `1/δ` 是线性**；`β`-光滑（切线上方的二次上界，方向与强凸相反）也有更快的界。工程上还有动量、Nesterov 加速、AdaGrad / Adam 这类自适应步长，第四版正文未收。
-
----
-
-## 参考资料
-
-- Cormen, T. H., Leiserson, C. E., Rivest, R. L., & Stein, C. (2022). *Introduction to Algorithms* (4th ed.). MIT Press. Chapter 33: Machine-Learning Algorithms, pp. 1003–1041.
-- Lloyd, S. (1982). Least squares quantization in PCM.
-- Littlestone, N., & Warmuth, M. (1994). The weighted majority algorithm.
-- Arora, S., Hazan, E., & Kale, S. (2012). The multiplicative weights update method: a meta-algorithm and applications.
-- Bansal, N., & Gupta, A. Potential-function proofs for gradient methods.
-- Arthur, D., & Vassilvitskii, S. (2007). k-means++: The advantages of careful seeding.
+**依据**：Cormen、Leiserson、Rivest、Stein，*Introduction to Algorithms*，第 4 版，第 33 章，1003–1041 页。

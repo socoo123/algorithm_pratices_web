@@ -1,0 +1,16 @@
+# 从乘积的低字里取高位，而不是取整个乘积的最高位。
+...@reading-style
+grid-columns: 1
+vertical-gap: 6
+product_title: "64 位乘积" {class: heading}
+product: {
+  class: [group; strip]
+  high: "高 32 位\n76300" {width: 151; height: 65; style.font-size: 21}
+  low: "低 32 位\n17612864" {width: 151; height: 65; style.font-size: 21; class: focus}
+}
+extract_title: "只看低 32 位" {class: heading}
+extract: {
+  class: [group; strip]
+  kept: "取高 14 位\n67" {width: 132; height: 65; style.font-size: 21; class: focus}
+  dropped: "舍低 18 位" {width: 170; height: 65; style.font-size: 21}
+}

@@ -11,19 +11,13 @@
           var t = localStorage.getItem('sft-theme');
           document.documentElement.setAttribute(
             'data-theme',
-            t === 'dracula' ? 'dracula' : 'parchment',
+            t === 'dracula' || t === 'parchment' ? t : 'light',
           );
         } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'parchment');
+          document.documentElement.setAttribute('data-theme', 'light');
         }
       })();
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body>
     <div id="root"></div>

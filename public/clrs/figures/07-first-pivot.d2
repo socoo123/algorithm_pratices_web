@@ -1,0 +1,23 @@
+# 对 2 和 6 来说，区间内的首个主元是端点才会发生比较。
+...@reading-style
+grid-columns: 1
+vertical-gap: 7
+inside_title: "先选中间的 4：2 与 6 分开" {class: heading}
+inside: {
+  class: [group; strip]
+  *.class: [cell; outline]
+  left1: 2; left2: 3
+  gap1: {class: spacer; width: 10}
+  pivot: 4 {class: [cell; focus]}
+  gap2: {class: spacer; width: 10}
+  right1: 5; right2: 6
+}
+endpoint_title: "先选端点 2：这一轮就比较 2 与 6" {class: heading}
+endpoint: {
+  class: [group; strip]
+  *.class: [cell; outline]
+  pivot: 2 {class: [cell; focus]}
+  gap: {class: spacer; width: 10}
+  right1: 3; right2: 4; right3: 5; right4: 6
+}
+probability: "五个候选中只有 2、6 有效：概率 2/5" {class: note}

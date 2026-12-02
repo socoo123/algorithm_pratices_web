@@ -1,0 +1,11 @@
+# 归约固定输入而不猜证书；电路能输出 1 当且仅当有某个可接受证书。
+...@reading-style
+direction: down
+classes.state: {height: 48; style: {border-radius: 5; font-size: 22}}
+fixed: "固定：A、x 和初态" {class: state}
+free: "可变：证书 y" {class: [state; focus]}
+layers_m: "T 层一步电路 M" {class: state}
+ct: "接受位 A(x, y)" {class: [state; focus]}
+fixed -> layers_m
+free -> layers_m
+layers_m -> ct

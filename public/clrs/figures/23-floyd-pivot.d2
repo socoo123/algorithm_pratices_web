@@ -1,0 +1,16 @@
+# 开放中间点 5 时，从上一层读出两段最短距离，与旧解比较。
+...@reading-style
+
+grid-columns: 3
+grid-rows: 2
+horizontal-gap: 36
+vertical-gap: 32
+left_blank: {class: spacer}
+a: 1 {class: stop}
+e: 5 {class: stop; style.double-border: true}
+mid_blank: {class: spacer}
+right_blank: {class: spacer}
+c: 3 {class: stop}
+a -> e: −4 {class: distance}
+e -> c: 1 {class: distance}
+a -> c: 旧值 −1 {style: {font-size: 22; italic: false; stroke-dash: 5}}

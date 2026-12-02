@@ -1,0 +1,23 @@
+# 超级源点的零边给出初始上界；沿这棵最短路径树传递的上界同时可行。
+...@reading-style
+grid-rows: 3
+grid-columns: 3
+horizontal-gap: 58
+vertical-gap: 48
+classes: {
+  vertex: {shape: circle; width: 60; height: 60; style: {font-size: 21; bold: true}}
+}
+s: "v₀\n0" {class: vertex; style.double-border: true}
+a: "v₃\n0" {class: vertex}
+top_right: {class: spacer}
+mid_left: {class: spacer}
+b: "v₄\n−1" {class: vertex}
+mid_right: {class: spacer}
+d: "v₁\n−5" {class: vertex}
+c: "v₅\n−4" {class: vertex}
+e: "v₂\n−3" {class: vertex}
+s -> a: 0 {class: distance; style.stroke-dash: 4}
+a -> b: −1 {class: distance}
+b -> c: −3 {class: distance}
+c -> d: −1 {class: distance}
+c -> e: 1 {class: distance}

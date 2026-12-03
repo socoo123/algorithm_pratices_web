@@ -1,0 +1,39 @@
+{
+  "lcs-traceback": "回溯(5,5) ↑ (4,5)\n3 / 10 · 演示中\nD 与 B 不同。沿上格保留长度 3。这一步不收字。",
+  "knapsack-old-row": "倒扫w=4 读的仍是第 0 行\n3 / 9 · 演示中\n读取 dp[2]=0，而不是 3。第 1 件只用一次，dp[4]=3。",
+  "14-rod-reuse.svg": {
+    "width": 259,
+    "height": 159,
+    "src": "http://127.0.0.1:5197/clrs/figures/14-rod-reuse.svg"
+  },
+  "14-chain-split.svg": {
+    "width": 260.421875,
+    "height": 236.921875,
+    "src": "http://127.0.0.1:5197/clrs/figures/14-chain-split.svg"
+  },
+  "14-path-independence.svg": {
+    "width": 260.421875,
+    "height": 291.1875,
+    "src": "http://127.0.0.1:5197/clrs/figures/14-path-independence.svg"
+  },
+  "14-lcs-traceback.svg": {
+    "width": 260.421875,
+    "height": 246.8125,
+    "src": "http://127.0.0.1:5197/clrs/figures/14-lcs-traceback.svg"
+  },
+  "14-lcs-alignment.svg": {
+    "width": 260.390625,
+    "height": 76.671875,
+    "src": "http://127.0.0.1:5197/clrs/figures/14-lcs-alignment.svg"
+  },
+  "14-optimal-bst.svg": {
+    "width": 260.421875,
+    "height": 289.28125,
+    "src": "http://127.0.0.1:5197/clrs/figures/14-optimal-bst.svg"
+  },
+  "14-knapsack-old-row.svg": {
+    "width": 260.421875,
+    "height": 207.03125,
+    "src": "http://127.0.0.1:5197/clrs/figures/14-knapsack-old-row.svg"
+  }
+}

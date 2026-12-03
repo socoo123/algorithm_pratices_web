@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/30-polynomials-and-fft#fft-butterfly-pair",
+  "end_home": "输入按下标拆成偶、奇两路\n1 / 7 · 原系数\n四个系数是 a=(0,1,2,3)。偶路读取 a₀、a₂，奇路读取 a₁、a₃。下方的四个 y 槽始终按自然下标排列。",
+  "plates": [
+    "30-convolution-fold.svg",
+    "30-fft-network.svg"
+  ]
+}

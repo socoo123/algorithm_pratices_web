@@ -1,16 +1,9 @@
 # 三个相容的文字出现位置构成一个无向三角形；两次 x₃ 是不同顶点。
 ...@reading-style
-grid-rows: 2
-grid-gap: 32
-classes.occurrence: {height: 52; style: {border-radius: 6; font-size: 23}}
-a: "C₁ · 1 · ¬x₂" {class: [occurrence; focus]}
-lower: {
-  class: group
-  grid-columns: 2
-  grid-gap: 60
-  b: "C₂ · 5 · x₃" {class: occurrence}
-  c: "C₃ · 8 · x₃" {class: occurrence}
-}
-a -- lower.b
-a -- lower.c
-lower.b -- lower.c
+vars: {d2-config: {layout-engine: tala; pad: 6}}
+classes.key: {width: 121; height: 34; label.near: center-center; style: {border-radius: 6; font-size: 18; bold: true}}
+classes.pair: {style.stroke-width: 2}
+a: "C₁ · 1 · ¬x₂" {class: key; left: 70; top: 0}
+b: "C₂ · 5 · x₃" {class: key; left: 0; top: 108}
+c: "C₃ · 8 · x₃" {class: key; left: 140; top: 108}
+a -- b: {class: pair}; a -- c: {class: pair}; b -- c: {class: pair}

@@ -1,32 +1,45 @@
-# 按个位、十位、百位稳定分配；最后一轮两个百位为 4 的数仍按低两位排列。
+# 两个百位 4 相同的记录沿线保持顺序。各行下划线指本趟读取的数位。
 ...@reading-style
-grid-columns: 1
-vertical-gap: 4
-start: "输入" {class: heading}
-input: {
-  class: [group; strip]
-  *.class: [cell; outline]
-  *.width: 60
-  a: 329; b: 457; c: 657; d: 839; e: 436; f: 720; g: 355
+vars: {d2-config: {layout-engine: tala; pad: 5}}
+classes: {
+  key: {width: 43; height: 29; label.near: center-center; style: {font-size: 19; fill: transparent; stroke-width: 0}}
+  track: {style: {stroke-width: 2; bold: true}}
+  branch: {style.stroke-width: 2}
+  title: {shape: text; style: {font-size: 18; bold: true}}
+  guide: {shape: text; style.font-size: 16}
 }
-ones: "第 1 轮 · 个位" {class: heading}
-units: {
-  class: [group; strip]
-  *.class: [cell; outline]
-  *.width: 60
-  a: 720; b: 355; c: 436; d: 457; e: 657; f: 329; g: 839
-}
-tens: "第 2 轮 · 十位" {class: heading}
-tens_row: {
-  class: [group; strip]
-  *.class: [cell; outline]
-  *.width: 60
-  a: 720; b: 329; c: 436 {class: [cell; focus]}; d: 839; e: 355; f: 457 {class: [cell; focus]}; g: 657
-}
-hundreds: "第 3 轮 · 百位" {class: heading}
-final_row: {
-  class: [group; strip]
-  *.class: [cell; outline]
-  *.width: 60
-  a: 329; b: 355; c: 436 {class: [cell; focus]}; d: 457 {class: [cell; focus]}; e: 657; f: 720; g: 839
-}
+input: "输入" {class: title; left: 0; top: 0}
+s1: 329 {class: key; left: 0; top: 25}
+s2: 457 {class: key; left: 46; top: 25}
+s3: 657 {class: key; left: 92; top: 25}
+s4: 839 {class: key; left: 138; top: 25}
+s5: 436 {class: key; left: 184; top: 25}
+s6: 720 {class: key; left: 230; top: 25}
+s7: 355 {class: key; left: 276; top: 25}
+ones: "① 个位" {class: title; left: 0; top: 65}
+u1: 720 {class: key; left: 0; top: 92}
+u2: 355 {class: key; left: 46; top: 92}
+u3: 436 {class: key; left: 92; top: 92}
+u4: 457 {class: key; left: 138; top: 92}
+u5: 657 {class: key; left: 184; top: 92}
+u6: 329 {class: key; left: 230; top: 92}
+u7: 839 {class: key; left: 276; top: 92}
+tens: "② 十位：36 < 57" {class: title; left: 0; top: 133}
+t1: 720 {class: key; left: 0; top: 160}
+t2: 329 {class: key; left: 46; top: 160}
+t3: 436 {class: [key; track]; left: 92; top: 160}
+t4: 839 {class: key; left: 138; top: 160}
+t5: 355 {class: key; left: 184; top: 160}
+t6: 457 {class: [key; track]; left: 230; top: 160}
+t7: 657 {class: key; left: 276; top: 160}
+t3 -- h3: {class: branch}
+t6 -- h4: {class: branch}
+h1: 329 {class: key; left: 0; top: 228}
+h2: 355 {class: key; left: 46; top: 228}
+h3: 436 {class: [key; track]; left: 92; top: 228}
+h4: 457 {class: [key; track]; left: 138; top: 228}
+h5: 657 {class: key; left: 184; top: 228}
+h6: 720 {class: key; left: 230; top: 228}
+h7: 839 {class: key; left: 276; top: 228}
+hundreds: "③ 百位" {class: title; left: 0; top: 198}
+conclusion: "同是 4：436 仍在 457 前面。" {class: guide; left: 0; top: 270}

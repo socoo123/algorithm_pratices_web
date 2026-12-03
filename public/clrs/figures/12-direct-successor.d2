@@ -1,20 +1,21 @@
 # 后继 10 本来就是 8 的右孩子，顶替 8 时原右子树 14 不动。
-...@reading-style
-vars: {d2-config: {layout-engine: tala}}
-classes: {node: {shape: circle; width: 42; height: 42; label.near: center-center; style: {font-size: 23; stroke-width: 1}}}
+...@12-bst-style
 
-before: "删 8 前" {class: heading; left: 39; top: 0}
-a8: "8" {class: node; left: 45; top: 50}
-a3: "3" {class: node; left: 0; top: 115}
-a10: "10" {class: [node; focus]; left: 90; top: 115}
-a14: "14" {class: node; left: 133; top: 180}
-a8 -- a3
-a8 -- a10
-a10 -- a14
+before: "删前 · 根 8" {class: heading; left: 0; top: 0}
+old: "10 是直接右孩子" {class: detail; left: 0; top: 36}
+a8: "8" {class: key; left: 50; top: 80}
+a3: "3" {class: key; left: 0; top: 149}
+a10: "10" {class: [key; focus]; left: 100; top: 149}
+a14: "14" {class: key; left: 153; top: 218}
+a8 -- a3: {class: branch}
+a8 -- a10: {class: branch}
+a10 -- a14: {class: trace}
 
-after: "删 8 后" {class: heading; left: 242; top: 0}
-b10: "10" {class: [node; focus]; left: 248; top: 50}
-b3: "3" {class: node; left: 202; top: 115}
-b14: "14" {class: node; left: 294; top: 115}
-b10 -- b3
-b10 -- b14
+after: "删后 · root → 10" {class: heading; left: 245; top: 0}
+new: "3.p = 10" {class: detail; left: 245; top: 36}
+b10: "10" {class: [key; focus]; left: 304; top: 80}
+b3: "3" {class: key; left: 252; top: 149}
+b14: "14" {class: key; left: 357; top: 149}
+b10 -- b3: {class: branch}
+b10 -- b14: {class: trace}
+keep: "虚线不改：10.right = 14" {class: detail; left: 230; top: 220}

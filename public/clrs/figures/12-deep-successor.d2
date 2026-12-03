@@ -1,28 +1,18 @@
 # 在 10 的左子树中删除 3：原后继 4 的右孩子 5 填上 6 的左空位，4 才能接走两棵子树。
-...@reading-style
-vars: {d2-config: {layout-engine: tala}}
-classes: {node: {shape: circle; width: 42; height: 42; label.near: center-center; style: {font-size: 23; stroke-width: 1}}}
-
-before: "删 3 前" {class: heading; left: 32; top: 0}
-a3: "3" {class: node; left: 40; top: 50}
-a1: "1" {class: node; left: 0; top: 113}
-a6: "6" {class: node; left: 84; top: 113}
-a4: "4" {class: [node; focus]; left: 42; top: 176}
-a7: "7" {class: node; left: 126; top: 176}
-a5: "5" {class: node; left: 83; top: 239}
-a3 -- a1
-a3 -- a6
-a6 -- a4
-a6 -- a7
-a4 -- a5
-
-after: "删 3 后" {class: heading; left: 235; top: 0}
-b4: "4" {class: [node; focus]; left: 241; top: 50}
-b1: "1" {class: node; left: 201; top: 113}
-b6: "6" {class: node; left: 285; top: 113}
-b5: "5" {class: node; left: 243; top: 176}
-b7: "7" {class: node; left: 327; top: 176}
-b4 -- b1
-b4 -- b6
-b6 -- b5
-b6 -- b7
+...@12-bst-style
+# 静态参照取末帧；正文分四步列出先后写入的双向关系。
+root: "10" {class: key; left: 154; top: 0}
+four: "4" {class: [key; focus]; left: 84; top: 70}
+fourteen: "14" {class: key; left: 232; top: 70}
+one: "1" {class: key; left: 10; top: 140}
+six: "6" {class: key; left: 138; top: 140}
+thirteen: "13" {class: key; left: 191; top: 140}
+five: "5" {class: key; left: 89; top: 210}
+seven: "7" {class: key; left: 187; top: 210}
+root -- four: {class: trace}
+root -- fourteen: {class: branch}
+four -- one: {class: trace}
+four -- six: {class: trace}
+fourteen -- thirteen: {class: branch}
+six -- five: {class: trace}
+six -- seven: {class: branch}

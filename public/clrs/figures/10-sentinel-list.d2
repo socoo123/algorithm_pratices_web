@@ -1,19 +1,24 @@
 # 删除 b 时，只需让 c.next 和 a.prev 跨过它；链首和链尾仍然接在同一哨兵上。
+# Rebuild from the repository root using the same contour-to-contour pass as chapter 13:
+# python3 -c "from pathlib import Path; from runpy import run_path; run_path('scripts/render-rb-figures.py')['render'](Path('public/clrs/figures/10-sentinel-list.d2'))"
 ...@reading-style
-grid-columns: 1
-vertical-gap: 4
+vars: {d2-config: {layout-engine: tala}}
 classes: {
-  link: {width: 30; height: 42; style: {fill: transparent; stroke-width: 0; font-size: 26}}
+  key: {shape: circle; width: 42; height: 42; label.near: center-center; style: {font-size: 24; stroke-width: 2}}
+  subtree: {width: 70; height: 40; label.near: center-center; style: {font-size: 20; stroke-width: 2}}
+  same: {style.stroke-width: 1}
+  old: {style: {stroke-width: 2; stroke-dash: 4}}
+  new: {style.stroke-width: 3}
+  field: {shape: text; style: {font-size: 17; bold: true}}
 }
-before: "删除 b 之前" {class: heading}
-old: {
-  class: [group; strip]
-  front: nil {class: [cell; outline]}; e1: ↔ {class: link}; c: c {class: cell}; e2: ↔ {class: link}
-  b: b {class: [cell; focus]}; e3: ↔ {class: link}; a: a {class: cell}; e4: ↔ {class: link}; back: nil {class: [cell; outline]}
-}
-after: "删除 b 之后" {class: heading}
-new: {
-  class: [group; strip]
-  front: nil {class: [cell; outline]}; e1: ↔ {class: link}; c: c {class: cell}; e2: ↔ {class: link}
-  a: a {class: cell}; e3: ↔ {class: link}; back: nil {class: [cell; outline]}
-}
+s: "L.nil" {class: subtree; left: 99; top: 0}
+c: "c" {class: key; left: 12; top: 99}
+a: "a" {class: key; left: 214; top: 99}
+b: "b" {class: key; left: 113; top: 200; style.stroke-dash: 4}
+s <-> c: {class: same}
+a <-> s: {class: same}
+c <-> b: {class: old}
+b <-> a: {class: old}
+c <-> a: {class: new}
+next_label: "c.next →" {class: field; left: 100; top: 89}
+prev_label: "← a.prev" {class: field; left: 100; top: 126}

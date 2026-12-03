@@ -1,14 +1,17 @@
-# 四线电路的第二级按频率 k 配对，第 k 只蝴蝶写线 k 与 k+2。
+# 两只蝴蝶共用各自的 t，结果在同一张自然序频率表中交错出现。
 ...@reading-style
-direction: down
-classes: {
-  butterfly: {style: {font-size: 22; border-radius: 5; stroke-width: 2}}
+grid-columns: 1
+vertical-gap: 7
+inputs: "输入　a = (0, 1, 2, 3)" {class: heading}
+even: "偶：0 ± 2 → E = (2, −2)" {class: note}
+odd: "奇：1 ± 3 → O = (4, −2)" {class: note}
+tw0: "k=0　t₀ = 1 × 4 = 4" {class: heading}
+tw1: "k=1　t₁ = i × (−2) = −2i" {class: heading}
+targets: {
+  class: group; grid-rows: 4; grid-gap: 0
+  y0: y₀ {class: cell}; op0: "2 + t₀" {class: cell; width: 115}; val0: 6 {class: cell; width: 100}
+  y1: y₁ {class: cell}; op1: "−2 + t₁" {class: cell; width: 115}; val1: "−2−2i" {class: cell; width: 100}
+  y2: y₂ {class: cell}; op2: "2 − t₀" {class: cell; width: 115}; val2: "−2" {class: cell; width: 100}
+  y3: y₃ {class: cell}; op3: "−2 − t₁" {class: cell; width: 115}; val3: "−2+2i" {class: cell; width: 100}
 }
-even: "偶路 (a₀, a₂)\n0 ± 2" {class: butterfly}
-odd: "奇路 (a₁, a₃)\n1 ± 3" {class: butterfly}
-k0: "k = 0，乘 1\ny₀ = 6\ny₂ = −2" {class: butterfly}
-k1: "k = 1，乘 i\ny₁ = −2−2i\ny₃ = −2+2i" {class: butterfly}
-even -> k0: "2" {style.font-size: 22}
-even -> k1: "−2" {style.font-size: 22}
-odd -> k0: "4" {style.font-size: 22}
-odd -> k1: "−2" {style.font-size: 22}
+rule: "和与差的下标始终相隔 2" {class: note}

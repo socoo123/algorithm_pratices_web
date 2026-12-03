@@ -3,18 +3,19 @@
 vars: {d2-config: {layout-engine: tala}}
 *.label.near: center-center
 classes: {
-  node: {width: 84; height: 38; style: {font-size: 21; border-radius: 6}}
-  branch: {style: {stroke-width: 3; stroke-dash: 4}}
+  key: {width: 78; height: 54; style: {font-size: 19; border-radius: 4}}
+  subtree: {width: 77; height: 30; style: {font-size: 19; stroke-width: 1}}
+  branch: {style.stroke-width: 4}
 }
-root: "26 / 20" {class: [node; focus]; left: 88; top: 0}
-left_tree: "17 / 12" {class: node; left: 13; top: 65}
-forty_one: "41 / 7" {class: [node; focus]; left: 208; top: 65}
-thirty: "30 / 5" {class: [node; focus]; left: 139; top: 130}
-forty_seven: "47 / 1" {class: node; left: 276; top: 130}
-twenty_eight: "28 / 1" {class: node; left: 72; top: 195}
-thirty_eight: "38 / 3" {class: [node; focus]; left: 209; top: 195}
-thirty_five: "35 / 1" {class: node; left: 147; top: 260}
-thirty_nine: "39 / 1" {class: node; left: 276; top: 260}
+root: "26 / 20\ni = 17" {class: [key; focus]; left: 95; top: 0}
+left_tree: "17 / 12\n折叠" {class: subtree; height: 52; style.stroke-dash: 4; left: 5; top: 81}
+forty_one: "41 / 7\ni = 4" {class: [key; focus]; left: 167; top: 81}
+thirty: "30 / 5\ni = 4" {class: [key; focus]; left: 102; top: 162}
+forty_seven: "47 / 1" {class: subtree; left: 217; top: 174}
+twenty_eight: "28 / 1" {class: subtree; left: 33; top: 255}
+thirty_eight: "38 / 3\ni = 2" {class: [key; focus]; left: 165; top: 243}
+thirty_five: "35 / 1" {class: subtree; left: 106; top: 332}
+thirty_nine: "39 / 1" {class: subtree; left: 215; top: 332}
 root -- left_tree
 root -- forty_one: {class: branch}
 forty_one -- thirty: {class: branch}

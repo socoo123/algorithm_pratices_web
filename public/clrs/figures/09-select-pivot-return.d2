@@ -1,0 +1,15 @@
+# The small call returns a pivot to a suspended call, not the enclosing problem's answer.
+...@reading-style
+grid-columns: 1
+vertical-gap: 6
+classes: {
+ call: {width: 260; height: 36; label.near: center-center; style: {font-size: 17; border-radius: 4}}
+ caption: {shape: text; style: {font-size: 16; bold: true}}
+}
+outer: "外层 A[3..12]，目标第 6 小" {class: call}
+down: "↓  暂存区间和秩，只问主元" {class: caption}
+inner: "小调用 A[7..8]，找第 1 小" {class: [call; focus]}
+back: "↓  返回 x=7，恢复外层" {class: caption}
+restore: "A[3..12]，仍找第 6 小" {class: call}
+partition: "↓  q=7，k=5，向右扣去 5" {class: caption}
+right: "A[8..12]，改找第 1 小" {class: call}

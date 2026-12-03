@@ -8,7 +8,7 @@ alwaysApply: false
 
 生成或改写 `solutions/**/*.md` 时，遵循 Agent Skill `algorithm-tutorial`，并按题库分流：
 
-- **灵茶一期 / 二期**（`solutions/lingcha-1/`、`solutions/lingcha-2/`）：对齐灵神题单模板，进度与开跑步骤以 `PLAN-lingcha-1.md` / `PLAN-lingcha-2.md` 为准；不要改去查左程云课源码。
+- **灵茶一期 / 二期**（`solutions/lingcha-1/`、`solutions/lingcha-2/`）：对齐灵神题单模板，不要改去查左程云课源码。题解正文已写完；若是在补幻灯片，只按 `PLAN-slides.md` 追加 `### 幻灯片步骤`，不重写八章。
 - **基础题库**（`solutions/base/`）及其他：按下面题型分流。
 
 1. **滑动窗口 / 双指针 / 贪心 / 二分 / DP**（base）：对齐 `/Users/zy/ai_learn/algorithm-journey` 课上模板（`l/r`、`cnts`/`debt`/`collect` 等）。

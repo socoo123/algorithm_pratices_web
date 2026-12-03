@@ -1,19 +1,13 @@
-# 右借时 E 接替父键 C，C 才能进入 AB；不是 E 直接插进 AB。
-...@reading-style
-vars: {d2-config: {layout-engine: tala}}
-classes: {
-  title: {shape: text; width: 176; height: 30; label.near: center-center; style: {font-size: 21; bold: true}}
-  page: {height: 36; label.near: center-center; style: {font-size: 22; border-radius: 4; stroke-width: 1}}
-}
-before: 借键前 {class: title; left: 0; top: 0}
-after: 借键后，删 B 前 {class: title; left: 195; top: 0}
-old: C {class: [page; focus]; width: 42; left: 66; top: 48}
-short: A B {class: page; width: 60; left: 7; top: 113}
-spare: E J K {class: page; width: 78; left: 88; top: 113}
-new: E {class: [page; focus]; width: 42; left: 262; top: 48}
-target: A B C {class: [page; focus]; width: 78; left: 202; top: 113}
-lender: J K {class: page; width: 60; left: 300; top: 113}
-old -- short
-old -- spare
-new -- target
-new -- lender
+# 借位完成、B 尚在第 1 叶；此刻才可以下降，删 B 不再动分隔键。
+...@18-page-style
+head: 借位完成 · B 还在 {class: headline; left: 0; top: 0}
+note: 原父键 C 下移，右叶最小键 E 补位 {class: caption; left: 0; top: 48}
+root: E L P T X {class: [page; focus]; width: 155; left: 103; top: 98}
+target: A B C {class: [page; focus]; width: 89; left: 12; top: 201}
+right: J K {class: page; width: 69; left: 145; top: 201}
+more: 另四叶略 {class: caption; left: 230; top: 202}
+root -- target: {class: visit}            # ports .15 .5
+root -- right                            # ports .323 .5
+l: 叶 1 · 三键 {class: caption; left: 2; top: 250}
+r: 叶 2 · 两键 {class: caption; left: 135; top: 250}
+foot: 下一步只删 B：A B C → A C {class: caption; left: 0; top: 306}

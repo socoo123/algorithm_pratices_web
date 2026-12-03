@@ -1,11 +1,18 @@
 # FIND-SET(a) 将 a 的父指针从 c 改为 d；没有任何秩发生变化。
 ...@reading-style
-direction: down
+vars: {d2-config: {layout-engine: tala}}
 classes: {
-  node: {shape: circle; width: 50; height: 50; style: {font-size: 24; bold: true}}
-  root: {width: 112; height: 48; style: {font-size: 22; bold: true; stroke-width: 3; border-radius: 12}}
+  key: {shape: circle; width: 42; height: 42; label.near: center-center; style: {font-size: 21; stroke-width: 2}}
+  pointer: {source-arrowhead.shape: none; target-arrowhead.shape: triangle; style.stroke-width: 2}
+  legend: {shape: text; label.near: center-left; style.font-size: 18}
 }
-d1: "查找前 · d" {class: root}; c1: c {class: node}; b1: b {class: node}; a1: a {class: node}
-d2: "查找后 · d" {class: root}; c2: c {class: node}; b2: b {class: node}; a2: a {class: node}
-d1 <- c1; d1 <- b1; c1 <- a1
-d2 <- c2; d2 <- a2: {style: {stroke-width: 3; stroke-dash: 3}}; d2 <- b2
+d: d {class: key; left: 100; top: 12; style.double-border: true}
+c: c {class: key; left: 24; top: 90}
+b: b {class: key; left: 176; top: 90}
+a: a {class: key; left: 100; top: 170}
+root: "d.p = d" {class: legend; left: 156; top: 22}
+a <-> c: {class: pointer}
+c <-> d: {class: pointer}
+b <-> d: {class: pointer}
+a <-> d: {class: pointer; style: {stroke-dash: 4; stroke-width: 3}}
+note: "虚线：返回 a 时新接的父边" {class: legend; left: 0; top: 238}

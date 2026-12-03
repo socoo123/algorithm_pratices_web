@@ -1,18 +1,19 @@
-# 查 R 只读 P 的右子页 TX 和 TX 的最左叶页 QRS。
-...@reading-style
-vars: {d2-config: {layout-engine: tala}}
-classes: {
-  page: {height: 35; label.near: center-center; style: {font-size: 22; border-radius: 4; stroke-width: 1}}
-  visit: {style: {stroke-width: 3; stroke-dash: 4}}
-}
-root: P {class: [page; focus]; width: 42; left: 142; top: 0}
-low_page: C G M {class: page; width: 82; left: 0; top: 68}
-high_page: T X {class: [page; focus]; width: 63; left: 171; top: 68}
-hit: Q R S {class: [page; focus]; width: 79; left: 73; top: 136}
-uv: U V {class: page; width: 60; left: 173; top: 136}
-yz: Y Z {class: page; width: 60; left: 253; top: 136}
-root -- low_page
-root -- high_page: {class: visit}
-high_page -- hit: {class: visit}
-high_page -- uv
-high_page -- yz
+# 查 R：先在内存中比较根 P，只有走过的两条粗虚线触发块读。
+...@18-page-style
+heading: 查 R  ·  三页，两次块读 {class: headline; left: 5; top: 0}
+root: P {class: [page; focus]; width: 44; left: 136; top: 52}
+cached: 常驻根 · 0 读 {class: caption; left: 188; top: 55}
+low: C G M {class: page; width: 85; left: 3; top: 130}
+right: T X {class: [page; focus]; width: 66; left: 163; top: 130}
+read1: 第 1 读 {class: caption; left: 240; top: 133}
+omit1: 左内页 {class: caption; left: 9; top: 175}
+omit2: 四叶略 {class: caption; left: 9; top: 200}
+hit: Q R S {class: [page; focus]; width: 74; left: 97; top: 223}
+uv: U V {class: page; width: 52; left: 187; top: 223}
+yz: Y Z {class: page; width: 52; left: 259; top: 223}
+read2: 第 2 读 · R 在第 2 槽 {class: caption; left: 86; top: 271}
+root -- low                               # ports .25 .5
+root -- right: {class: visit}             # ports .75 .5
+right -- hit: {class: visit}              # ports .14 .5
+right -- uv                               # ports .5 .5
+right -- yz                               # ports .86 .5

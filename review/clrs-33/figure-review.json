@@ -1,0 +1,25 @@
+{
+  "page": "http://127.0.0.1:5197/clrs/33-machine-learning-algorithms",
+  "subpath": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/33-machine-learning-algorithms",
+  "rebuild": "python3 scripts/render-approximation-figures.py 33",
+  "live_checks": "real-page-checks.json",
+  "page_context": "chapter-{320,1280}-{light,dark}.png",
+  "figures": {
+    "33-lloyd-fixed-point.svg": {
+      "action": "静态重画",
+      "observation": "两行的 1、2、3、6 完全对齐；点 3 到 1.5、4.5 同距留右，另一划分的质心是 2、6，代价 5 与 2 不是连续轮次。",
+      "proof": "lloyd-fixed-point-{320,1280}-{light,dark}.png"
+    },
+    "33-vote-discount.svg": {
+      "action": "改表",
+      "observation": "E₁、E₂、E₃ 始终占同一列。第 4 轮 E₁、E₃ 报 1 才被减半，E₂ 报 0 保留 1/4；总权 7/4→1。",
+      "proof": "vote-discount-{320,1280}-{light,dark}.png",
+      "tallies": "vote-totals-{320,1280}-{light,dark}.png"
+    },
+    "33-gradient-average.svg": {
+      "action": "改表",
+      "observation": "四个更新前起点的和 6.375；末点 2.8125 单列不计，返回 6.375÷4=1.59375。",
+      "proof": "gradient-average-{320,1280}-{light,dark}.png"
+    }
+  }
+}

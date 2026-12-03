@@ -1,23 +1,30 @@
 # 割的一侧只有 a、b；换掉跨割的 b–c 而不是割内的 a–b，代价不变。
 ...@reading-style
 
-grid-rows: 2
-grid-columns: 4
-horizontal-gap: 34
-vertical-gap: 62
-classes.point: {shape: circle; width: 44; height: 44; style: {font-size: 22; bold: true}}
-classes.path_edge: {style: {font-size: 21; stroke-width: 2; italic: false}}
-a: a {class: point; style.double-border: true}
-gap1: {class: spacer}
-gap2: {class: spacer}
-b: b {class: point; style.double-border: true}
-h: h {class: point}
-g: g {class: point}
-f: f {class: point}
-c: c {class: point}
-a -- b: 4 {class: path_edge}
-b -- c: 8 {class: path_edge; style.stroke-width: 4}
-c -- f: 4 {class: path_edge}
-f -- g: 2 {class: path_edge}
-g -- h: 1 {class: path_edge}
-a -- h: 8 {class: path_edge; style: {stroke-width: 3; stroke-dash: 5}}
+vars: {d2-config: {layout-engine: tala}}
+classes: {
+  key: {shape: circle; width: 40; height: 40; label.near: center-center; style: {font-size: 20; bold: true}}
+  label: {shape: text; label.near: center-left; style: {font-size: 18; bold: true}}
+  edge: {style: {font-size: 18; stroke-width: 2; italic: false}}
+}
+inside: "割内　S = {a, b}" {class: label; left: 63; top: 0}
+a: a {class: key; left: 30; top: 42; style.double-border: true}
+b: b {class: key; left: 207; top: 42; style.double-border: true}
+cut: "┄┄┄┄┄┄┄　割　┄┄┄┄┄┄┄" {class: label; left: 4; top: 109; width: 263; height: 22; style.font-size: 17}
+h: h {class: key; left: 30; top: 186}
+c: c {class: key; left: 207; top: 186}
+g: g {class: key; left: 30; top: 269}
+f: f {class: key; left: 207; top: 269}
+a -- b: {class: edge}
+b -- c: {class: edge; style.stroke-width: 4}
+c -- f: {class: edge}
+f -- g: {class: edge}
+g -- h: {class: edge}
+a -- h: {class: edge; style: {stroke-width: 3; stroke-dash: 5}}
+keep: "4 · 保留" {class: label; left: 103; top: 37}
+add: "加 8" {class: label; left: 62; top: 148}
+remove: "删 8" {class: label; left: 172; top: 148}
+hg: "1" {class: label; left: 62; top: 237}
+cf: "4" {class: label; left: 206; top: 237}
+gf: "2" {class: label; left: 131; top: 263}
+scope: "只画交换环；未画 b–h = 11。" {class: label; left: 9; top: 331; style.font-size: 16}

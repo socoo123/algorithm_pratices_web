@@ -1,17 +1,17 @@
-# 插 Q 前先分裂 RSTUV；T 成为父页的分隔键，不再留在叶中。
-...@reading-style
-vars: {d2-config: {layout-engine: tala}}
-classes: {
-  title: {shape: text; width: 150; height: 30; label.near: center-center; style: {font-size: 21; bold: true}}
-  page: {height: 36; label.near: center-center; style: {font-size: 22; border-radius: 4; stroke-width: 1}}
-}
-before: 分裂前 {class: title; left: 0; top: 0}
-after: T 上移后 {class: title; left: 174; top: 0}
-parent: G M P X {class: page; width: 107; left: 22; top: 48}
-full: R S T U V {class: [page; focus]; width: 127; left: 12; top: 120}
-raised: G M P T X {class: [page; focus]; width: 132; left: 183; top: 48}
-lo: R S {class: page; width: 62; left: 172; top: 120}
-hi: U V {class: page; width: 62; left: 265; top: 120}
-parent -- full
-raised -- lo
-raised -- hi
+# 局部：满叶位于父键 P、X 之间。Q 留在页外；先提升第 3 键 T。
+...@18-page-style
+head1: ① 分裂前 · t = 3 {class: headline; left: 0; top: 0}
+wait1: 待插入：Q {class: caption; left: 3; top: 42}
+parent: G M P X {class: page; width: 118; left: 53; top: 94}
+full: R S T U V {class: [page; focus]; width: 136; left: 66; top: 210}
+rise: 提升 T {class: caption; left: 146; top: 157}
+full -> parent: {class: transfer}          # ports .495 .686
+range: 满叶：P < R S T U V < X {class: caption; left: 3; top: 267}
+head2: ② 分裂后 · Q 仍在页外 {class: headline; left: 290; top: 0}
+other: 只展开 P 与 X 之间的叶页 {class: caption; left: 293; top: 42}
+raised: G M P T X {class: [page; focus]; width: 152; left: 315; top: 94}
+lo: R S {class: [page; focus]; width: 61; left: 335; top: 210}
+hi: U V {class: page; width: 61; left: 445; top: 210}
+raised -- lo                              # ports .58 .5
+raised -- hi                              # ports .704 .5
+next: Q < T，下一步才进左半 {class: caption; left: 293; top: 267}

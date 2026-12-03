@@ -1,10 +1,22 @@
 # 两个各容许两条边的子路径，在顶点 4 拼成至多四条边的候选。
 ...@reading-style
 
-grid-rows: 1
-grid-gap: 92
-a: 1 {class: stop}
-d: 4 {class: stop; style.double-border: true}
-b: 2 {class: stop}
-a -> d: 2 {class: distance}
-d -> b: −1 {class: distance}
+grid-columns: 1
+vertical-gap: 8
+first: "┌─ L₂[1,4] · 至多 2 边 ─┐" {class: heading}
+legs: {
+  class: group; grid-columns: 2; grid-rows: 3; horizontal-gap: 72; vertical-gap: 66
+  one: 1 {class: stop}
+  join: "接点 →" {class: note}
+  two: 2 {class: stop}
+  five: 5 {class: stop}
+  four: 4 {class: stop; style.double-border: true}
+  three: 3 {class: stop}
+  one -> five: −4 {class: distance}
+  five -> four: 6 {class: distance}
+  four -> three: −5 {class: distance}
+  three -> two: 4 {class: distance}
+}
+second: "└─ L₂[4,2] · 至多 2 边 ─┘" {class: heading}
+subtotals: "上段 −4 + 6 = 2　│　下段 −5 + 4 = −1" {class: note}
+result: "L₄[1,2] = 2 + (−1) = 1" {class: math}

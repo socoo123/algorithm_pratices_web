@@ -1,33 +1,43 @@
-# 三个互异键的六种原下标次序必须走到不同的叶；粗框给出输入 (6,8,5) 的路径。
+# 三次判断 ≤、>、> 给出原下标 3,1,2；节点名始终指输入中的位置。
 ...@reading-style
-direction: down
+vars: {d2-config: {layout-engine: tala; pad: 6}}
 classes: {
-  test: {width: 72; height: 42; style: {font-size: 20; border-radius: 8}}
-  order: {width: 96; height: 42; style: {font-size: 20}}
+  key: {width: 58; height: 32; label.near: center-center; style: {font-size: 19; border-radius: 6}}
+  subtree: {width: 76; height: 33; label.near: center-center; style: {font-size: 19; fill: transparent}}
+  branch: {style.stroke-width: 1}
+  trace: {style.stroke-width: 3}
+  sign: {shape: text; style: {font-size: 18; bold: true}}
+  guide: {shape: text; style: {font-size: 17}}
 }
-root: "1 : 2" {class: [test; focus]}
-le_branch: "2 : 3" {class: [test; focus]}
-gt_branch: "1 : 3" {class: test}
-left_test: "1 : 3" {class: [test; focus]}
-right_test: "2 : 3" {class: test}
-abc: "⟨1,2,3⟩" {class: order}
-acb: "⟨1,3,2⟩" {class: order}
-cab: "⟨3,1,2⟩" {class: [order; focus]}
-bac: "⟨2,1,3⟩" {class: order}
-bca: "⟨2,3,1⟩" {class: order}
-cba: "⟨3,2,1⟩" {class: order}
-root -> le_branch: "≤"
-root -> gt_branch: ">"
-le_branch -> abc: "≤"
-le_branch -> left_test: ">"
-left_test -> acb: "≤"
-left_test -> cab: ">"
-gt_branch -> bac: "≤"
-gt_branch -> right_test: ">"
-right_test -> bca: "≤"
-right_test -> cba: ">"
-
-(* -> *)[*].style.font-size: 22
-(root -> le_branch)[0].style.stroke-width: 4
-(le_branch -> left_test)[0].style.stroke-width: 4
-(left_test -> cab)[0].style.stroke-width: 4
+root: "1 : 2" {class: [key; focus]; left: 216; top: 0}
+le: "2 : 3" {class: [key; focus]; left: 90; top: 82}
+gt: "1 : 3" {class: key; left: 342; top: 82}
+l2: "1 : 3" {class: [key; focus]; left: 139; top: 165}
+r2: "2 : 3" {class: key; left: 391; top: 165}
+abc: "⟨1,2,3⟩" {class: subtree; left: 0; top: 165}
+acb: "⟨1,3,2⟩" {class: subtree; left: 84; top: 247}
+cab: "⟨3,1,2⟩" {class: [subtree; focus]; left: 168; top: 247}
+bac: "⟨2,1,3⟩" {class: subtree; left: 252; top: 165}
+bca: "⟨2,3,1⟩" {class: subtree; left: 336; top: 247}
+cba: "⟨3,2,1⟩" {class: subtree; left: 420; top: 247}
+root -- le: {class: trace}
+root -- gt: {class: branch}
+le -- abc: {class: branch}
+le -- l2: {class: trace}
+l2 -- acb: {class: branch}
+l2 -- cab: {class: trace}
+gt -- bac: {class: branch}
+gt -- r2: {class: branch}
+r2 -- bca: {class: branch}
+r2 -- cba: {class: branch}
+a: ≤ {class: sign; left: 157; top: 37}
+b: ">" {class: sign; left: 309; top: 37}
+c: ≤ {class: sign; left: 59; top: 123}
+d: ">" {class: sign; left: 148; top: 120}
+e: ≤ {class: sign; left: 118; top: 205}
+f: ">" {class: sign; left: 192; top: 204}
+g: ≤ {class: sign; left: 311; top: 123}
+h: ">" {class: sign; left: 400; top: 120}
+i: ≤ {class: sign; left: 370; top: 205}
+j: ">" {class: sign; left: 444; top: 204}
+legend: "粗线：输入 6,8,5　｜　叶子：按原下标取数" {class: guide; left: 49; top: 297}

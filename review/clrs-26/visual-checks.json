@@ -1,0 +1,74 @@
+{
+ "page": "http://127.0.0.1:5197/clrs/26-parallel-algorithms",
+ "subpath": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/26-parallel-algorithms",
+ "plates": {
+  "fib-span": [
+   [
+    320,
+    "light",
+    260.421875
+   ],
+   [
+    320,
+    "dark",
+    260.421875
+   ],
+   [
+    1280,
+    "light",
+    383
+   ],
+   [
+    1280,
+    "dark",
+    383
+   ]
+  ],
+  "matrix-destinations": [
+   [
+    320,
+    "light",
+    260.421875
+   ],
+   [
+    320,
+    "dark",
+    260.421875
+   ],
+   [
+    1280,
+    "light",
+    351
+   ],
+   [
+    1280,
+    "dark",
+    351
+   ]
+  ],
+  "merge-split": [
+   [
+    320,
+    "light",
+    260.421875
+   ],
+   [
+    320,
+    "dark",
+    260.421875
+   ],
+   [
+    1280,
+    "light",
+    332
+   ],
+   [
+    1280,
+    "dark",
+    332
+   ]
+  ]
+ },
+ "states": [],
+ "subpath_static_assets": "320/1280 light/dark decoded"
+}

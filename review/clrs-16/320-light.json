@@ -1,0 +1,42 @@
+{
+  "queue-transfer": "操作 3先搬栈顶 2\n4 / 10 · 演示中\n出队发现 out 为空：先弹出 in 顶的 2，压入 out。此时不能返回 2，in 里还有更早的 1。",
+  "16-table-growth.svg": {
+    "width": 260.40625,
+    "height": 181.765625,
+    "src": "http://127.0.0.1:5197/clrs/figures/16-table-growth.svg"
+  },
+  "16-table-shrink.svg": {
+    "width": 260.421875,
+    "height": 181.3125,
+    "src": "http://127.0.0.1:5197/clrs/figures/16-table-shrink.svg"
+  },
+  "16-queue-transfer.svg": {
+    "width": 260.421875,
+    "height": 322.0625,
+    "src": "http://127.0.0.1:5197/clrs/figures/16-queue-transfer.svg"
+  },
+  "table": {
+    "w": 260,
+    "parent": 260,
+    "rows": [
+      [
+        "位串",
+        "翻转",
+        "Φ",
+        "收费"
+      ],
+      [
+        "普通进位 0111 → 1000",
+        "4",
+        "3→1",
+        "2"
+      ],
+      [
+        "回绕 1111 → 0000",
+        "4",
+        "4→0",
+        "0"
+      ]
+    ]
+  }
+}

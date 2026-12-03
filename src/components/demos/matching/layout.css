@@ -1,0 +1,6 @@
+.clrs-demo[data-demo-id="unit-matching"] canvas { max-width: 38rem; height: 320px; }
+.clrs-demo[data-demo-id="tight-frontier"] canvas { max-width: 47rem; height: 280px; }
+.clrs-demo[data-demo-id="mtf-inversions"] canvas { max-width: 35rem; height: 248px; }
+@container clrs-demo (max-width: 529px) {
+  .clrs-demo[data-demo-id="tight-frontier"] canvas { height: 385px; }
+}

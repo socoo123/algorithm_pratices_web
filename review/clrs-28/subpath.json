@@ -1,0 +1,10 @@
+{
+  "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/28-matrix-operations#lup-row-history",
+  "end_home": "起点在原方程中找主元\n1 / 8 · 原方程\nπ[i] 是位置 i 当前装的原行号。第一列的 2、3、5、−1 中，绝对值最大的是原行 3 的 5。",
+  "plates": [
+    "28-permuted-rows.svg",
+    "28-lup-row-history.svg",
+    "28-inverse-product.svg",
+    "28-fit-residual.svg"
+  ]
+}

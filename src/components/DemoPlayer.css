@@ -1,0 +1,172 @@
+.clrs-demo {
+  container: clrs-demo / inline-size;
+  min-inline-size: 0;
+  color: var(--theme-fg);
+}
+
+.clrs-demo__figure {
+  margin: 1.8rem 0 0;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--theme-border);
+}
+
+.clrs-demo__heading {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: .25rem .85rem;
+  line-height: 1.45;
+}
+
+.clrs-demo__heading strong {
+  font-size: clamp(1.1rem, 3.6cqi, 1.4rem);
+  font-weight: 650;
+}
+
+.clrs-demo__number {
+  color: var(--ui-accent);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.clrs-demo__legend,
+.clrs-demo__step {
+  color: var(--ui-muted);
+  font-size: .83rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.clrs-demo__canvas {
+  display: block;
+  width: 100%;
+  max-width: 38rem;
+  height: clamp(270px, 66cqi, 352px);
+  margin: .6rem auto .25rem;
+}
+
+.clrs-demo__bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+  padding-block-start: .7rem;
+  border-block-start: 1px solid var(--theme-border);
+}
+
+.clrs-demo__bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-block-size: 2.4rem;
+  padding: .25rem .8rem;
+  border: 1px solid var(--theme-border);
+  border-radius: .35rem;
+  color: var(--theme-fg);
+  background: var(--ui-surface);
+  font: inherit;
+  font-size: .93rem;
+  font-weight: 550;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.clrs-demo__bar .clrs-demo__play {
+  color: var(--ui-accent);
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+}
+
+.clrs-demo__motion { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .clrs-demo__motion {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .7rem;
+    color: var(--ui-muted);
+    font-size: .875rem;
+  }
+}
+
+.clrs-demo__bar .clrs-demo__reset {
+  border-color: transparent;
+  color: var(--ui-muted);
+}
+
+.clrs-demo__bar button:enabled:hover {
+  color: var(--ui-accent);
+  border-color: var(--ui-accent);
+}
+
+.clrs-demo__bar button:disabled {
+  opacity: .48;
+  cursor: default;
+}
+
+.clrs-demo :is(canvas, button, summary):focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 3px;
+}
+
+.clrs-demo__caption {
+  margin-block: .95rem .65rem;
+  max-inline-size: 70ch;
+  font-size: .98rem;
+  line-height: 1.65;
+  color: var(--theme-prose);
+}
+
+.clrs-demo__caption-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+  margin-block-end: .18rem;
+}
+
+.clrs-demo__caption-line strong {
+  color: var(--theme-fg);
+  font-size: 1.04rem;
+}
+
+.clrs-demo__part {
+  margin-inline-end: .55em;
+  color: var(--ui-accent);
+}
+
+.clrs-demo__fallback {
+  margin-block-end: 1.8rem;
+  padding-block-end: .7rem;
+  border-block-end: 1px solid var(--theme-border);
+}
+
+.clrs-demo__fallback > summary {
+  width: fit-content;
+  padding-block: .35rem;
+  color: var(--ui-accent);
+  font-size: .9rem;
+  cursor: pointer;
+}
+
+.clrs-demo__fallback > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+@container clrs-demo (max-width: 24rem) {
+  .clrs-demo__heading { grid-template-columns: 1fr auto; }
+  .clrs-demo__heading strong { grid-row: 2; grid-column: 1 / -1; }
+  .clrs-demo__legend { grid-row: 1; grid-column: 2; }
+  .clrs-demo__bar { gap: .25rem; }
+  .clrs-demo__bar button { gap: .25rem; min-inline-size: 2.75rem; padding-inline: .3rem; font-size: .88rem; }
+  /* Reserve the four-character replay label's width even while showing “暂停”. */
+  .clrs-demo__bar .clrs-demo__play { min-inline-size: 5.6rem; }
+  .clrs-demo__caption-line { column-gap: .65rem; }
+}
+
+@media (pointer: coarse) {
+  .clrs-demo__bar button { min-block-size: 44px; }
+}

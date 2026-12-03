@@ -1,0 +1,48 @@
+{
+  "status": "A live merge paused when the borrow article link was clicked; its pixels stayed frozen for 450ms.",
+  "pointer_origin_and_tip": {
+    "old_root": [
+      [
+        [
+          51,
+          68
+        ],
+        [
+          391.72,
+          68
+        ]
+      ]
+    ],
+    "halfway": [
+      [
+        [
+          51,
+          68
+        ],
+        [
+          362.73,
+          98.63
+        ]
+      ]
+    ],
+    "new_root": [
+      [
+        [
+          51,
+          68
+        ],
+        [
+          313.18,
+          151
+        ]
+      ]
+    ]
+  },
+  "all_leaf_keys_unchanged_while_switching": true,
+  "borrow_before_C_lands": [
+    "叶 1 · 2→3 键",
+    "叶 2 · 3 键",
+    "叶 3：N O       叶 4：Q R S",
+    "叶 5：U V       叶 6：Y Z"
+  ]
+}

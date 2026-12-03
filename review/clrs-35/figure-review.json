@@ -1,0 +1,65 @@
+{
+  "page": "http://127.0.0.1:5197/clrs/35-approximation-algorithms",
+  "subpath": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/35-approximation-algorithms",
+  "rebuild": "python3 scripts/render-approximation-figures.py 35",
+  "live_checks": "real-page-checks.json",
+  "page_context": "chapter-{320,1280}-{light,dark}.png",
+  "figures": {
+    "35-matching-cover.svg": {
+      "action": "保留",
+      "observation": "三条粗边 bc、ef、dg 的端点互异，八条边齐；6 点解和 {b,d,e} 的 3 点最优覆盖均可在同图核查。",
+      "proof": "matching-cover-{320,1280}-{light,dark}.png"
+    },
+    "35-tsp-preorder.svg": {
+      "action": "分步演示",
+      "observation": "固定八个欧氏格点。闭合 W 每条树边两次；c-b-h→c-h、h-b-a-d→h-d 分别约 2.236≤3.650、4.123≤6.236。还替换 f-e-g 与 g-e-d-a；H=abchdefga，回到 a，约 19.074≤23.786。",
+      "proof": "tsp-preorder-motion-{320,1280}-{light,dark}.png",
+      "entry": "http://127.0.0.1:5197/clrs/35-approximation-algorithms#tsp-preorder",
+      "media": "public/clrs/media/35-tsp-preorder.mp4",
+      "stops": [
+        1,
+        2,
+        3,
+        4,
+        7
+      ],
+      "stop_proof": "tsp-preorder-sNN-{320,1280}-{light,dark}.png",
+      "fallback": "tsp-preorder-fallback-{320,1280}-{light,dark}.png",
+      "opened_mp4": "tsp-preorder-mp4-{320,1280}.png",
+      "recorded_final": "tsp-preorder-mp4-final.png"
+    },
+    "35-set-gains.svg": {
+      "action": "保留",
+      "observation": "12 点按原四行三列排；S₄ 首盖 7、8、11，10·S₃ 单独粗框，须作第四次选择。",
+      "proof": "set-gains-{320,1280}-{light,dark}.png"
+    },
+    "35-lp-triangle.svg": {
+      "action": "静态重画",
+      "observation": "三条直边旁顶点分别标 w=2、3、3 与 x=½；分数费用 4，含等号舍入 8，整数最优 5。",
+      "proof": "lp-triangle-{320,1280}-{light,dark}.png"
+    },
+    "35-trim-witness.svg": {
+      "action": "分步演示",
+      "observation": "每轮归并 M→修剪 R→截断 L。在 [104,102,201,101] 上，第 2 轮先生成 206 再修剪 104；第 3 轮 TRIM 留 407、以 201 代表 206，随后截掉 407；第 4 轮仅从 L₃ 生成 302，307 未进入候选，404 因超限删。",
+      "proof": "trim-witness-motion-{320,1280}-{light,dark}.png",
+      "entry": "http://127.0.0.1:5197/clrs/35-approximation-algorithms#trim-witness",
+      "media": "public/clrs/media/35-trim-witness.mp4",
+      "stops": [
+        1,
+        3,
+        5,
+        6,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "stop_proof": "trim-witness-sNN-{320,1280}-{light,dark}.png",
+      "fallback": "trim-witness-fallback-{320,1280}-{light,dark}.png",
+      "opened_mp4": "trim-witness-mp4-{320,1280}.png",
+      "recorded_final": "trim-witness-mp4-final.png"
+    }
+  }
+}

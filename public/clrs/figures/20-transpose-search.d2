@@ -1,0 +1,10 @@
+# Same eight sites as figure 5. Only arrows change; both directions and h's loop survive.
+...@reading-style
+grid-rows: 2
+grid-columns: 4
+horizontal-gap: 27
+vertical-gap: 52
+classes.vertex: {shape: circle; width: 40; height: 40; style: {font-size: 23; bold: true; stroke-width: 2}}
+a: a {class: vertex}; b: b {class: vertex}; c: c {class: vertex}; d: d {class: vertex}
+e: e {class: vertex}; f: f {class: vertex}; g: g {class: vertex}; h: "h ↺" {class: vertex; width: 54; height: 54}
+b -> a; e -> b; a -> e; c -> b; f -> b; f -> e; c <-> d; g -> c; h -> d; f <-> g; h -> g

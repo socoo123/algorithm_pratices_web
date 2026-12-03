@@ -1,10 +1,10 @@
 # Two first-piece choices consult the same optimum for a remaining length of two.
 ...@reading-style
-direction: right
-classes.rod: {width: 86; height: 42; style.font-size: 21}
-four: "r₄ = 10" {class: rod}
-three: "r₃ = 8" {class: rod}
-two: "r₂ = 5" {class: [rod; focus]}
+vars: {d2-config: {layout-engine: tala}}
+classes.rod: {width: 88; height: 40; label.near: center-center; style.font-size: 23}
+four: "r₄ = 10" {class: rod; left: 0; top: 0}
+three: "r₃ = 8" {class: rod; left: 145; top: 0}
+two: "r₂ = 5" {class: [rod; focus]; left: 72; top: 92}
 four -> three
 three -> two
 four -> two

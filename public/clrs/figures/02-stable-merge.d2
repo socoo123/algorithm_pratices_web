@@ -1,0 +1,13 @@
+# 两个 2 的来源不同。右段耗尽后，只抄左段尾部，不再比较。
+...@reading-style
+grid-columns: 1
+vertical-gap: 7
+vars: {row: {class: [group; strip]; *.class: cell; *.width: 43; *.height: 34; *.style.font-size: 20}}
+left_run: "左 L" {class: note}
+l: { ...${row}; a: 2左 {style.stroke-width: 3}; b: 4; c: 6; d: 7 }
+right_run: "右 R：先取 1，露出 2右" {class: note}
+r: { ...${row}; a: 1; b: 2右 {style.stroke-width: 3}; c: 3; d: 5 }
+tie: "打平取左，A[9..11]" {class: note}
+start: { ...${row}; a: 1; b: 2左 {style.stroke-width: 3}; c: 2右 }
+tail: "右 5 写入后，R 已尽" {class: note}
+rest: "A[15..16] 顺抄左 6、7" {class: note}

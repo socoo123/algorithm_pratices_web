@@ -229,6 +229,17 @@ button, summary, select { cursor: pointer; }
   text-align: center;
 }
 
+/* These opt-in plates can stack vertically without the general image height cap. */
+.tree-plate img {
+  max-width: 100%;
+  max-height: none;
+  height: auto;
+}
+.clrs-demo-anchor { scroll-margin-top: 7rem; }
+@media (max-width: 48rem) {
+  .clrs-demo-anchor { scroll-margin-top: 1rem; }
+}
+
 .prose-solution a {
   color: var(--theme-link);
   text-decoration-line: underline;

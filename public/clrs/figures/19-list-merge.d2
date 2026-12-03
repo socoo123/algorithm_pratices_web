@@ -1,23 +1,22 @@
 # 长度 3 的链接到长度 4 的链尾，只改 f、g、d 三个成员的集合回指。
 ...@reading-style
-grid-columns: 1
-vertical-gap: 6
+vars: {d2-config: {layout-engine: tala}}
 classes: {
-  member: {width: 36; height: 38; style: {font-size: 24; stroke-width: 1}}
-  arrow: {shape: text; width: 24; height: 32; style.font-size: 22}
+  label: {shape: text; label.near: center-left; style: {font-size: 19; bold: true}}
+  member: {width: 44; height: 55; style: {font-size: 18; stroke-width: 1}}
+  changed: {width: 68; height: 60; style: {font-size: 17; stroke-width: 3}}
+  next: {shape: text; style.font-size: 19}
 }
-small_label: "S₁ · 长度 3" {class: heading}
-small: {
-  class: [group; strip]
-  f: f {class: member}; n1: → {class: arrow}; g: g {class: member}; n2: → {class: arrow}; d: d {class: member}
-}
-large_label: "S₂ · 长度 4" {class: heading}
-large: {
-  class: [group; strip]
-  c: c {class: member}; n1: → {class: arrow}; h: h {class: member}; n2: → {class: arrow}; e: e {class: member}; n3: → {class: arrow}; b: b {class: member}
-}
-after_label: "合并后 · S₂ 保留，长度 7" {class: heading}
-after: {
-  class: [group; strip]
-  c: c {class: member}; n1: → {class: arrow}; h: h {class: member}; n2: → {class: arrow}; e: e {class: member}; n3: → {class: arrow}; b: b {class: member}; join: → {class: arrow}; f: f {class: [member; focus]}; n5: → {class: arrow}; g: g {class: [member; focus]}; n6: → {class: arrow}; d: d {class: [member; focus]}
-}
+keep: "长链　owner 不动" {class: label; left: 0; top: 0}
+c: "c\nS₂" {class: member; left: 0; top: 36}
+h: "h\nS₂" {class: member; left: 66; top: 36}
+e: "e\nS₂" {class: member; left: 132; top: 36}
+b: "b\nS₂" {class: member; left: 198; top: 36}
+n1: → {class: next; left: 46; top: 54}; n2: → {class: next; left: 112; top: 54}; n3: → {class: next; left: 178; top: 54}
+join: "接链　b.next：空 → f" {class: label; left: 0; top: 116}
+move: "短链　只改这三个 owner" {class: label; left: 0; top: 164}
+f: "f\nS₁→S₂" {class: changed; left: 0; top: 200}
+g: "g\nS₁→S₂" {class: changed; left: 88; top: 200}
+d: "d\nS₁→S₂" {class: changed; left: 176; top: 200}
+n4: → {class: next; left: 69; top: 221}; n5: → {class: next; left: 157; top: 221}
+tail: "S₂：head = c，tail = d，size = 7" {class: label; left: 0; top: 280; style.font-size: 16}

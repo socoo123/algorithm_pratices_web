@@ -1,0 +1,13 @@
+[data-demo-id='residual-cancellation'] canvas {
+  width: 100%;
+  max-width: 56rem;
+  height: 19.5rem;
+}
+
+@container (max-width: 42.49rem) {
+  [data-demo-id='residual-cancellation'] canvas { height: 26.5rem; }
+}
+
+@container (max-width: 29.99rem) {
+  [data-demo-id='residual-cancellation'] canvas { height: 23rem; }
+}

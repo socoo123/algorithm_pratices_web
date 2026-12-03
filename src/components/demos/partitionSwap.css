@@ -1,0 +1,4 @@
+[data-demo-id="partition-swap"] canvas {
+  max-width: 48rem;
+  height: clamp(238px, 43cqi, 286px);
+}

@@ -1,0 +1,14 @@
+{
+  "reduced": {
+    "directHashHolds": true,
+    "localOverrideRuns": true,
+    "uncheckDocksImmediately": true
+  },
+  "normal": {
+    "initialIdle": true,
+    "inlineLink": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/22-single-source-shortest-paths#dijkstra-relaxation",
+    "runningIntersectionRatio": 1.0,
+    "returnedToFinalWithoutRestart": true
+  },
+  "environment": "This entry run filters the Vite HMR websocket while other chapters are being edited; page, controls, HTTP assets and timers are unmodified."
+}

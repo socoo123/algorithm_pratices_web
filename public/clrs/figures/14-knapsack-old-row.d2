@@ -1,0 +1,14 @@
+# At w=4 the source is always slot 2: reverse order reads the old 0, forward order rereads its new 3.
+...@reading-style
+grid-columns: 1
+vertical-gap: 5
+classes: {
+  slot: {width: 42; height: 43; label.near: center-center; style.font-size: 21}
+  idx: {width: 42; height: 30; label.near: center-center; style: {font-size: 19; stroke-width: 0}}
+  read_slot: {style: {stroke-dash: 4; stroke-width: 3; bold: true}}
+}
+good_title: "倒扫 · 读旧 0，写 3" {class: heading}
+indices: {class: [group; strip]; *.class: idx; a: w0; b: w1; c: w2; d: w3; e: w4; f: w5}
+reverse: {class: [group; strip]; a: 0 {class: slot}; b: 0 {class: slot}; c: 0 {class: [slot; read_slot]}; d: 0 {class: slot}; e: 3 {class: [slot; focus]}; f: 3 {class: slot}}
+bad_title: "正扫 · 读新 3，误写 6" {class: heading}
+forward: {class: [group; strip]; a: 0 {class: slot}; b: 0 {class: slot}; c: 3 {class: [slot; read_slot]}; d: 3 {class: slot}; e: 6 {class: [slot; focus]}; f: 0 {class: slot}}

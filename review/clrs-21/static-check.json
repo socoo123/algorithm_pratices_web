@@ -1,0 +1,284 @@
+{
+  "page": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/21-minimum-spanning-trees",
+  "observed": "九点十四边、八条树边为 37；只画交换环，a–h 加 8、b–c 删 8、a–b 保留；g–i=6 闭环，g–h=1 在割外。",
+  "figures": {
+    "21-weighted-graph.svg": {
+      "asset": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/21-weighted-graph.svg",
+      "labels": [
+        "b",
+        "c",
+        "d",
+        "a",
+        "i",
+        "e",
+        "h",
+        "g",
+        "f",
+        "4",
+        "8",
+        "8",
+        "11",
+        "7",
+        "4",
+        "2",
+        "9",
+        "14",
+        "10",
+        "2",
+        "1",
+        "6",
+        "7"
+      ],
+      "edges": {
+        "ab": {
+          "path": "M 29.807808 78.605876 L 63.192192 34.394124",
+          "style": "stroke-width:4;",
+          "start": false,
+          "end": false,
+          "weight": "4"
+        },
+        "ah": {
+          "path": "M 28.903904 112.197062 L 64.096096 158.802938",
+          "style": "stroke-width:1;stroke-dasharray:4.000000,4.000000;",
+          "start": false,
+          "end": false,
+          "weight": "8"
+        },
+        "bc": {
+          "path": "M 97 18 L 113 18",
+          "style": "stroke-width:4;",
+          "start": false,
+          "end": false,
+          "weight": "8"
+        },
+        "bh": {
+          "path": "M 76 37.5 L 76 154.5",
+          "style": "stroke-width:1;stroke-dasharray:4.000000,4.000000;",
+          "start": false,
+          "end": false,
+          "weight": "11"
+        },
+        "cd": {
+          "path": "M 155 18 L 171 18",
+          "style": "stroke-width:4;",
+          "start": false,
+          "end": false,
+          "weight": "7"
+        },
+        "cf": {
+          "path": "M 142.017796 37.822072 L 183.982204 154.177928",
+          "style": "stroke-width:4;",
+          "start": false,
+          "end": false,
+          "weight": "4"
+        },
+        "ci": {
+          "path": "M 134 39 L 134 75",
+          "style": "stroke-width:4;",
+          "start": false,
+          "end": false,
+          "weight": "2"
+        },
+        "de": {
+          "path": "M 203.807808 35.394124 L 237.192192 79.605876",
+          "style": "stroke-width:4;",
+          "start": false,
+          "end": false,
+          "weight": "9"
+        },
+        "df": {
+          "path": "M 192 37.5 L 192 154.5",
+          "style": "stroke-width:1;stroke-dasharray:4.000000,4.000000;",
+          "start": false,
+          "end": false,
+          "weight": "14"
+        },
+        "ef": {
+          "path": "M 239.096096 112.197062 L 203.903904 158.802938",
+          "style": "stroke-width:1;stroke-dasharray:4.000000,4.000000;",
+          "start": false,
+          "end": false,
+          "weight": "10"
+        },
+        "fg": {
+          "path": "M 171 174 L 155 174",
+          "style": "stroke-width:4;",
+          "start": false,
+          "end": false,
+          "weight": "2"
+        },
+        "gh": {
+          "path": "M 113 174 L 97 174",
+          "style": "stroke-width:4;",
+          "start": false,
+          "end": false,
+          "weight": "1"
+        },
+        "gi": {
+          "path": "M 134 154.5 L 134 115.5",
+          "style": "stroke-width:1;stroke-dasharray:4.000000,4.000000;",
+          "start": false,
+          "end": false,
+          "weight": "6"
+        },
+        "hi": {
+          "path": "M 86.903904 157.802938 L 122.096096 111.197062",
+          "style": "stroke-width:1;stroke-dasharray:4.000000,4.000000;",
+          "start": false,
+          "end": false,
+          "weight": "7"
+        }
+      }
+    },
+    "21-cut-exchange.svg": {
+      "asset": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/21-cut-exchange.svg",
+      "labels": [
+        "割内　S = {a, b}",
+        "a",
+        "b",
+        "┄┄┄┄┄┄┄　割　┄┄┄┄┄┄┄",
+        "h",
+        "c",
+        "g",
+        "f",
+        "4 · 保留",
+        "加 8",
+        "删 8",
+        "1",
+        "4",
+        "2",
+        "只画交换环；未画 b–h = 11。"
+      ],
+      "edges": {
+        "ab": {
+          "path": "M 70.50 62.00 L 206.50 62.00",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "bc": {
+          "path": "M 227.00 82.50 L 227.00 185.50",
+          "style": "stroke-width:4;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "cf": {
+          "path": "M 227.00 226.50 L 227.00 268.50",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "fg": {
+          "path": "M 206.50 289.00 L 70.50 289.00",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "gh": {
+          "path": "M 50.00 268.50 L 50.00 226.50",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "ah": {
+          "path": "M 50.00 82.50 L 50.00 185.50",
+          "style": "stroke-width:3;stroke-dasharray:15.000000,14.583620;",
+          "start": false,
+          "end": false,
+          "weight": null
+        }
+      }
+    },
+    "21-kruskal-cycle.svg": {
+      "asset": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/21-kruskal-cycle.svg",
+      "labels": [
+        "i",
+        "c",
+        "g",
+        "f",
+        "2",
+        "4",
+        "2",
+        "6"
+      ],
+      "edges": {
+        "ic": {
+          "path": "M 66.5 32 L 147.5 32",
+          "style": "stroke-width:3;",
+          "start": false,
+          "end": false,
+          "weight": "2"
+        },
+        "cf": {
+          "path": "M 182 66.5 L 182 107.5",
+          "style": "stroke-width:3;",
+          "start": false,
+          "end": false,
+          "weight": "4"
+        },
+        "fg": {
+          "path": "M 147.5 142 L 66.5 142",
+          "style": "stroke-width:3;",
+          "start": false,
+          "end": false,
+          "weight": "2"
+        },
+        "gi": {
+          "path": "M 32 107.5 L 32 66.5",
+          "style": "stroke-width:3;stroke-dasharray:15.000000,14.583620;",
+          "start": false,
+          "end": false,
+          "weight": "6"
+        }
+      }
+    },
+    "21-prim-frontier.svg": {
+      "asset": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/21-prim-frontier.svg",
+      "labels": [
+        "i",
+        "h",
+        "f",
+        "g",
+        "7",
+        "6",
+        "2",
+        "1"
+      ],
+      "edges": {
+        "ih": {
+          "path": "M 66 32 L 156 32",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": "7"
+        },
+        "ig": {
+          "path": "M 59.610875 52.185361 L 162.389125 127.814639",
+          "style": "stroke-width:2;stroke-dasharray:10.000000,9.865639;",
+          "start": false,
+          "end": false,
+          "weight": "6"
+        },
+        "fg": {
+          "path": "M 67 148 L 155 148",
+          "style": "stroke-width:4;",
+          "start": false,
+          "end": false,
+          "weight": "2"
+        },
+        "gh": {
+          "path": "M 190 114 L 190 66",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": "1"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+# Narrow view follows the entire example side; the unvisited subtree is summarized by its three leaves.
+...@reading-style
+vars: {d2-config: {layout-engine: tala; pad: 6}}
+classes: {
+  key: {width: 57; height: 30; label.near: center-center; style: {font-size: 19; border-radius: 6}}
+  subtree: {width: 75; height: 30; label.near: center-center; style: {font-size: 18; fill: transparent}}
+  trace: {style.stroke-width: 3}
+  branch: {style.stroke-width: 1}
+  note_small: {shape: text; style.font-size: 16}
+}
+root: "1 : 2" {class: [key; focus]; left: 120; top: 0}
+le: "2 : 3" {class: [key; focus]; left: 65; top: 55}
+other: "另三叶" {class: subtree; left: 181; top: 55; style.stroke-dash: 2}
+abc: "⟨1,2,3⟩" {class: subtree; left: 0; top: 114}
+l2: "1 : 3" {class: [key; focus]; left: 119; top: 114}
+acb: "⟨1,3,2⟩" {class: subtree; left: 57; top: 174}
+cab: "⟨3,1,2⟩" {class: [subtree; focus]; left: 165; top: 174}
+root -- le: {class: trace}
+root -- other: {class: branch}
+le -- abc: {class: branch}
+le -- l2: {class: trace}
+l2 -- acb: {class: branch}
+l2 -- cab: {class: trace}
+a: ≤ {class: note_small; left: 98; top: 25}
+b: ">" {class: note_small; left: 184; top: 24}
+c: ≤ {class: note_small; left: 42; top: 85}
+d: ">" {class: note_small; left: 124; top: 85}
+e: ≤ {class: note_small; left: 100; top: 144}
+f: ">" {class: note_small; left: 176; top: 144}
+legend: "粗线：6,8,5 → 原下标 ⟨3,1,2⟩" {class: note_small; left: 0; top: 218}
+right1: "根走 > 时，另三叶的原下标：" {class: note_small; left: 0; top: 247}
+right2: "⟨2,1,3⟩、⟨2,3,1⟩、⟨3,2,1⟩" {class: note_small; left: 0; top: 272}

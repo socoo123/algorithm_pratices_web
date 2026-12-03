@@ -1,0 +1,208 @@
+{
+  "chapter": 14,
+  "page": "http://127.0.0.1:5197/clrs/14-dynamic-programming",
+  "subpath": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/14-dynamic-programming",
+  "originalFigures": {
+    "14-rod-reuse.svg": "保留依赖；窄屏压成三角，r₄ 直接和经 r₃ 都到 r₂。",
+    "14-chain-split.svg": "保留 k=3 两个子积；窄屏分行标尺寸及 7875、3500，末乘 3750 合计 15125。",
+    "14-path-independence.svg": "静态重画：① q→s、② s→t、③ t→r，④ r→t 是接回旧段；②④ 到达双圈的同一 t。",
+    "14-lcs-alignment.svg": "保留输出证据：X(2,3,4,6)，Y(1,3,5,6)，分别连读 BCBA。",
+    "14-optimal-bst.svg": "静态重画：五个命中键、六个外部叶均在；深度 0..4 的实际路径 k₂→k₅→k₄→k₃→d₂ 有五次访问。"
+  },
+  "newMissingActions": [
+    "lcs-traceback",
+    "knapsack-old-row"
+  ],
+  "demos": {
+    "lcs-traceback": {
+      "page": "http://127.0.0.1:5197/clrs/14-dynamic-programming#lcs-traceback",
+      "recording": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/14-lcs-traceback.mp4",
+      "duration": 23.12,
+      "viewport": "1152×800",
+      "screens": {
+        "checkpoints": "lcs-traceback-checkpoints.png",
+        "mid": "lcs-traceback-mid-1280.png",
+        "openedVideo": "lcs-traceback-mp4-open.png",
+        "fallback": "lcs-traceback-no-canvas-320.png"
+      },
+      "controls": [
+        "chapter link",
+        "step",
+        "rewind",
+        "pause freeze",
+        "resume",
+        "end halt",
+        "reset",
+        "replay",
+        "reduce on/off",
+        "no canvas"
+      ],
+      "input": {
+        "X": "ABCBDAB",
+        "Y": "BDCABA"
+      },
+      "currentCells": [
+        [
+          7,
+          6
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "collected": [
+        "",
+        "",
+        "A",
+        "A",
+        "AB",
+        "AB",
+        "ABC",
+        "ABC",
+        "ABCB",
+        "ABCB"
+      ],
+      "readBack": "BCBA",
+      "midFrameCursor": {
+        "from": [
+          476,
+          244
+        ],
+        "paused": [
+          443.94,
+          225.44
+        ],
+        "to": [
+          419,
+          211
+        ]
+      }
+    },
+    "knapsack-old-row": {
+      "page": "http://127.0.0.1:5197/clrs/14-dynamic-programming#knapsack-old-row",
+      "recording": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/14-knapsack-old-row.mp4",
+      "duration": 20.68,
+      "viewport": "1152×800",
+      "screens": {
+        "checkpoints": "knapsack-old-row-checkpoints.png",
+        "mid": "knapsack-old-row-mid-1280.png",
+        "openedVideo": "knapsack-old-row-mp4-open.png",
+        "fallback": "knapsack-old-row-no-canvas-320.png"
+      },
+      "controls": [
+        "chapter link",
+        "step",
+        "rewind",
+        "pause freeze",
+        "resume",
+        "end halt",
+        "reset",
+        "replay",
+        "reduce on/off",
+        "no canvas"
+      ],
+      "input": {
+        "wt": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "val": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "W": 5
+      },
+      "beforeWritingSlot2": [
+        "0/R0",
+        "0/R0",
+        "0/R0",
+        "0/R0",
+        "3/R1",
+        "3/R1"
+      ],
+      "afterWritingSlot2": [
+        "0/R1",
+        "0/R1",
+        "3/R1",
+        "3/R1",
+        "3/R1",
+        "3/R1"
+      ],
+      "wrongOrder": [
+        "0/R1",
+        "0/R1",
+        "3/R1",
+        "3/R1",
+        "6/R1",
+        "0/R0"
+      ],
+      "secondItem": [
+        "0/R1",
+        "0/R1",
+        "3/R1",
+        "3/R1",
+        "3/R1",
+        "7/R2"
+      ],
+      "midDependencyX": [
+        268,
+        344.33,
+        412
+      ]
+    }
+  },
+  "originalEvidence": [
+    "before-320.png",
+    "before-1280.png"
+  ],
+  "finalEvidence": [
+    "320-light.png",
+    "320-dracula.png",
+    "1280-light.png",
+    "1280-dracula.png"
+  ],
+  "renderer": "python3 scripts/render-clrs-14-17-figures.py",
+  "notTested": "非 Chromium 引擎、整站构建与全书回归不在本章验收内。",
+  "straightEdges": {
+    "14-chain-split": 2,
+    "14-optimal-bst": 10
+  },
+  "result": "通过本章原输入、实页 320/1280 浅深及子路径。已实操停靠、键盘、回退/暂停/重播、减少动态、无画布；真实章节 MP4 均从子路径链接打开、播放并定位中帧。"
+}

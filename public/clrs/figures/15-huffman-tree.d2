@@ -1,21 +1,22 @@
 # 每个字符的码字是从根到叶所读的边标，最常见的 a 只需一位。
 ...@reading-style
 vars: {d2-config: {layout-engine: tala}}
+*.label.near: center-center
 classes: {
-  weight: {shape: circle; width: 42; height: 42; label.near: center-center; style: {font-size: 19; bold: true}}
-  symbol: {width: 58; height: 38; style: {font-size: 19; stroke-width: 2}}
+  key: {shape: circle; width: 42; height: 42; label.near: center-center; style: {font-size: 20; bold: true}}
+  subtree: {width: 58; height: 35; style: {font-size: 21; stroke-width: 2}}
 }
-root: "100" {class: weight; left: 74; top: 0}
-a: "a:45" {class: symbol; left: 5; top: 82}
-n55: "55" {class: weight; left: 141; top: 82}
-n25: "25" {class: weight; left: 64; top: 164}
-n30: "30" {class: weight; left: 220; top: 164}
-c: "c:12" {class: symbol; left: 12; top: 246}
-b: "b:13" {class: symbol; left: 88; top: 246}
-n14: "14" {class: weight; left: 176; top: 246}
-d: "d:16" {class: symbol; left: 250; top: 246}
-f: "f:5" {class: symbol; left: 124; top: 328}
-e: "e:9" {class: symbol; left: 204; top: 328}
+root: "100" {class: key; left: 74; top: 0}
+a: "a:45" {class: subtree; left: 5; top: 82}
+n55: "55" {class: key; left: 141; top: 82}
+n25: "25" {class: key; left: 64; top: 164}
+n30: "30" {class: key; left: 220; top: 164}
+c: "c:12" {class: subtree; left: 12; top: 246}
+b: "b:13" {class: subtree; left: 88; top: 246}
+n14: "14" {class: key; left: 176; top: 246}
+d: "d:16" {class: subtree; left: 250; top: 246}
+f: "f:5" {class: subtree; left: 124; top: 328}
+e: "e:9" {class: subtree; left: 204; top: 328}
 root -- a: "0"
 root -- n55: "1"
 n55 -- n25: "0"

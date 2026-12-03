@@ -1,0 +1,20 @@
+# Before the first dequeue can return 1, out is built bottom first: 2, then 1.
+...@reading-style
+vars: {d2-config: {layout-engine: tala}}
+*.label.near: center-center
+classes: {
+  name: {shape: text; width: 72; height: 25; style: {font-size: 21; bold: true}}
+  stage: {shape: text; width: 235; height: 28; style: {font-size: 22; bold: true}}
+  item: {width: 76; height: 33; style: {font-size: 23; bold: true}}
+  floor: {width: 91; height: 1; style.stroke-width: 2; label: ""}
+}
+s1: "① 先搬 2 · 花 2" {class: stage; left: 10; top: 0}
+first_in: "1" {class: item; left: 16; top: 53}
+first_out: "2" {class: [item; focus]; left: 153; top: 53}
+f1: {class: floor; left: 9; top: 90}; f2: {class: floor; left: 146; top: 90}
+in1: in {class: name; left: 19; top: 94}; out1: out {class: name; left: 156; top: 94}
+s2: "② 再搬 1 · 又花 2" {class: stage; left: 10; top: 148}
+second_top: "1" {class: [item; focus]; left: 153; top: 197}
+second_bottom: "2" {class: item; left: 153; top: 231}
+f3: {class: floor; left: 9; top: 268}; f4: {class: floor; left: 146; top: 268}
+in2: in {class: name; left: 19; top: 272}; out2: out {class: name; left: 156; top: 272}

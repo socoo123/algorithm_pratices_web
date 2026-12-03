@@ -1,0 +1,11 @@
+[data-demo-id='dijkstra-relaxation'] canvas {
+  width: 100%;
+  max-width: 52rem;
+  height: 21.5rem;
+}
+
+@container clrs-demo (max-width: 549.99px) {
+  [data-demo-id='dijkstra-relaxation'] canvas {
+    height: calc(min(103.85cqi, 332px) + 125px);
+  }
+}

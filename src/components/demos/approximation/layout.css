@@ -1,0 +1,5 @@
+[data-demo-id='tsp-preorder'] canvas { max-width: 48rem; height: 17.5rem; }
+[data-demo-id='trim-witness'] canvas { height: 21.8rem; }
+@container clrs-demo (max-width: 525px) {
+  [data-demo-id='tsp-preorder'] canvas { height: calc(min(80cqi - 35px, 195px) + 158px); }
+}

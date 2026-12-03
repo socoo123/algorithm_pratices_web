@@ -1,0 +1,5547 @@
+{
+  "gate": "CLRS V4 · interactive publication gate",
+  "status": "PASS",
+  "localCheckUtc": "2026-12-03T01:19:58+00:00",
+  "scope": "Interactive delivery, not the 116-figure disposition ledger. All current source bodies, independent expected original/new actions, the production reader and copied media; chapter 13 V1 reused without re-recording.",
+  "counts": {
+    "expectedOriginal": 21,
+    "expectedNew": 9,
+    "expectedTotal": 30,
+    "sourceChapters": 35,
+    "chapterRoutesWithDemos": 23,
+    "chapterRoutesWithoutDemos": 12,
+    "sourceMarkers": 30,
+    "sourceEndMarkers": 30,
+    "uniqueBodyIds": 30,
+    "bodyFragmentLinksToDemos": 35,
+    "literalPlayTextLinks": 33,
+    "idsWithExplicitPlayLink": 30,
+    "directMp4ReferenceOccurrences": 32,
+    "publicDistinctRecordings": 30,
+    "builtDistinctRecordings": 30,
+    "publicMp4Bytes": 11703808,
+    "byteIdenticalCopiedRecordings": 30,
+    "lazyModulesWithReaderAndProductionChunk": 30,
+    "matchingOriginalPassed": 21,
+    "matchingNewPassed": 9,
+    "productionRawMatchingSource": 35,
+    "devRootApiMatchingSource": 35,
+    "devSubpathServerApiMatchingSource": 35,
+    "packagedFallbacksVisibleWithMissingChunk": 30,
+    "passedDemos": 30
+  },
+  "sites": {
+    "developmentRoot": "http://127.0.0.1:5197/",
+    "developmentSubpath": "http://127.0.0.1:5198/algorithm_pratices_web/",
+    "isolatedProductionPreview": "http://127.0.0.1:5289/algorithm_pratices_web/ (temporary)"
+  },
+  "observationsBySite": {
+    "development": {
+      "browserChapters": 23,
+      "articlePass": 23,
+      "explicitTargetStartedAndPaused": 30,
+      "nativeVideosWithDecodedFramesAndTimeAdvance": 30,
+      "shortestObservedAdvanceSeconds": 0.2522,
+      "fewestDecodedFramesGained": 6,
+      "staticDisclosureRenderedAndImagesDecoded": 30,
+      "failedIds": [],
+      "allPass": true
+    },
+    "production": {
+      "browserChapters": 35,
+      "articlePass": 35,
+      "explicitTargetStartedAndPaused": 30,
+      "nativeVideosWithDecodedFramesAndTimeAdvance": 30,
+      "shortestObservedAdvanceSeconds": 0.2566,
+      "fewestDecodedFramesGained": 6,
+      "staticDisclosureRenderedAndImagesDecoded": 30,
+      "failedIds": [],
+      "allPass": true
+    }
+  },
+  "differences": {
+    "expectedFiguresVsFallback": {
+      "missing": [],
+      "extra": []
+    },
+    "bodyIdsVsModuleIds": {
+      "missing": [],
+      "extra": []
+    },
+    "pairedMediaVsAllBodyMedia": {
+      "missing": [],
+      "extra": []
+    },
+    "bodyMediaVsPublic": {
+      "missing": [],
+      "extra": []
+    },
+    "publicMediaVsBuild": {
+      "missing": [],
+      "extra": []
+    },
+    "indexSlugsVsBodies": {
+      "missing": [],
+      "extra": []
+    },
+    "bodyVsProductionRouteRaw": {
+      "missing": [],
+      "extra": []
+    },
+    "duplicateBodyIds": [],
+    "duplicatePairedMediaAcrossDemos": [],
+    "chapterOrIdOrMediaAtWrongFigure": [],
+    "staleSourceOrBrokenChapter": [],
+    "failedDeliveryIds": []
+  },
+  "commands": {
+    "temp": "TMP=$(mktemp -d /tmp/clrs-v4-pub.XXXXXX)",
+    "versions": {
+      "node": "v24.22.0",
+      "typescript": "5.8.3",
+      "vite": "6.4.3",
+      "playwrightPython": "1.65.2",
+      "headlessChrome": "158.0.8127.107"
+    },
+    "typecheck": {
+      "command": "node_modules/.bin/tsc -p \"$TMP/tsconfig.json\" --pretty false",
+      "tempConfig": "extends <repo>/tsconfig.app.json; include absolute src/vite-env.d.ts, src/pages/ClrsArticlePage.tsx, src/components/DemoPlayer.tsx, src/components/demos/**/*.ts and transitive imports; noEmit inherited",
+      "exit": 0,
+      "diagnostics": ""
+    },
+    "productionBundle": {
+      "command": "GITHUB_PAGES=true node_modules/.bin/vite build --manifest --outDir \"$TMP/site\"",
+      "exit": 0,
+      "transformedModules": 5343,
+      "warnings": [
+        "Fresh external outDir is not emptied by Vite.",
+        "Some chunks exceed the 500 kB size advisory."
+      ],
+      "pages404IdenticalToIndex": true,
+      "htmlSha256": "d6250b290bb1930068f4476dac3d1df35766439bfe93821352ea4ccf81de95b3",
+      "htmlAssetPaths": [
+        "/algorithm_pratices_web/favicon.svg",
+        "/algorithm_pratices_web/assets/index-B3V7_KVf.js",
+        "/algorithm_pratices_web/assets/index-DP846Qjx.css"
+      ],
+      "manifestSha256": "4bd245842850d5dab2d46cc089aa404a3ee5d11dbedcf3f32688ceaa20dd8940",
+      "reader": "assets/MarkdownArticle-DbxpTrPL.js",
+      "player": "assets/DemoPlayer-D-qaUedT.js"
+    },
+    "sourceAudit": {
+      "command": "node \"$TMP/source.mjs\"",
+      "method": "Parse Markdown bodies using remark-parse + remark-gfm (nested brackets included); read clrs-demo fences, actual fragment links, adjacent MP4 anchors and the fallback image/steps. Compare the 21 PLAN original step-figure keys and nine separately listed new actions to the chapter/ID/MP4 mapping. Index is read only. GET /api/clrs/{slug} from both dev servers, hash bytes, import the ClrsArticlePage dynamic ?raw entries from the built Vite manifest, hash their default UTF-8 strings, and independently require those chunks to have been fetched on actual production pages."
+    },
+    "browser": {
+      "command": "python3 \"$TMP/browser.py\"",
+      "previewCommand": "GITHUB_PAGES=true node_modules/.bin/vite preview --outDir \"$TMP/site\" --host 127.0.0.1 --port 5289 --strictPort",
+      "procedure": [
+        "Open each real route in fresh headless Chrome browser pages (1280x900, prefers-reduced-motion: no-preference); wait for article Markdown and compare wrapper IDs in order. Read actual anchor texts and resolved MP4 URLs.",
+        "For every demo, require the matching dynamically requested module, actual data-demo-id and visible canvas. Observe step 1 not running. Click the actual first in-article play link; require the hash, running target above step 1, other demos not running. Click Pause; open the static disclosure; require non-figure text and decode each image.",
+        "Open the rendered direct MP4 URL in its own native media document (not a synthetic player). Play muted, wait for requestVideoFrameCallback plus >=0.25 s of currentTime advance and an increase in getVideoPlaybackQuality().totalVideoFrames, then pause. No seeks or new recordings.",
+        "For the packaged fallback pass only, abort just that chapter’s expected demo JS chunk requests in a fresh browser context; check requests were actually blocked, no canvas mounted, and the independently rendered text/table/steps and decoded SVG are visible. No DOM or application state was rewritten."
+      ]
+    },
+    "protectedFileHashesBefore": {
+      "src/data/progress.json": "ab83e845da14fb30fcc19a21cc3a03a6a9d453c0107f4f65cf6dee31a5a6988e",
+      "src/data/clrs-index.json": "485f1450e27c80477043b70075dcaaef51c145c59814ad34f554e56cfeca08d9"
+    },
+    "protectedFileHashesAfter": {
+      "src/data/progress.json": "ab83e845da14fb30fcc19a21cc3a03a6a9d453c0107f4f65cf6dee31a5a6988e",
+      "src/data/clrs-index.json": "485f1450e27c80477043b70075dcaaef51c145c59814ad34f554e56cfeca08d9"
+    },
+    "reproduction": {
+      "preparation": "From repository root; use a fresh TMP and the existing dev servers on ports 5197/5198. Use the productionBundle.command and browser.previewCommand above; no deployment or prebuild needed. The original source/browser drivers were temporary. The following independent commands can reproduce the key observations without those drivers.",
+      "createTargetedConfig": "export TMP; node --input-type=module -e 'import fs from \"node:fs\"; import path from \"node:path\"; const abs=x=>path.resolve(x);fs.writeFileSync(process.env.TMP+\"/tsconfig.json\",JSON.stringify({extends:abs(\"tsconfig.app.json\"),include:[\"src/vite-env.d.ts\",\"src/pages/ClrsArticlePage.tsx\",\"src/components/DemoPlayer.tsx\",\"src/components/demos/**/*.ts\"].map(abs)}));' ",
+      "compareAllLoadedRawChapters": "node --input-type=module <<'NODE'\nimport fs from 'node:fs'; import {pathToFileURL} from 'node:url'; import {strict as assert} from 'node:assert';\nconst base=process.env.TMP+'/site/', manifest=JSON.parse(fs.readFileSync(base+'.vite/manifest.json')), route=manifest['src/pages/ClrsArticlePage.tsx'];\nfor(const k of route.dynamicImports.filter(k=>k.startsWith('content/clrs/'))){const p=k.split('?')[0],slug=p.split('/').pop().slice(0,-3),body=fs.readFileSync(p,'utf8'); assert.equal((await import(pathToFileURL(base+manifest[k].file))).default,body);for(const port of [5197,5198]){const r=await fetch(`http://127.0.0.1:${port}/api/clrs/${slug}`);assert.equal(r.status,200);assert.equal(await r.text(),body)}}\nNODE",
+      "exerciseAllProductionEntryAndMediaSamples": "python3 - <<'PY'\nimport json\nfrom pathlib import Path\nfrom playwright.sync_api import sync_playwright\nj=json.loads(Path('review/clrs-v4/publication.json').read_bytes()); base='http://127.0.0.1:5289/algorithm_pratices_web/'\nwith sync_playwright() as p:\n b=p.chromium.launch(channel='chrome'); ctx=b.new_context(viewport={'width':1280,'height':900}); pg=ctx.new_page()\n for d in j['demos']:\n  i=d['id']; pg.goto(base+d['route'].split('#')[0]); pg.locator(f'[data-demo-id=\"{i}\"] canvas').wait_for(); pg.wait_for_function('!document.querySelector(\"article [aria-busy=true]\")'); pg.locator(f'a[href=\"#{i}\"]').first.click(); pg.wait_for_function('(id)=>document.getElementById(id).querySelector(\"[data-demo-id]\").dataset.running===\"true\"',arg=i); src=pg.locator('a[href=\"'+d['media']['bodyHref']+'\"]').first.evaluate('a=>a.href'); r=pg.goto(src,wait_until='commit'); assert r.ok and r.headers['content-type'].startswith('video/mp4'); pg.locator('video').evaluate('async v=>{v.muted=true;await v.play()}'); pg.wait_for_function('(()=>{const v=document.querySelector(\"video\");return v.currentTime>.25&&v.getVideoPlaybackQuality().totalVideoFrames>1&&v.videoWidth>0&&!v.error})()'); print(i,pg.locator('video').evaluate('v=>[v.currentTime,v.videoWidth,v.videoHeight,v.getVideoPlaybackQuality().totalVideoFrames]'))\n b.close()\nPY"
+    }
+  },
+  "coverageLimits": [
+    "No public deployment, push, CI job, fresh dependency installation, previous checked-in dist test, or full npm build/prebuild/data regeneration. Local production bundle uses the actual Pages base and routing code; Vite preview uses an SPA rewrite, not the GitHub Pages CDN. The emitted 404.html is byte-identical to index.html.",
+    "No browser/OS/device matrix or end-to-end network fault suite. Local Chrome exercises every direct media URL on dev subpath and isolated production, not full-length replays, frame-by-frame algorithm correctness, all controls, or every duplicate entry link. Per-chapter acceptance covers those other checks separately.",
+    "The negative test covers a missing demo module with working JavaScript and Markdown, not no-JavaScript/SSR; no new per-chapter recording was made. Chapter 13 is the original V1 media. The root dev server is checked for body freshness only."
+  ],
+  "chapters": [
+    {
+      "chapter": "01",
+      "source": "content/clrs/01-role-of-algorithms.md",
+      "indexedWithContent": true,
+      "sourceSha256": "6651c6572891e934e91d51081c61bef06266d45e2f6ccac37de1bec18ccf3274",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/01-role-of-algorithms-BNWe2kYM.js",
+      "ids": [],
+      "sites": {
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "02",
+      "source": "content/clrs/02-getting-started.md",
+      "indexedWithContent": true,
+      "sourceSha256": "bb7c372d0f1051b84be4d4053b0e50c5ac45048cffc3cbb5dd9624cd991c563c",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/02-getting-started-1QCylhXv.js",
+      "ids": [
+        "insertion-hole",
+        "stable-merge"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "insertion-hole",
+            "stable-merge"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "insertion-hole",
+            "stable-merge"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "insertion-hole",
+            "stable-merge"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "03",
+      "source": "content/clrs/03-characterizing-running-times.md",
+      "indexedWithContent": true,
+      "sourceSha256": "1c028999fb249a9639f7022e4fe9783967224fae776ee310a7f546d0f318b05f",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/03-characterizing-running-times-dyMghZr1.js",
+      "ids": [],
+      "sites": {
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "04",
+      "source": "content/clrs/04-divide-and-conquer.md",
+      "indexedWithContent": true,
+      "sourceSha256": "ffe22b00846e934635e614666cd507401b21e992c421d8087903ce5033f31c16",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/04-divide-and-conquer-C32uOprM.js",
+      "ids": [],
+      "sites": {
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "05",
+      "source": "content/clrs/05-probabilistic-analysis.md",
+      "indexedWithContent": true,
+      "sourceSha256": "8193d88f685cd956f4f775f55ad35038448ed786b53124d4e9475a411c42b3d4",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/05-probabilistic-analysis-Dgc9DrJT.js",
+      "ids": [],
+      "sites": {
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "06",
+      "source": "content/clrs/06-heapsort.md",
+      "indexedWithContent": true,
+      "sourceSha256": "01263be35361c3323ca238e39101d537ab14b3f595904c013977507151773755",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/06-heapsort-BcATIf7X.js",
+      "ids": [
+        "heap-active-prefix",
+        "heap-increase-key"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "heap-active-prefix",
+            "heap-increase-key"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "heap-active-prefix",
+            "heap-increase-key"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "heap-active-prefix",
+            "heap-increase-key"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "07",
+      "source": "content/clrs/07-quicksort.md",
+      "indexedWithContent": true,
+      "sourceSha256": "2b7e5bf68a4ef0a26120767c918f5179c0e61f5fbc0ba612095bac52f5e49367",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/07-quicksort-D4qPIyfU.js",
+      "ids": [
+        "partition-swap",
+        "three-way-recheck"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "partition-swap",
+            "three-way-recheck"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "partition-swap",
+            "three-way-recheck"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "partition-swap",
+            "three-way-recheck"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "08",
+      "source": "content/clrs/08-sorting-in-linear-time.md",
+      "indexedWithContent": true,
+      "sourceSha256": "f1e9affbdf8a02b732de054b35d9de1c767d2f2e375410ac5bce5108a3dd5a86",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/08-sorting-in-linear-time-BYVnZSYw.js",
+      "ids": [
+        "counting-backfill"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "counting-backfill"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "counting-backfill"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "counting-backfill"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "09",
+      "source": "content/clrs/09-medians-and-order-statistics.md",
+      "indexedWithContent": true,
+      "sourceSha256": "c62e4384627fd9f69f3cde0ec9fd802f0ba762334c3d267a56b330a3a7520bc4",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/09-medians-and-order-statistics-D8RKzhDS.js",
+      "ids": [
+        "select-pivot-return"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "select-pivot-return"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "select-pivot-return"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "select-pivot-return"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "10",
+      "source": "content/clrs/10-elementary-data-structures.md",
+      "indexedWithContent": true,
+      "sourceSha256": "ebf443d92603c0ef0fe855c7c6bfc9cea63a81885cad48cd866c6c2301bed795",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/10-elementary-data-structures-DX05Rh0C.js",
+      "ids": [
+        "ring-queue"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "ring-queue"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "ring-queue"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "ring-queue"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "11",
+      "source": "content/clrs/11-hash-tables.md",
+      "indexedWithContent": true,
+      "sourceSha256": "7aeb9fe375fe34671e084b6ab63041288509c786501082742aed174092d17830",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/11-hash-tables-DKOfYbJi.js",
+      "ids": [
+        "linear-delete"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "linear-delete"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "linear-delete"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "linear-delete"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "12",
+      "source": "content/clrs/12-binary-search-trees.md",
+      "indexedWithContent": true,
+      "sourceSha256": "e10d2fa1d80b50fabcee5140e13bb8090418f12cfca20190827f5474b27ed3ba",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/12-binary-search-trees-BFXxCiiv.js",
+      "ids": [
+        "deep-successor"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "deep-successor"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "deep-successor"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "deep-successor"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "13",
+      "source": "content/clrs/13-red-black-trees.md",
+      "indexedWithContent": true,
+      "sourceSha256": "dfcc6ad9c60769d6b2fb6fb8faf3231508278757abada6cba4f94ed13e6ef559",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/13-red-black-trees-BHtA3gpO.js",
+      "ids": [
+        "rb-delete-repair"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "rb-delete-repair"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "rb-delete-repair"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "rb-delete-repair"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "14",
+      "source": "content/clrs/14-dynamic-programming.md",
+      "indexedWithContent": true,
+      "sourceSha256": "fab85b992db58924c30965b29d6af83717c4b12be4b8601c9cb24c2f70d84963",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/14-dynamic-programming-IYupZu0H.js",
+      "ids": [
+        "lcs-traceback",
+        "knapsack-old-row"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "lcs-traceback",
+            "knapsack-old-row"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "lcs-traceback",
+            "knapsack-old-row"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "lcs-traceback",
+            "knapsack-old-row"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "15",
+      "source": "content/clrs/15-greedy-algorithms.md",
+      "indexedWithContent": true,
+      "sourceSha256": "2355aedd5490bc0cbe5edbb1051af8ed509730b0375f474d9f05e40d5e2294d6",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/15-greedy-algorithms-Cin2-Mou.js",
+      "ids": [],
+      "sites": {
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "16",
+      "source": "content/clrs/16-amortized-analysis.md",
+      "indexedWithContent": true,
+      "sourceSha256": "32b63ec1299088373f1191c80123d528080ef168beb64be58e01bd8d80910c7b",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/16-amortized-analysis-D2vP7nex.js",
+      "ids": [
+        "queue-transfer"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "queue-transfer"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "queue-transfer"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "queue-transfer"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "17",
+      "source": "content/clrs/17-augmenting-data-structures.md",
+      "indexedWithContent": true,
+      "sourceSha256": "9e80f7db7c219da5d3516397f07b0ace05a8a7c80aea8f834cb8a6c79dce3cee",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/17-augmenting-data-structures-CfXokfdD.js",
+      "ids": [
+        "rotation-sizes"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "rotation-sizes"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "rotation-sizes"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "rotation-sizes"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "18",
+      "source": "content/clrs/18-b-trees.md",
+      "indexedWithContent": true,
+      "sourceSha256": "6fde220a656f1b02281efc46d9e4a5fd1677da9820a5e92b89a0976d7d18be9e",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/18-b-trees-DrunFtnT.js",
+      "ids": [
+        "b-tree-root-merge",
+        "b-tree-borrow-right"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "b-tree-root-merge",
+            "b-tree-borrow-right"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "b-tree-root-merge",
+            "b-tree-borrow-right"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "b-tree-root-merge",
+            "b-tree-borrow-right"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "19",
+      "source": "content/clrs/19-disjoint-sets.md",
+      "indexedWithContent": true,
+      "sourceSha256": "680b086e715fb9c8d1211e78dfdb63403f332ea6c87f2e6477352dc3a87a1047",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/19-disjoint-sets-U0p31VNQ.js",
+      "ids": [
+        "path-compression"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "path-compression"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "path-compression"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "path-compression"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "20",
+      "source": "content/clrs/20-elementary-graph-algorithms.md",
+      "indexedWithContent": true,
+      "sourceSha256": "fe69d1c45712fee04d1ab974afdd70bf647a315002195f4625d67af876dd9b18",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/20-elementary-graph-algorithms-bCsePEhT.js",
+      "ids": [
+        "transpose-search"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "transpose-search"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "transpose-search"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "transpose-search"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "21",
+      "source": "content/clrs/21-minimum-spanning-trees.md",
+      "indexedWithContent": true,
+      "sourceSha256": "20246864b732ff85b1f4c04ddcb690061c69383cddeecc4cbb9cd5058d6e079c",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/21-minimum-spanning-trees-ymI9XTg8.js",
+      "ids": [],
+      "sites": {
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "22",
+      "source": "content/clrs/22-single-source-shortest-paths.md",
+      "indexedWithContent": true,
+      "sourceSha256": "fd23d844b01cb750d2a69f3182f0a8bf58e7bd79c4af582f95c3379afd6fae11",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/22-single-source-shortest-paths-CvW9fNRi.js",
+      "ids": [
+        "dijkstra-relaxation"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "dijkstra-relaxation"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "dijkstra-relaxation"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "dijkstra-relaxation"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "23",
+      "source": "content/clrs/23-all-pairs-shortest-paths.md",
+      "indexedWithContent": true,
+      "sourceSha256": "45abe9da1b397ac09dfe412842729ab9cd1c09caeb2842bcb220a328aa4b12d5",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/23-all-pairs-shortest-paths-DQbmBnAa.js",
+      "ids": [],
+      "sites": {
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "24",
+      "source": "content/clrs/24-maximum-flow.md",
+      "indexedWithContent": true,
+      "sourceSha256": "8b4264c0edfcfee82514af2adaf22fdeef9c263f13e72d51a621fbb7a7fb4a9f",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/24-maximum-flow-zFVN_xj6.js",
+      "ids": [
+        "residual-cancellation",
+        "unit-matching"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "residual-cancellation",
+            "unit-matching"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "residual-cancellation",
+            "unit-matching"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "residual-cancellation",
+            "unit-matching"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "25",
+      "source": "content/clrs/25-maximum-bipartite-matching.md",
+      "indexedWithContent": true,
+      "sourceSha256": "094cf45b0de6cfe21127ce3030357691708b7ead466917c20797ab4fa171335f",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/25-maximum-bipartite-matching-2IQq8-45.js",
+      "ids": [
+        "tight-frontier"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "tight-frontier"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "tight-frontier"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "tight-frontier"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "26",
+      "source": "content/clrs/26-parallel-algorithms.md",
+      "indexedWithContent": true,
+      "sourceSha256": "0a54b05824857cc478e416e5989f4ed0ff79b8189766d65d94716df44019d3e8",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/26-parallel-algorithms-BYiXf3yu.js",
+      "ids": [],
+      "sites": {
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "27",
+      "source": "content/clrs/27-online-algorithms.md",
+      "indexedWithContent": true,
+      "sourceSha256": "ee9c2dd5f8490b655c7eb534f00741912a558f8e5cdd61f401f1b6532b44729d",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/27-online-algorithms-DRc62Jg_.js",
+      "ids": [
+        "mtf-inversions"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "mtf-inversions"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "mtf-inversions"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "mtf-inversions"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "28",
+      "source": "content/clrs/28-matrix-operations.md",
+      "indexedWithContent": true,
+      "sourceSha256": "68b8f5df1569eca7f1f3c5147e8729c28ac0d3c3fe6ac21e9553719e9cb1b7f7",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/28-matrix-operations-BOECFhyX.js",
+      "ids": [
+        "lup-row-history"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "lup-row-history"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "lup-row-history"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "lup-row-history"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "29",
+      "source": "content/clrs/29-linear-programming.md",
+      "indexedWithContent": true,
+      "sourceSha256": "81e755d23aaf4e894c8611e327fb64a9a0c787b3d90186929290209367a1a056",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/29-linear-programming-BPieAibE.js",
+      "ids": [],
+      "sites": {
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "30",
+      "source": "content/clrs/30-polynomials-and-fft.md",
+      "indexedWithContent": true,
+      "sourceSha256": "aec3b731fbf55bcc67fb9b8566134d59c24ecf2aa35b4c09950f092d97e5895e",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/30-polynomials-and-fft-DN2bMYF0.js",
+      "ids": [
+        "fft-butterfly-pair"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "fft-butterfly-pair"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "fft-butterfly-pair"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "fft-butterfly-pair"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "31",
+      "source": "content/clrs/31-number-theoretic-algorithms.md",
+      "indexedWithContent": true,
+      "sourceSha256": "16d0d0d18741e16bb75faee2d4617fd2d3b261d474e84272977ad70e3df70441",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/31-number-theoretic-algorithms-BU1mL6f1.js",
+      "ids": [],
+      "sites": {
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "32",
+      "source": "content/clrs/32-string-matching.md",
+      "indexedWithContent": true,
+      "sourceSha256": "79bf18bb7b94a0e99b1698189331c7232f06f5bc451fee7ad6a6f7ab4e604ff8",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/32-string-matching-qGT4dGDx.js",
+      "ids": [
+        "kmp-fallback"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "kmp-fallback"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "kmp-fallback"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "kmp-fallback"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "33",
+      "source": "content/clrs/33-machine-learning-algorithms.md",
+      "indexedWithContent": true,
+      "sourceSha256": "ccc0d0cb1ce39bff9e6bb7c61f7b1533e8341ecdb035499e77182fe12fb52770",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/33-machine-learning-algorithms-Uqi_6W9f.js",
+      "ids": [],
+      "sites": {
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "34",
+      "source": "content/clrs/34-np-completeness.md",
+      "indexedWithContent": true,
+      "sourceSha256": "87bca0e513ac7927c7b61e8a72b3be00a0d7e64c424f9b8201085fb9b398f77c",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/34-np-completeness-tUJPGnDh.js",
+      "ids": [],
+      "sites": {
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    },
+    {
+      "chapter": "35",
+      "source": "content/clrs/35-approximation-algorithms.md",
+      "indexedWithContent": true,
+      "sourceSha256": "3efd090b54a68750faf47f3cfc61f731ed2f8893065ecba8f84494e4cdbd2d92",
+      "devRootApiMatches": true,
+      "devSubpathServerApiMatches": true,
+      "productionRouteImportsRaw": true,
+      "productionRawMatchesSource": true,
+      "productionRawChunk": "assets/35-approximation-algorithms-DhFb2gLy.js",
+      "ids": [
+        "tsp-preorder",
+        "trim-witness"
+      ],
+      "sites": {
+        "development": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200,
+            200
+          ],
+          "renderedIds": [
+            "tsp-preorder",
+            "trim-witness"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "production": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "tsp-preorder",
+            "trim-witness"
+          ],
+          "articlePass": true,
+          "errors": []
+        },
+        "fallback": {
+          "documentStatus": 200,
+          "rawResponseStatuses": [
+            200
+          ],
+          "renderedIds": [
+            "tsp-preorder",
+            "trim-witness"
+          ],
+          "articlePass": true,
+          "errors": []
+        }
+      },
+      "pass": true,
+      "mismatchedHashes": {}
+    }
+  ],
+  "demos": [
+    {
+      "chapter": "02",
+      "id": "insertion-hole",
+      "basis": "new",
+      "baselineOrNewFigure": "02-insertion-hole.svg",
+      "sourceMarkerLines": [
+        62,
+        70
+      ],
+      "entryLinks": [
+        {
+          "line": 60,
+          "label": "播放第 5 轮：1 暂存在哪里，空位怎样向左走？"
+        }
+      ],
+      "route": "clrs/02-getting-started#insertion-hole",
+      "module": "src/components/demos/insertionHole.ts",
+      "builtLazyChunk": "assets/insertionHole-Dr6x0mwR.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/02-insertion-hole.mp4",
+        "referenceLines": [
+          60
+        ],
+        "bytes": 268363,
+        "sourceSha256": "c99dffb10784fe20e8f846d55c2dbc721ec853b4391a790f86db712991be94b8",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/02-insertion-hole.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 119,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/02-insertion-hole.svg",
+              "width": 130,
+              "height": 150
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 184,
+            "orderedItems": 3,
+            "bodyRows": 0,
+            "paragraphs": 0
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "insertion-hole",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 7 · 起点",
+          "title": "1 暂存在哪里？空位向哪边走？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0328,
+            "toSeconds": 0.3445,
+            "mediaTime": 0.35,
+            "presentedFrames": 8,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 15.6,
+            "width": 1280,
+            "height": 850,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/02-insertion-hole.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "insertion-hole",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 7 · 起点",
+          "title": "1 暂存在哪里？空位向哪边走？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.2059,
+            "toSeconds": 0.5148,
+            "mediaTime": 0.5,
+            "presentedFrames": 9,
+            "decodedFramesStart": 9,
+            "decodedFramesEnd": 16,
+            "readyState": 4,
+            "duration": 15.6,
+            "width": 1280,
+            "height": 850,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/02-insertion-hole.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "02",
+      "id": "stable-merge",
+      "basis": "new",
+      "baselineOrNewFigure": "02-stable-merge.svg",
+      "sourceMarkerLines": [
+        194,
+        211
+      ],
+      "entryLinks": [
+        {
+          "line": 192,
+          "label": "播放归并：两个 2 打平时谁先写回？"
+        }
+      ],
+      "route": "clrs/02-getting-started#stable-merge",
+      "module": "src/components/demos/stableMerge.ts",
+      "builtLazyChunk": "assets/stableMerge-CYAOYEy9.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/02-stable-merge.mp4",
+        "referenceLines": [
+          192
+        ],
+        "bytes": 321056,
+        "sourceSha256": "2dd33babb296154a724abbd198bcd2d141104336f70502e03893a43bd79e6b23",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/02-stable-merge.svg"
+        ],
+        "sourceBlockTypes": [
+          "paragraph",
+          "table"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 254,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/02-stable-merge.svg",
+              "width": 105,
+              "height": 150
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 307,
+            "orderedItems": 0,
+            "bodyRows": 8,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "stable-merge",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 9 · 起点",
+          "title": "两边都是 2，谁先写回？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0161,
+            "toSeconds": 0.3044,
+            "mediaTime": 0.25,
+            "presentedFrames": 6,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 10,
+            "readyState": 4,
+            "duration": 21,
+            "width": 1280,
+            "height": 850,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/02-stable-merge.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "stable-merge",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 9 · 起点",
+          "title": "两边都是 2，谁先写回？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0057,
+            "toSeconds": 0.2645,
+            "mediaTime": 0.25,
+            "presentedFrames": 6,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 10,
+            "readyState": 4,
+            "duration": 21,
+            "width": 1280,
+            "height": 850,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/02-stable-merge.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "06",
+      "id": "heap-active-prefix",
+      "basis": "original",
+      "baselineOrNewFigure": "06-active-prefix.svg",
+      "sourceMarkerLines": [
+        115,
+        123
+      ],
+      "entryLinks": [
+        {
+          "line": 113,
+          "label": "播放：换走最大键后，1 怎样下沉？"
+        }
+      ],
+      "route": "clrs/06-heapsort#heap-active-prefix",
+      "module": "src/components/demos/heapActivePrefix.ts",
+      "builtLazyChunk": "assets/heapActivePrefix-DXGRgMMx.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/06-heap-active-prefix.mp4",
+        "referenceLines": [
+          113
+        ],
+        "bytes": 599764,
+        "sourceSha256": "3adb202011fcc401009df5c5b3e2339ad0959f59c07308dde4035bd0d511e701",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/06-active-prefix.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 150,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/06-active-prefix.svg",
+              "width": 448,
+              "height": 353
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 197,
+            "orderedItems": 3,
+            "bodyRows": 0,
+            "paragraphs": 0
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "heap-active-prefix",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 10 · 起点",
+          "title": "换根之后，1 怎样下沉？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0286,
+            "toSeconds": 0.2942,
+            "mediaTime": 0.32,
+            "presentedFrames": 9,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 21.36,
+            "width": 1120,
+            "height": 860,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/06-heap-active-prefix.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "heap-active-prefix",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 10 · 起点",
+          "title": "换根之后，1 怎样下沉？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0113,
+            "toSeconds": 0.2806,
+            "mediaTime": 0.28,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 21.36,
+            "width": 1120,
+            "height": 860,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/06-heap-active-prefix.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "06",
+      "id": "heap-increase-key",
+      "basis": "original",
+      "baselineOrNewFigure": "06-increase-key.svg",
+      "sourceMarkerLines": [
+        274,
+        280
+      ],
+      "entryLinks": [
+        {
+          "line": 272,
+          "label": "播放：改了键，调用者怎样找到同一个 x？"
+        }
+      ],
+      "route": "clrs/06-heapsort#heap-increase-key",
+      "module": "src/components/demos/heapIncreaseKey.ts",
+      "builtLazyChunk": "assets/heapIncreaseKey-C8nV0o7M.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/06-heap-increase-key.mp4",
+        "referenceLines": [
+          272
+        ],
+        "bytes": 196881,
+        "sourceSha256": "9df3c0bf00e73f383003ca33ce6172edb7a01b727acab1234d0661a71408bae6",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/06-increase-key.svg"
+        ],
+        "sourceBlockTypes": [
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 106,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/06-increase-key.svg",
+              "width": 360,
+              "height": 333
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 132,
+            "orderedItems": 0,
+            "bodyRows": 0,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "heap-increase-key",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 5 · 起点",
+          "title": "同一个 x，现在在哪里？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.031,
+            "toSeconds": 0.3011,
+            "mediaTime": 0.32,
+            "presentedFrames": 9,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 9.52,
+            "width": 1120,
+            "height": 860,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/06-heap-increase-key.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "heap-increase-key",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 5 · 起点",
+          "title": "同一个 x，现在在哪里？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0221,
+            "toSeconds": 0.2821,
+            "mediaTime": 0.28,
+            "presentedFrames": 8,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 11,
+            "readyState": 4,
+            "duration": 9.52,
+            "width": 1120,
+            "height": 860,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/06-heap-increase-key.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "07",
+      "id": "partition-swap",
+      "basis": "original",
+      "baselineOrNewFigure": "07-partition-invariant.svg",
+      "sourceMarkerLines": [
+        43,
+        53
+      ],
+      "entryLinks": [
+        {
+          "line": 41,
+          "label": "播放划分动画：1 换进低区，8 去哪里？"
+        }
+      ],
+      "route": "clrs/07-quicksort#partition-swap",
+      "module": "src/components/demos/partitionSwap.ts",
+      "builtLazyChunk": "assets/partitionSwap-BCITwcA4.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/07-partition-swap.mp4",
+        "referenceLines": [
+          41
+        ],
+        "bytes": 373459,
+        "sourceSha256": "71e13a1415895863cfb1066b074f95828b880c028f9de523aa5d9b99848d5c3b",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/07-partition-invariant.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 240,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/07-partition-invariant.svg",
+              "width": 456,
+              "height": 228
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 314,
+            "orderedItems": 3,
+            "bodyRows": 0,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "partition-swap",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 10 · 起点",
+          "title": "1 换进低区，8 去哪里？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0116,
+            "toSeconds": 0.2898,
+            "mediaTime": 0.3,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 15,
+            "readyState": 4,
+            "duration": 23.933333,
+            "width": 1280,
+            "height": 800,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/07-partition-swap.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "partition-swap",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 10 · 起点",
+          "title": "1 换进低区，8 去哪里？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0906,
+            "toSeconds": 0.3472,
+            "mediaTime": 0.333333,
+            "presentedFrames": 11,
+            "decodedFramesStart": 7,
+            "decodedFramesEnd": 15,
+            "readyState": 4,
+            "duration": 23.933333,
+            "width": 1280,
+            "height": 800,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/07-partition-swap.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "07",
+      "id": "three-way-recheck",
+      "basis": "new",
+      "baselineOrNewFigure": "07-three-way-recheck.svg",
+      "sourceMarkerLines": [
+        157,
+        163
+      ],
+      "entryLinks": [
+        {
+          "line": 155,
+          "label": "播放：为什么要在下标 3 连查三次？"
+        }
+      ],
+      "route": "clrs/07-quicksort#three-way-recheck",
+      "module": "src/components/demos/threeWayRecheck.ts",
+      "builtLazyChunk": "assets/threeWayRecheck-BHciJ_OL.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/07-three-way-recheck.mp4",
+        "referenceLines": [
+          155
+        ],
+        "bytes": 500691,
+        "sourceSha256": "3d60c781455e2802a16b9434c541a39fca0507267a6498ddf43505c6b7992023",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/07-three-way-recheck.svg"
+        ],
+        "sourceBlockTypes": [
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 139,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/07-three-way-recheck.svg",
+              "width": 389,
+              "height": 291
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 183,
+            "orderedItems": 0,
+            "bodyRows": 0,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "three-way-recheck",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 10 · 起点",
+          "title": "为什么 i 要留在格 3？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0318,
+            "toSeconds": 0.2979,
+            "mediaTime": 0.32,
+            "presentedFrames": 9,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 20.48,
+            "width": 1120,
+            "height": 860,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/07-three-way-recheck.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "three-way-recheck",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 10 · 起点",
+          "title": "为什么 i 要留在格 3？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0433,
+            "toSeconds": 0.3136,
+            "mediaTime": 0.32,
+            "presentedFrames": 9,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 20.48,
+            "width": 1120,
+            "height": 860,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/07-three-way-recheck.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "08",
+      "id": "counting-backfill",
+      "basis": "original",
+      "baselineOrNewFigure": "08-counting-stability.svg",
+      "sourceMarkerLines": [
+        63,
+        71
+      ],
+      "entryLinks": [
+        {
+          "line": 61,
+          "label": "播放：3c 先写到哪里，C 何时才减？"
+        }
+      ],
+      "route": "clrs/08-sorting-in-linear-time#counting-backfill",
+      "module": "src/components/demos/countingBackfill.ts",
+      "builtLazyChunk": "assets/countingBackfill-BNIWnXHk.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/08-counting-backfill.mp4",
+        "referenceLines": [
+          61
+        ],
+        "bytes": 776144,
+        "sourceSha256": "0f72408cf1f0583d5d3378cdad8cc9c03f81aa79f4e4e7c625bad9e4ee61d2d5",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/08-counting-stability.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 139,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/08-counting-stability.svg",
+              "width": 427,
+              "height": 248
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 213,
+            "orderedItems": 3,
+            "bodyRows": 0,
+            "paragraphs": 0
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "counting-backfill",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 17 · 起点",
+          "title": "先写入 B，还是先减 C？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0313,
+            "toSeconds": 0.302,
+            "mediaTime": 0.32,
+            "presentedFrames": 9,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 36.04,
+            "width": 1120,
+            "height": 860,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/08-counting-backfill.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "counting-backfill",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 17 · 起点",
+          "title": "先写入 B，还是先减 C？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0173,
+            "toSeconds": 0.3094,
+            "mediaTime": 0.32,
+            "presentedFrames": 9,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 36.04,
+            "width": 1120,
+            "height": 860,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/08-counting-backfill.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "09",
+      "id": "select-pivot-return",
+      "basis": "new",
+      "baselineOrNewFigure": "09-select-pivot-return.svg",
+      "sourceMarkerLines": [
+        121,
+        129
+      ],
+      "entryLinks": [
+        {
+          "line": 119,
+          "label": "播放：小调用返回 7，为什么还要继续找？"
+        }
+      ],
+      "route": "clrs/09-medians-and-order-statistics#select-pivot-return",
+      "module": "src/components/demos/selectPivotReturn.ts",
+      "builtLazyChunk": "assets/selectPivotReturn-DQn-0-lm.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/09-select-pivot-return.mp4",
+        "referenceLines": [
+          119
+        ],
+        "bytes": 461786,
+        "sourceSha256": "63bfe7dd045b998da668a59ec3e0f2ce454d9897a26e3845f14c270e407cb3c5",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/09-select-pivot-return.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 157,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/09-select-pivot-return.svg",
+              "width": 288,
+              "height": 269
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 220,
+            "orderedItems": 3,
+            "bodyRows": 0,
+            "paragraphs": 0
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "select-pivot-return",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 11 · 起点",
+          "title": "小调用返回后，谁接着找第 6 小？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0188,
+            "toSeconds": 0.2813,
+            "mediaTime": 0.28,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 21.44,
+            "width": 1120,
+            "height": 860,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/09-select-pivot-return.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "select-pivot-return",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 11 · 起点",
+          "title": "小调用返回后，谁接着找第 6 小？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.029,
+            "toSeconds": 0.3381,
+            "mediaTime": 0.32,
+            "presentedFrames": 9,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 13,
+            "readyState": 4,
+            "duration": 21.44,
+            "width": 1120,
+            "height": 860,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/09-select-pivot-return.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "10",
+      "id": "ring-queue",
+      "basis": "original",
+      "baselineOrNewFigure": "10-ring-queue.svg",
+      "sourceMarkerLines": [
+        94,
+        114
+      ],
+      "entryLinks": [
+        {
+          "line": 92,
+          "label": "播放四槽环队：3 留在原位，哪一个端点先回绕？"
+        }
+      ],
+      "route": "clrs/10-elementary-data-structures#ring-queue",
+      "module": "src/components/demos/ringQueue.ts",
+      "builtLazyChunk": "assets/ringQueue-LedOxv4B.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/10-ring-queue.mp4",
+        "referenceLines": [
+          92
+        ],
+        "bytes": 483029,
+        "sourceSha256": "d2c8458a26bb7cc3b00dcc94f95bc704ebded71307b8a2534efde34896480fa6",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/10-ring-queue.svg"
+        ],
+        "sourceBlockTypes": [
+          "paragraph",
+          "table"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 262,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/10-ring-queue.svg",
+              "width": 274,
+              "height": 200
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 337,
+            "orderedItems": 0,
+            "bodyRows": 9,
+            "paragraphs": 2
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "ring-queue",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 14 · 空",
+          "title": "四个槽，谁在回绕？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0288,
+            "toSeconds": 0.3111,
+            "mediaTime": 0.32,
+            "presentedFrames": 9,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 30.32,
+            "width": 1152,
+            "height": 820,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/10-ring-queue.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "ring-queue",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 14 · 空",
+          "title": "四个槽，谁在回绕？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0178,
+            "toSeconds": 0.2854,
+            "mediaTime": 0.28,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 11,
+            "readyState": 4,
+            "duration": 30.32,
+            "width": 1152,
+            "height": 820,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/10-ring-queue.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "11",
+      "id": "linear-delete",
+      "basis": "original",
+      "baselineOrNewFigure": "11-linear-delete.svg",
+      "sourceMarkerLines": [
+        206,
+        212
+      ],
+      "entryLinks": [
+        {
+          "line": 204,
+          "label": "播放补洞删除：为什么 74 留下，93 和 92 却要搬？"
+        }
+      ],
+      "route": "clrs/11-hash-tables#linear-delete",
+      "module": "src/components/demos/linearDelete.ts",
+      "builtLazyChunk": "assets/linearDelete-GB4nHOcl.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/11-linear-delete.mp4",
+        "referenceLines": [
+          204
+        ],
+        "bytes": 292555,
+        "sourceSha256": "0f3c49474702821e29bf90c0a137bc63e33634afa8df3486ef696ea06293355b",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/11-linear-delete.svg"
+        ],
+        "sourceBlockTypes": [
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 99,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/11-linear-delete.svg",
+              "width": 361,
+              "height": 346
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 99,
+            "orderedItems": 0,
+            "bodyRows": 0,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "linear-delete",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 8 · 删前",
+          "title": "谁必须搬进洞里？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0572,
+            "toSeconds": 0.3552,
+            "mediaTime": 0.36,
+            "presentedFrames": 9,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 17.28,
+            "width": 1152,
+            "height": 820,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/11-linear-delete.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "linear-delete",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 8 · 删前",
+          "title": "谁必须搬进洞里？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0672,
+            "toSeconds": 0.3525,
+            "mediaTime": 0.36,
+            "presentedFrames": 9,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 17.28,
+            "width": 1152,
+            "height": 820,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/11-linear-delete.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "12",
+      "id": "deep-successor",
+      "basis": "original",
+      "baselineOrNewFigure": "12-deep-successor.svg",
+      "sourceMarkerLines": [
+        176,
+        187
+      ],
+      "entryLinks": [
+        {
+          "line": 174,
+          "label": "播放深后继移植：先看谁补上 4 的旧位，再看 4 去哪里"
+        }
+      ],
+      "route": "clrs/12-binary-search-trees#deep-successor",
+      "module": "src/components/demos/deepSuccessor.ts",
+      "builtLazyChunk": "assets/deepSuccessor-CUgXzCCB.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/12-deep-successor.mp4",
+        "referenceLines": [
+          174
+        ],
+        "bytes": 309665,
+        "sourceSha256": "f3b9fcb990f1d1c871eb2c9a7afa59dd002c901e46831e8ced51069907197444",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/12-deep-successor.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 172,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/12-deep-successor.svg",
+              "width": 290,
+              "height": 278
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 291,
+            "orderedItems": 4,
+            "bodyRows": 0,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "deep-successor",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 5 · 删前",
+          "title": "深后继 4 如何顶替 3？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0164,
+            "toSeconds": 0.2697,
+            "mediaTime": 0.28,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 11,
+            "readyState": 4,
+            "duration": 11.52,
+            "width": 1152,
+            "height": 820,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/12-deep-successor.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "deep-successor",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 5 · 删前",
+          "title": "深后继 4 如何顶替 3？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.049,
+            "toSeconds": 0.337,
+            "mediaTime": 0.32,
+            "presentedFrames": 9,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 13,
+            "readyState": 4,
+            "duration": 11.52,
+            "width": 1152,
+            "height": 820,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/12-deep-successor.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "13",
+      "id": "rb-delete-repair",
+      "basis": "original",
+      "baselineOrNewFigure": "13-delete-repair.svg",
+      "sourceMarkerLines": [
+        241,
+        251
+      ],
+      "entryLinks": [
+        {
+          "line": 7,
+          "label": "播放删除修复动画：看 4 如何经过两次旋转上升（图 13-D）"
+        },
+        {
+          "line": 58,
+          "label": "看一次实际旋转：图 13-D 先右旋 5，再左旋 2。"
+        }
+      ],
+      "route": "clrs/13-red-black-trees#rb-delete-repair",
+      "module": "src/components/demos/rbDeleteRepair.ts",
+      "builtLazyChunk": "assets/rbDeleteRepair-B-bVA5Wp.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/13-delete-repair.mp4",
+        "referenceLines": [
+          7
+        ],
+        "bytes": 189073,
+        "sourceSha256": "cf04d75c34ff73fc684995e5e2ebc8fa42f42ca7512ca883eded59286ba5a04e",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/13-delete-repair.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 315,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/13-delete-repair.svg",
+              "width": 807,
+              "height": 402
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 333,
+            "orderedItems": 3,
+            "bodyRows": 0,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "rb-delete-repair",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 6 · 删前",
+          "title": "删除黑叶 1 的两次旋转",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0135,
+            "toSeconds": 0.2954,
+            "mediaTime": 0.291667,
+            "presentedFrames": 8,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 11,
+            "readyState": 4,
+            "duration": 14.125,
+            "width": 656,
+            "height": 564,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/13-delete-repair.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "rb-delete-repair",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 6 · 删前",
+          "title": "删除黑叶 1 的两次旋转",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0252,
+            "toSeconds": 0.3029,
+            "mediaTime": 0.291667,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 11,
+            "readyState": 4,
+            "duration": 14.125,
+            "width": 656,
+            "height": 564,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/13-delete-repair.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "14",
+      "id": "lcs-traceback",
+      "basis": "new",
+      "baselineOrNewFigure": "14-lcs-traceback.svg",
+      "sourceMarkerLines": [
+        474,
+        480
+      ],
+      "entryLinks": [
+        {
+          "line": 472,
+          "label": "播放：逐格回溯再反读"
+        }
+      ],
+      "route": "clrs/14-dynamic-programming#lcs-traceback",
+      "module": "src/components/demos/lcsTraceback.ts",
+      "builtLazyChunk": "assets/lcsTraceback-BPbObop5.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/14-lcs-traceback.mp4",
+        "referenceLines": [
+          472
+        ],
+        "bytes": 419919,
+        "sourceSha256": "5d44d41aeb055479d11e74283c594e2f10633cd95a3f13302627db3541d7e7b0",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/14-lcs-traceback.svg"
+        ],
+        "sourceBlockTypes": [
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 47,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/14-lcs-traceback.svg",
+              "width": 306,
+              "height": 290
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 157,
+            "orderedItems": 0,
+            "bodyRows": 0,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "lcs-traceback",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 10 · 起点",
+          "title": "走哪一步才收一个字符？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0603,
+            "toSeconds": 0.3243,
+            "mediaTime": 0.32,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 23.12,
+            "width": 1152,
+            "height": 800,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/14-lcs-traceback.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "lcs-traceback",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 10 · 起点",
+          "title": "走哪一步才收一个字符？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0521,
+            "toSeconds": 0.3367,
+            "mediaTime": 0.32,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 23.12,
+            "width": 1152,
+            "height": 800,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/14-lcs-traceback.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "14",
+      "id": "knapsack-old-row",
+      "basis": "new",
+      "baselineOrNewFigure": "14-knapsack-old-row.svg",
+      "sourceMarkerLines": [
+        906,
+        917
+      ],
+      "entryLinks": [
+        {
+          "line": 904,
+          "label": "播放：见证旧 dp[2] 在哪一步被覆盖"
+        }
+      ],
+      "route": "clrs/14-dynamic-programming#knapsack-old-row",
+      "module": "src/components/demos/knapsackOldRow.ts",
+      "builtLazyChunk": "assets/knapsackOldRow-D2WxayjE.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/14-knapsack-old-row.mp4",
+        "referenceLines": [
+          904
+        ],
+        "bytes": 338095,
+        "sourceSha256": "b4ab87f6c0fb498355e32e0cb67b80e24c3bf48d2ef4adafb74248c849119636",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/14-knapsack-old-row.svg"
+        ],
+        "sourceBlockTypes": [
+          "paragraph",
+          "table"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 86,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/14-knapsack-old-row.svg",
+              "width": 278,
+              "height": 221
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 152,
+            "orderedItems": 0,
+            "bodyRows": 2,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "knapsack-old-row",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 9 · 起点",
+          "title": "读 dp[2] 时，它是哪一行？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0628,
+            "toSeconds": 0.3422,
+            "mediaTime": 0.32,
+            "presentedFrames": 8,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 11,
+            "readyState": 4,
+            "duration": 20.68,
+            "width": 1152,
+            "height": 800,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/14-knapsack-old-row.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "knapsack-old-row",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 9 · 起点",
+          "title": "读 dp[2] 时，它是哪一行？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0517,
+            "toSeconds": 0.3203,
+            "mediaTime": 0.32,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 20.68,
+            "width": 1152,
+            "height": 800,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/14-knapsack-old-row.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "16",
+      "id": "queue-transfer",
+      "basis": "new",
+      "baselineOrNewFigure": "16-queue-transfer.svg",
+      "sourceMarkerLines": [
+        329,
+        346
+      ],
+      "entryLinks": [
+        {
+          "line": 327,
+          "label": "播放：看 2、1 依次换栈，为什么 3 不能插队"
+        }
+      ],
+      "route": "clrs/16-amortized-analysis#queue-transfer",
+      "module": "src/components/demos/queueTransfer.ts",
+      "builtLazyChunk": "assets/queueTransfer-CbROiuUy.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/16-queue-transfer.mp4",
+        "referenceLines": [
+          327
+        ],
+        "bytes": 395890,
+        "sourceSha256": "6e2bb17a9a9e467c280ed3d9cf63d5eec8385e2c6deba3976a466f3392c300b3",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/16-queue-transfer.svg"
+        ],
+        "sourceBlockTypes": [
+          "paragraph",
+          "table"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 149,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/16-queue-transfer.svg",
+              "width": 262,
+              "height": 324
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 189,
+            "orderedItems": 0,
+            "bodyRows": 6,
+            "paragraphs": 2
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "queue-transfer",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 10 · 起点",
+          "title": "何时翻栈，何时直接弹出？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0448,
+            "toSeconds": 0.309,
+            "mediaTime": 0.32,
+            "presentedFrames": 9,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 23.2,
+            "width": 1152,
+            "height": 800,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/16-queue-transfer.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "queue-transfer",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 10 · 起点",
+          "title": "何时翻栈，何时直接弹出？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.009,
+            "toSeconds": 0.2802,
+            "mediaTime": 0.28,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 23.2,
+            "width": 1152,
+            "height": 800,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/16-queue-transfer.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "17",
+      "id": "rotation-sizes",
+      "basis": "original",
+      "baselineOrNewFigure": "17-rotation-sizes.svg",
+      "sourceMarkerLines": [
+        74,
+        84
+      ],
+      "entryLinks": [
+        {
+          "line": 72,
+          "label": "播放：4 项子树换父后，谁先拿到 19？"
+        }
+      ],
+      "route": "clrs/17-augmenting-data-structures#rotation-sizes",
+      "module": "src/components/demos/rotationSizes.ts",
+      "builtLazyChunk": "assets/rotationSizes-BGKqLcHk.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/17-rotation-sizes.mp4",
+        "referenceLines": [
+          72
+        ],
+        "bytes": 249112,
+        "sourceSha256": "1622330aeeddc2f40a6237200e2dd1145687f20d41ce9734c3dcae28f5f51bef",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/17-rotation-sizes.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 153,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/17-rotation-sizes.svg",
+              "width": 244,
+              "height": 480
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 226,
+            "orderedItems": 3,
+            "bodyRows": 0,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "rotation-sizes",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 4 · 起点",
+          "title": "先接边，再按顺序写 size",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0696,
+            "toSeconds": 0.3295,
+            "mediaTime": 0.36,
+            "presentedFrames": 9,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 9.08,
+            "width": 1152,
+            "height": 800,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/17-rotation-sizes.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "rotation-sizes",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 4 · 起点",
+          "title": "先接边，再按顺序写 size",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0534,
+            "toSeconds": 0.3244,
+            "mediaTime": 0.32,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 9.08,
+            "width": 1152,
+            "height": 800,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/17-rotation-sizes.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "18",
+      "id": "b-tree-root-merge",
+      "basis": "original",
+      "baselineOrNewFigure": "18-root-merge.svg",
+      "sourceMarkerLines": [
+        201,
+        209
+      ],
+      "entryLinks": [
+        {
+          "line": 199,
+          "label": "播放删 D：六个叶页没搬，树怎么矮了一层？"
+        }
+      ],
+      "route": "clrs/18-b-trees#b-tree-root-merge",
+      "module": "src/components/demos/bTreeRootMerge.ts",
+      "builtLazyChunk": "assets/bTreeRootMerge-BCh8dlPK.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/18-root-merge.mp4",
+        "referenceLines": [
+          199
+        ],
+        "bytes": 293757,
+        "sourceSha256": "8a0487ed26f53270c1ed1a188e0efb06ed5dbabc472b36460f8031b8d878a725",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/18-root-merge.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 146,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/18-root-merge.svg",
+              "width": 385,
+              "height": 354
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 202,
+            "orderedItems": 3,
+            "bodyRows": 0,
+            "paragraphs": 0
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "b-tree-root-merge",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 5 · 删前",
+          "title": "删 D：合并之后，何时降根？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0159,
+            "toSeconds": 0.2861,
+            "mediaTime": 0.3,
+            "presentedFrames": 10,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 14,
+            "readyState": 4,
+            "duration": 11.4,
+            "width": 1024,
+            "height": 768,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/18-root-merge.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "b-tree-root-merge",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 5 · 删前",
+          "title": "删 D：合并之后，何时降根？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0221,
+            "toSeconds": 0.284,
+            "mediaTime": 0.266667,
+            "presentedFrames": 9,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 13,
+            "readyState": 4,
+            "duration": 11.4,
+            "width": 1024,
+            "height": 768,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/18-root-merge.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "18",
+      "id": "b-tree-borrow-right",
+      "basis": "original",
+      "baselineOrNewFigure": "18-borrow-right.svg",
+      "sourceMarkerLines": [
+        215,
+        223
+      ],
+      "entryLinks": [
+        {
+          "line": 213,
+          "label": "播放删 B：先让 C 下去，还是把 E 直接借给左叶？"
+        }
+      ],
+      "route": "clrs/18-b-trees#b-tree-borrow-right",
+      "module": "src/components/demos/bTreeBorrowRight.ts",
+      "builtLazyChunk": "assets/bTreeBorrowRight-BxHyrlYT.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/18-borrow-right.mp4",
+        "referenceLines": [
+          213
+        ],
+        "bytes": 212553,
+        "sourceSha256": "8216ce722546fd1319c8424fd1d86a9ff1d0d23938f1ee30ad4b5d4a2170f868",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/18-borrow-right.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 121,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/18-borrow-right.svg",
+              "width": 388,
+              "height": 358
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 172,
+            "orderedItems": 3,
+            "bodyRows": 0,
+            "paragraphs": 0
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "b-tree-borrow-right",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 4 · 借前",
+          "title": "删 B：向右借，为何要经过父页？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.015,
+            "toSeconds": 0.2676,
+            "mediaTime": 0.266667,
+            "presentedFrames": 9,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 13,
+            "readyState": 4,
+            "duration": 8.566667,
+            "width": 1024,
+            "height": 768,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/18-borrow-right.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "b-tree-borrow-right",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 4 · 借前",
+          "title": "删 B：向右借，为何要经过父页？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0055,
+            "toSeconds": 0.2624,
+            "mediaTime": 0.266667,
+            "presentedFrames": 9,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 13,
+            "readyState": 4,
+            "duration": 8.566667,
+            "width": 1024,
+            "height": 768,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/18-borrow-right.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "19",
+      "id": "path-compression",
+      "basis": "original",
+      "baselineOrNewFigure": "19-path-compression.svg",
+      "sourceMarkerLines": [
+        153,
+        163
+      ],
+      "entryLinks": [
+        {
+          "line": 151,
+          "label": "播放：跟着 a 上行，再看哪条父边重接"
+        }
+      ],
+      "route": "clrs/19-disjoint-sets#path-compression",
+      "module": "src/components/demos/pathCompression.ts",
+      "builtLazyChunk": "assets/pathCompression-DG-OK37r.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/19-path-compression.mp4",
+        "referenceLines": [
+          151
+        ],
+        "bytes": 322681,
+        "sourceSha256": "cdda155317934642841c63049b077648c5c35d487a21a59922fdc491d7bd054e",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/19-path-compression.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 182,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/19-path-compression.svg",
+              "width": 287,
+              "height": 275
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 224,
+            "orderedItems": 3,
+            "bodyRows": 0,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "path-compression",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 5 · 查找前",
+          "title": "找到根以后，谁要换父亲？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0458,
+            "toSeconds": 0.3206,
+            "mediaTime": 0.32,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 12.16,
+            "width": 1280,
+            "height": 800,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/19-path-compression.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "path-compression",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 5 · 查找前",
+          "title": "找到根以后，谁要换父亲？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.064,
+            "toSeconds": 0.3631,
+            "mediaTime": 0.36,
+            "presentedFrames": 9,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 12.16,
+            "width": 1280,
+            "height": 800,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/19-path-compression.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "20",
+      "id": "transpose-search",
+      "basis": "new",
+      "baselineOrNewFigure": "20-transpose-search.svg",
+      "sourceMarkerLines": [
+        240,
+        251
+      ],
+      "entryLinks": [
+        {
+          "line": 238,
+          "label": "播放第二遍 DFS：翻边后，谁能成为新根？"
+        }
+      ],
+      "route": "clrs/20-elementary-graph-algorithms#transpose-search",
+      "module": "src/components/demos/transposeSearch.ts",
+      "builtLazyChunk": "assets/transposeSearch-O4-bEvmY.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/20-transpose-search.mp4",
+        "referenceLines": [
+          238
+        ],
+        "bytes": 418245,
+        "sourceSha256": "2d77a9ea1f17e97014c498c3d38e4386f2d2149d9c08136f5f47e9b6953aab36",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/20-transpose-search.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 240,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/20-transpose-search.svg",
+              "width": 281,
+              "height": 172
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 316,
+            "orderedItems": 4,
+            "bodyRows": 0,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "transpose-search",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 8 · 首遍完成",
+          "title": "在转置图上重新起根",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0527,
+            "toSeconds": 0.3253,
+            "mediaTime": 0.32,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 27.32,
+            "width": 1280,
+            "height": 800,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/20-transpose-search.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "transpose-search",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 8 · 首遍完成",
+          "title": "在转置图上重新起根",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0479,
+            "toSeconds": 0.3256,
+            "mediaTime": 0.32,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 27.32,
+            "width": 1280,
+            "height": 800,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/20-transpose-search.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "22",
+      "id": "dijkstra-relaxation",
+      "basis": "original",
+      "baselineOrNewFigure": "22-dijkstra-candidates.svg",
+      "sourceMarkerLines": [
+        156,
+        160
+      ],
+      "entryLinks": [
+        {
+          "line": 5,
+          "label": "播放图 22-D：为什么不能一发现 x 就返回？"
+        },
+        {
+          "line": 154,
+          "label": "播放图 22-D，跟着每次取出，看谁接替 x 的前驱。"
+        }
+      ],
+      "route": "clrs/22-single-source-shortest-paths#dijkstra-relaxation",
+      "module": "src/components/demos/dijkstraRelaxation.ts",
+      "builtLazyChunk": "assets/dijkstraRelaxation-8IpKXPQN.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/22-dijkstra-relaxation.mp4",
+        "referenceLines": [
+          5
+        ],
+        "bytes": 316056,
+        "sourceSha256": "c8bbafdcdeb5dc4815c5fa44efd916d2d53761edb1b472e9fa5026a8b93b0766",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/22-dijkstra-candidates.svg"
+        ],
+        "sourceBlockTypes": [
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 108,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/22-dijkstra-candidates.svg",
+              "width": 181,
+              "height": 150
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 178,
+            "orderedItems": 0,
+            "bodyRows": 0,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "dijkstra-relaxation",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 6 · 初始化",
+          "title": "谁给出了到 x 的最短路？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0537,
+            "toSeconds": 0.3131,
+            "mediaTime": 0.32,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 18.16,
+            "width": 1280,
+            "height": 860,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/22-dijkstra-relaxation.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "dijkstra-relaxation",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 6 · 初始化",
+          "title": "谁给出了到 x 的最短路？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0573,
+            "toSeconds": 0.3461,
+            "mediaTime": 0.36,
+            "presentedFrames": 9,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 18.16,
+            "width": 1280,
+            "height": 860,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/22-dijkstra-relaxation.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "24",
+      "id": "residual-cancellation",
+      "basis": "original",
+      "baselineOrNewFigure": "24-residual-cancellation.svg",
+      "sourceMarkerLines": [
+        54,
+        64
+      ],
+      "entryLinks": [
+        {
+          "line": 7,
+          "label": "播放撤流动画：走 v₂ → v₃，为什么总到货反而增加？"
+        },
+        {
+          "line": 52,
+          "label": "沿图 1 的增广路走一遍：走 v₂ → v₃ 是撤哪条原边几箱，另外哪两条边要变？"
+        }
+      ],
+      "route": "clrs/24-maximum-flow#residual-cancellation",
+      "module": "src/components/demos/residualCancellation.ts",
+      "builtLazyChunk": "assets/residualCancellation-CuPVm7-2.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/24-residual-cancellation.mp4",
+        "referenceLines": [
+          7
+        ],
+        "bytes": 353348,
+        "sourceSha256": "6fcf799325db93a46486f03fda94c94a2cd128192aabb6eb5c53036c7386da66",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/24-residual-cancellation.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 312,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/24-residual-cancellation.svg",
+              "width": 289,
+              "height": 86
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 402,
+            "orderedItems": 3,
+            "bodyRows": 0,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "residual-cancellation",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 4 · 起点",
+          "title": "撤回旧流，为什么总到货增加？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0069,
+            "toSeconds": 0.3078,
+            "mediaTime": 0.32,
+            "presentedFrames": 9,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 10.84,
+            "width": 1280,
+            "height": 860,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/24-residual-cancellation.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "residual-cancellation",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 4 · 起点",
+          "title": "撤回旧流，为什么总到货增加？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0284,
+            "toSeconds": 0.3094,
+            "mediaTime": 0.32,
+            "presentedFrames": 9,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 10.84,
+            "width": 1280,
+            "height": 860,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/24-residual-cancellation.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "24",
+      "id": "unit-matching",
+      "basis": "original",
+      "baselineOrNewFigure": "24-unit-matching.svg",
+      "sourceMarkerLines": [
+        158,
+        166
+      ],
+      "entryLinks": [
+        {
+          "line": 156,
+          "label": "播放匹配翻转：两条撤旧边通向哪个自由点？"
+        }
+      ],
+      "route": "clrs/24-maximum-flow#unit-matching",
+      "module": "src/components/demos/unitMatching.ts",
+      "builtLazyChunk": "assets/unitMatching-Cp9zrxRp.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/24-unit-matching.mp4",
+        "referenceLines": [
+          156
+        ],
+        "bytes": 355930,
+        "sourceSha256": "55d89656ba59dc3dd60246d926e6bf76ad332e723986d31c974dd06eee4459cc",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/24-unit-matching.svg"
+        ],
+        "sourceBlockTypes": [
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 120,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/24-unit-matching.svg",
+              "width": 345,
+              "height": 196
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 166,
+            "orderedItems": 0,
+            "bodyRows": 0,
+            "paragraphs": 2
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "unit-matching",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 7 · 起点",
+          "title": "两对旧匹配怎样换成三对",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0409,
+            "toSeconds": 0.3225,
+            "mediaTime": 0.32,
+            "presentedFrames": 9,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 16.44,
+            "width": 1100,
+            "height": 850,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/24-unit-matching.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "unit-matching",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 7 · 起点",
+          "title": "两对旧匹配怎样换成三对",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0318,
+            "toSeconds": 0.3159,
+            "mediaTime": 0.32,
+            "presentedFrames": 9,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 16.44,
+            "width": 1100,
+            "height": 850,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/24-unit-matching.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "25",
+      "id": "tight-frontier",
+      "basis": "original",
+      "baselineOrNewFigure": "25-tight-frontier.svg",
+      "sourceMarkerLines": [
+        230,
+        238
+      ],
+      "entryLinks": [
+        {
+          "line": 219,
+          "label": "播放两次调价：哪次只扩大森林，哪次找到自由右点？"
+        }
+      ],
+      "route": "clrs/25-maximum-bipartite-matching#tight-frontier",
+      "module": "src/components/demos/tightFrontier.ts",
+      "builtLazyChunk": "assets/tightFrontier-gNzukc5b.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/25-tight-frontier.mp4",
+        "referenceLines": [
+          219
+        ],
+        "bytes": 397208,
+        "sourceSha256": "36f603c2fb90ff0fe8097f81b34e65c8a747e43e5ed2b78990204c14ddb3fe54",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/25-tight-frontier.svg"
+        ],
+        "sourceBlockTypes": [
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 151,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/25-tight-frontier.svg",
+              "width": 338,
+              "height": 272
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 210,
+            "orderedItems": 0,
+            "bodyRows": 0,
+            "paragraphs": 2
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "tight-frontier",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 7 · 起点",
+          "title": "调两次标号，打开通往 r₃ 的紧边",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0093,
+            "toSeconds": 0.2977,
+            "mediaTime": 0.28,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 17.04,
+            "width": 1100,
+            "height": 850,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/25-tight-frontier.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "tight-frontier",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 7 · 起点",
+          "title": "调两次标号，打开通往 r₃ 的紧边",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.007,
+            "toSeconds": 0.2711,
+            "mediaTime": 0.28,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 11,
+            "readyState": 4,
+            "duration": 17.04,
+            "width": 1100,
+            "height": 850,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/25-tight-frontier.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "27",
+      "id": "mtf-inversions",
+      "basis": "original",
+      "baselineOrNewFigure": "27-mtf-inversions.svg",
+      "sourceMarkerLines": [
+        62,
+        68
+      ],
+      "entryLinks": [
+        {
+          "line": 60,
+          "label": "播放查 3 的三次相邻交换"
+        }
+      ],
+      "route": "clrs/27-online-algorithms#mtf-inversions",
+      "module": "src/components/demos/mtfInversions.ts",
+      "builtLazyChunk": "assets/mtfInversions-DOHNM3UK.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/27-mtf-inversions.mp4",
+        "referenceLines": [
+          60
+        ],
+        "bytes": 210351,
+        "sourceSha256": "7724239b2874f1d7fd63518345b3441c08049635f7a3f2c2322325c90b4d56fa",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/27-mtf-inversions.svg"
+        ],
+        "sourceBlockTypes": [
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 45,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/27-mtf-inversions.svg",
+              "width": 257,
+              "height": 296
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 92,
+            "orderedItems": 0,
+            "bodyRows": 0,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "mtf-inversions",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 4 · 起点",
+          "title": "查 3：每次只跨过一位邻居",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0475,
+            "toSeconds": 0.3206,
+            "mediaTime": 0.32,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 9.12,
+            "width": 1100,
+            "height": 850,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/27-mtf-inversions.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "mtf-inversions",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 4 · 起点",
+          "title": "查 3：每次只跨过一位邻居",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0475,
+            "toSeconds": 0.3254,
+            "mediaTime": 0.32,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 9.12,
+            "width": 1100,
+            "height": 850,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/27-mtf-inversions.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "28",
+      "id": "lup-row-history",
+      "basis": "new",
+      "baselineOrNewFigure": "28-lup-row-history.svg",
+      "sourceMarkerLines": [
+        123,
+        131
+      ],
+      "entryLinks": [
+        {
+          "line": 112,
+          "label": "播放：第三轮换行时，前两列的倍数去哪了？"
+        }
+      ],
+      "route": "clrs/28-matrix-operations#lup-row-history",
+      "module": "src/components/demos/lupRowHistory.ts",
+      "builtLazyChunk": "assets/lupRowHistory-b10-w4vX.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/28-lup-row-history.mp4",
+        "referenceLines": [
+          112
+        ],
+        "bytes": 588021,
+        "sourceSha256": "a5dbe0e956ec17bbe6529eb104f81397cc8deb72042676574b6f2d24cb4932fe",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/28-lup-row-history.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 123,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/28-lup-row-history.svg",
+              "width": 350,
+              "height": 324
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 230,
+            "orderedItems": 3,
+            "bodyRows": 0,
+            "paragraphs": 0
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "lup-row-history",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 8 · 原方程",
+          "title": "换主元，历史倍数也要换行",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0108,
+            "toSeconds": 0.2966,
+            "mediaTime": 0.28,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 19.96,
+            "width": 1120,
+            "height": 808,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/28-lup-row-history.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "lup-row-history",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 8 · 原方程",
+          "title": "换主元，历史倍数也要换行",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0176,
+            "toSeconds": 0.2804,
+            "mediaTime": 0.28,
+            "presentedFrames": 8,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 19.96,
+            "width": 1120,
+            "height": 808,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/28-lup-row-history.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "30",
+      "id": "fft-butterfly-pair",
+      "basis": "original",
+      "baselineOrNewFigure": "30-fft-network.svg",
+      "sourceMarkerLines": [
+        84,
+        93
+      ],
+      "entryLinks": [
+        {
+          "line": 77,
+          "label": "播放：一只蝴蝶怎样写两个不相邻的输出？"
+        }
+      ],
+      "route": "clrs/30-polynomials-and-fft#fft-butterfly-pair",
+      "module": "src/components/demos/fftButterflyPair.ts",
+      "builtLazyChunk": "assets/fftButterflyPair-BQjdLDVL.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/30-fft-butterfly-pair.mp4",
+        "referenceLines": [
+          77
+        ],
+        "bytes": 370336,
+        "sourceSha256": "c834b2a2be4a719d9143898eee5ff21af9208525368bce784fe0b6c2637b1732",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/30-fft-network.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 119,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/30-fft-network.svg",
+              "width": 309,
+              "height": 404
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 168,
+            "orderedItems": 2,
+            "bodyRows": 0,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "fft-butterfly-pair",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 7 · 原系数",
+          "title": "同一个 t，写入两个输出槽",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0076,
+            "toSeconds": 0.2614,
+            "mediaTime": 0.24,
+            "presentedFrames": 7,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 11,
+            "readyState": 4,
+            "duration": 16.04,
+            "width": 1120,
+            "height": 808,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/30-fft-butterfly-pair.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "fft-butterfly-pair",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 7 · 原系数",
+          "title": "同一个 t，写入两个输出槽",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0126,
+            "toSeconds": 0.3093,
+            "mediaTime": 0.32,
+            "presentedFrames": 9,
+            "decodedFramesStart": 5,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 16.04,
+            "width": 1120,
+            "height": 808,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/30-fft-butterfly-pair.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "32",
+      "id": "kmp-fallback",
+      "basis": "original",
+      "baselineOrNewFigure": "32-kmp-fallback.svg",
+      "sourceMarkerLines": [
+        208,
+        218
+      ],
+      "entryLinks": [
+        {
+          "line": 206,
+          "label": "播放图 32-B：失配时，第六格的 b 要不要重读？"
+        }
+      ],
+      "route": "clrs/32-string-matching#kmp-fallback",
+      "module": "src/components/demos/kmpFallback.ts",
+      "builtLazyChunk": "assets/kmpFallback-BdGu5cjW.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/32-kmp-fallback.mp4",
+        "referenceLines": [
+          206
+        ],
+        "bytes": 151540,
+        "sourceSha256": "0c09b95f9797fa909c669564af80c6891017d4a9c1e574de6919b6d9aae50e53",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/32-kmp-fallback.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 141,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/32-kmp-fallback.svg",
+              "width": 415,
+              "height": 266
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 251,
+            "orderedItems": 3,
+            "bodyRows": 0,
+            "paragraphs": 1
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "kmp-fallback",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 4 · 已读五格",
+          "title": "失配后，第六格的 b 去哪里？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0496,
+            "toSeconds": 0.3148,
+            "mediaTime": 0.32,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 11,
+            "readyState": 4,
+            "duration": 9.12,
+            "width": 1280,
+            "height": 760,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/32-kmp-fallback.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "kmp-fallback",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 4 · 已读五格",
+          "title": "失配后，第六格的 b 去哪里？",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0502,
+            "toSeconds": 0.3331,
+            "mediaTime": 0.32,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 9.12,
+            "width": 1280,
+            "height": 760,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/32-kmp-fallback.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "35",
+      "id": "tsp-preorder",
+      "basis": "original",
+      "baselineOrNewFigure": "35-tsp-preorder.svg",
+      "sourceMarkerLines": [
+        104,
+        112
+      ],
+      "entryLinks": [
+        {
+          "line": 5,
+          "label": "播放树游走怎样短路成环"
+        },
+        {
+          "line": 102,
+          "label": "播放：一段一段把绕路换成直达"
+        }
+      ],
+      "route": "clrs/35-approximation-algorithms#tsp-preorder",
+      "module": "src/components/demos/tspPreorder.ts",
+      "builtLazyChunk": "assets/tspPreorder-DVF_eazi.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/35-tsp-preorder.mp4",
+        "referenceLines": [
+          5,
+          102
+        ],
+        "bytes": 616679,
+        "sourceSha256": "50314abce45829d17a69f8be6233a7fa568cab98a1bb80ebed9cca7255f0c3d1",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/35-tsp-preorder.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 80,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/35-tsp-preorder.svg",
+              "width": 269,
+              "height": 224
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 164,
+            "orderedItems": 3,
+            "bodyRows": 0,
+            "paragraphs": 0
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "tsp-preorder",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 7 · 起点",
+          "title": "把重复的树游走剪成一个环",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0505,
+            "toSeconds": 0.3027,
+            "mediaTime": 0.32,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 11,
+            "readyState": 4,
+            "duration": 21.16,
+            "width": 1120,
+            "height": 880,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/35-tsp-preorder.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "tsp-preorder",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 7 · 起点",
+          "title": "把重复的树游走剪成一个环",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0474,
+            "toSeconds": 0.3272,
+            "mediaTime": 0.32,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 21.16,
+            "width": 1120,
+            "height": 880,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/35-tsp-preorder.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "chapter": "35",
+      "id": "trim-witness",
+      "basis": "original",
+      "baselineOrNewFigure": "35-trim-witness.svg",
+      "sourceMarkerLines": [
+        532,
+        540
+      ],
+      "entryLinks": [
+        {
+          "line": 5,
+          "label": "播放四轮装车"
+        },
+        {
+          "line": 530,
+          "label": "播放：看 206 何时退出实际列表"
+        }
+      ],
+      "route": "clrs/35-approximation-algorithms#trim-witness",
+      "module": "src/components/demos/trimWitness.ts",
+      "builtLazyChunk": "assets/trimWitness-Cete7EKM.js",
+      "readerImportsDynamically": true,
+      "media": {
+        "bodyHref": "media/35-trim-witness.mp4",
+        "referenceLines": [
+          5,
+          530
+        ],
+        "bytes": 921621,
+        "sourceSha256": "1e4fbd85de4c11c75ac1fb74d244199f843c965236cf41e376c75a0609d60481",
+        "buildMatchesPublic": true
+      },
+      "fallback": {
+        "sourceImage": [
+          "/clrs/figures/35-trim-witness.svg"
+        ],
+        "sourceBlockTypes": [
+          "list",
+          "paragraph"
+        ],
+        "sourceTextCharactersWithoutInlineCode": 154,
+        "productionWithModuleRequestBlocked": {
+          "missingChunkSimulated": true,
+          "canvasCount": 0,
+          "staticImages": [
+            {
+              "path": "/algorithm_pratices_web/clrs/figures/35-trim-witness.svg",
+              "width": 300,
+              "height": 224
+            }
+          ],
+          "staticSteps": {
+            "textCharacters": 189,
+            "orderedItems": 3,
+            "bodyRows": 0,
+            "paragraphs": 0
+          },
+          "fallbackPass": true
+        }
+      },
+      "sites": {
+        "development": {
+          "linksMatch": true,
+          "mountedId": "trim-witness",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 13 · 起点",
+          "title": "装车：跟住精确和的较小代表",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0088,
+            "toSeconds": 0.2709,
+            "mediaTime": 0.28,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 11,
+            "readyState": 4,
+            "duration": 33.4,
+            "width": 1120,
+            "height": 880,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/35-trim-witness.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        },
+        "production": {
+          "linksMatch": true,
+          "mountedId": "trim-witness",
+          "moduleResponseStatuses": [
+            200
+          ],
+          "initialStep": "1",
+          "initialRunning": "false",
+          "stepAfterEntry": "2",
+          "otherRunning": 0,
+          "paused": true,
+          "stepLabel": "1 / 13 · 起点",
+          "title": "装车：跟住精确和的较小代表",
+          "fallbackPass": true,
+          "video": {
+            "fromSeconds": 0.0079,
+            "toSeconds": 0.2847,
+            "mediaTime": 0.28,
+            "presentedFrames": 8,
+            "decodedFramesStart": 4,
+            "decodedFramesEnd": 12,
+            "readyState": 4,
+            "duration": 33.4,
+            "width": 1120,
+            "height": 880,
+            "native": true,
+            "mediaError": null,
+            "url": "http://127.0.0.1:5289/algorithm_pratices_web/clrs/media/35-trim-witness.mp4",
+            "http": 200,
+            "mime": "video/mp4"
+          },
+          "videoPass": true,
+          "pass": true
+        }
+      },
+      "pass": true
+    }
+  ]
+}

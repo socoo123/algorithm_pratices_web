@@ -1,0 +1,15 @@
+# Keep the scan arrow over slot 3 until the incoming key itself has been classified.
+...@reading-style
+grid-columns: 1
+vertical-gap: 4
+vars: {row: {class: [group; strip]}}
+slots: "下标       0    1    2    3    4    5    6    7" {class: note}
+a: "① i = 3，gt = 7：6 大于主元 4" {class: heading}
+r1: {...${row}; a: 2; b: 4; c: 4; d: 6; e: 4; f: 1; g: 4; h: 5}
+b: "② i = 3，gt = 6：换回的 5 仍过大" {class: heading}
+r2: {...${row}; a: 2; b: 4; c: 4; d: 5; e: 4; f: 1; g: 4; h: 6}
+c: "③ i = 3，gt = 5：换回 4 才能前进" {class: heading}
+r3: {...${row}; a: 2; b: 4; c: 4; d: 4; e: 4; f: 1; g: 5; h: 6}
+r*.*.class: [cell; outline]
+r*.*.width: 36
+r*.d.class: [cell; focus]

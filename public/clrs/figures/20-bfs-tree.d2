@@ -1,21 +1,24 @@
 # 每一层恰比上一层多走一条边，只画首次发现的前驱边。
 ...@reading-style
-direction: down
-classes.vertex: {shape: circle; width: 64; height: 64; style: {font-size: 21; bold: true; stroke-width: 2}}
-s: "s\n0" {class: vertex; style.double-border: true}
-r: "r\n1" {class: vertex}
-u: "u\n1" {class: vertex}
-v: "v\n1" {class: vertex}
-t: "t\n2" {class: vertex}
-w: "w\n2" {class: vertex}
-y: "y\n2" {class: vertex}
-x: "x\n3" {class: vertex}
-z: "z\n3" {class: vertex}
-s -> r
-s -> u
-s -> v
-r -> t
-r -> w
-u -> y
-w -> x
-w -> z
+vars: {d2-config: {layout-engine: tala}}
+classes: {
+  key: {shape: circle; width: 40; height: 40; label.near: center-center; style: {font-size: 19; bold: true; stroke-width: 2}}
+  branch: {source-arrowhead.shape: none; target-arrowhead.shape: triangle; style.stroke-width: 2}
+  layer: {shape: text; style: {font-size: 17; bold: true}}
+}
+l0: "d=0" {class: layer; left: 0; top: 12}
+l1: "d=1" {class: layer; left: 0; top: 83}
+l2: "d=2" {class: layer; left: 0; top: 154}
+l3: "d=3" {class: layer; left: 0; top: 225}
+s: s {class: key; left: 151; top: 0; style.double-border: true}
+r: r {class: key; left: 91; top: 71}
+u: u {class: key; left: 168; top: 71}
+v: v {class: key; left: 226; top: 71}
+t: t {class: key; left: 48; top: 142}
+w: w {class: key; left: 110; top: 142}
+y: y {class: key; left: 179; top: 142}
+x: x {class: key; left: 76; top: 213}
+z: z {class: key; left: 144; top: 213}
+s <-> r: {class: branch}; s <-> u: {class: branch}; s <-> v: {class: branch}
+r <-> t: {class: branch}; r <-> w: {class: branch}; u <-> y: {class: branch}
+w <-> x: {class: branch; style.stroke-width: 3}; w <-> z: {class: branch}

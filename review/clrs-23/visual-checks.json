@@ -1,0 +1,118 @@
+{
+ "page": "http://127.0.0.1:5197/clrs/23-all-pairs-shortest-paths",
+ "subpath": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/23-all-pairs-shortest-paths",
+ "plates": {
+  "weighted-graph": [
+   [
+    320,
+    "light",
+    260.421875
+   ],
+   [
+    320,
+    "dark",
+    260.421875
+   ],
+   [
+    1280,
+    "light",
+    431.21875
+   ],
+   [
+    1280,
+    "dark",
+    431.21875
+   ]
+  ],
+  "min-plus-split": [
+   [
+    320,
+    "light",
+    260.421875
+   ],
+   [
+    320,
+    "dark",
+    260.421875
+   ],
+   [
+    1280,
+    "light",
+    294.671875
+   ],
+   [
+    1280,
+    "dark",
+    294.671875
+   ]
+  ],
+  "floyd-pivot": [
+   [
+    320,
+    "light",
+    260.421875
+   ],
+   [
+    320,
+    "dark",
+    260.421875
+   ],
+   [
+    1280,
+    "light",
+    346
+   ],
+   [
+    1280,
+    "dark",
+    346
+   ]
+  ],
+  "closure": [
+   [
+    320,
+    "light",
+    260.40625
+   ],
+   [
+    320,
+    "dark",
+    260.40625
+   ],
+   [
+    1280,
+    "light",
+    378
+   ],
+   [
+    1280,
+    "dark",
+    378
+   ]
+  ],
+  "johnson-path": [
+   [
+    320,
+    "light",
+    260.421875
+   ],
+   [
+    320,
+    "dark",
+    260.421875
+   ],
+   [
+    1280,
+    "light",
+    284
+   ],
+   [
+    1280,
+    "dark",
+    284
+   ]
+  ]
+ },
+ "states": [],
+ "subpath_static_assets": "320/1280 light/dark decoded"
+}

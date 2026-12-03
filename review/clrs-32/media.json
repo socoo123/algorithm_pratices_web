@@ -1,0 +1,21 @@
+{
+  "stream": "Stream #0:0[0x1](eng): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1280x760 [SAR 1:1 DAR 32:19], 129 kb/s, 25 fps, 25 tbr, 12800 tbn (default)",
+  "root": {
+    "url": "http://127.0.0.1:5197/clrs/media/32-kmp-fallback.mp4",
+    "width": 1280,
+    "height": 760,
+    "duration": 9.12,
+    "at": 0.3087,
+    "playing": true,
+    "error": null
+  },
+  "subpath": {
+    "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/32-kmp-fallback.mp4",
+    "width": 1280,
+    "height": 760,
+    "duration": 9.12,
+    "at": 0.3474,
+    "playing": true,
+    "error": null
+  }
+}

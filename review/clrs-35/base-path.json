@@ -1,0 +1,114 @@
+{
+ "320-light": {
+  "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/35-approximation-algorithms",
+  "theme": "light",
+  "viewport": 320,
+  "documentWidth": 320,
+  "images": [
+   [
+    "/algorithm_pratices_web/clrs/figures/35-matching-cover.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-tsp-preorder.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/35-tsp-preorder.svg"
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-set-gains.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-lp-triangle.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-trim-witness.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/35-trim-witness.svg"
+   ]
+  ]
+ },
+ "320-dark": {
+  "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/35-approximation-algorithms",
+  "theme": "dracula",
+  "viewport": 320,
+  "documentWidth": 320,
+  "images": [
+   [
+    "/algorithm_pratices_web/clrs/figures/35-matching-cover.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-tsp-preorder.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/35-tsp-preorder.svg"
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-set-gains.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-lp-triangle.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-trim-witness.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/35-trim-witness.svg"
+   ]
+  ]
+ },
+ "1280-light": {
+  "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/35-approximation-algorithms",
+  "theme": "light",
+  "viewport": 1280,
+  "documentWidth": 1280,
+  "images": [
+   [
+    "/algorithm_pratices_web/clrs/figures/35-matching-cover.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/35-matching-cover.svg"
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-tsp-preorder.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/35-tsp-preorder.svg"
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-set-gains.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-lp-triangle.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-trim-witness.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/35-trim-witness.svg"
+   ]
+  ]
+ },
+ "1280-dark": {
+  "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/35-approximation-algorithms",
+  "theme": "dracula",
+  "viewport": 1280,
+  "documentWidth": 1280,
+  "images": [
+   [
+    "/algorithm_pratices_web/clrs/figures/35-matching-cover.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/35-matching-cover.svg"
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-tsp-preorder.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/35-tsp-preorder.svg"
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-set-gains.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-lp-triangle.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/35-trim-witness.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/35-trim-witness.svg"
+   ]
+  ]
+ }
+}

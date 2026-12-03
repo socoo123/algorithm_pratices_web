@@ -1,0 +1,17 @@
+{
+  "page": "http://127.0.0.1:5197/clrs/20-elementary-graph-algorithms#transpose-search",
+  "subpath": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/20-elementary-graph-algorithms#transpose-search",
+  "recording": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/20-transpose-search.mp4",
+  "originalFigures": {
+    "20-adjacency-graph.svg": "保留。双圈 2 接 1、3、4、5。",
+    "20-bfs-tree.svg": "重画。s / r,u,v / t,w,y / x,z 四层距离 0–3，只有 8 条首次发现边，每条是轮廓间单段直线；w 首先发现 x。",
+    "20-dfs-forest.svg": "保留。y 的区间 3/6 在 w 的 9/12 启动前结束。",
+    "20-clothing-dag.svg": "保留。袜子、内裤和长裤均有入鞋的边，虚框手表独立。",
+    "20-scc-graph.svg": "保留 G 的八点、单向及双向边、h 的自环。",
+    "20-scc-condensation.svg": "保留原图方向的证书；四组最大完成时间为 16、10、7、6，5 条跨组边均下降。"
+  },
+  "added": "20-transpose-search.svg 静态替代、四段窄屏步骤及 transpose-search 画布。首遍外层 c,b,a,d,e,f,g,h；按原邻接表得到完成逆序 b,e,a,c,d,g,h,f。原位转置且清访问位，按候选顺序检查，从 b、c、g、h 分别新收 {b,a,e}、{c,d}、{g,f}、{h}，跳过 e、a、d、f。",
+  "verified": "八点坐标固定；已实际停在 c→b 已访问时，当时只有 {b,a,e} 和 {c}；到 d 后第二组才完整。浅/深主题、320/1280、回退/暂停/重播、减少动态本图选择、无画布、真实帧及首末帧、根路径和项目子路径的实际 MP4 播放均已验证。D2 已实际重建，章属 TypeScript 类型检查通过。",
+  "evidence": ["chapter-320.png", "chapter-1280.png", "plates-320-light.png", "plates-320-dracula.png", "plates-1280-light.png", "plates-1280-dracula.png", "paused-mid.png", "cross-edge-blocked.png", "320-no-canvas.png", "mp4-open.png", "mp4-frames.png", "observations.json", "recording.json", "static-check.json"],
+  "notTested": "未测试 Chromium 之外的浏览器、真实手机硬件及已发布站点。"
+}

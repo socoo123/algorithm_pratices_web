@@ -1,0 +1,18 @@
+{
+  "rotation-sizes": "接边换父，不改任何 size\n2 / 4 · 演示中\n93 升为根，42 成为其左孩子；中间 4 项从 93.left 转给 42.right。此刻 42 仍记 19，93 仍记 12：摘要待更新。",
+  "17-select-path.svg": {
+    "width": 260.421875,
+    "height": 321.609375,
+    "src": "http://127.0.0.1:5197/clrs/figures/17-select-path.svg"
+  },
+  "17-rotation-sizes.svg": {
+    "width": 244,
+    "height": 480,
+    "src": "http://127.0.0.1:5197/clrs/figures/17-rotation-sizes.svg"
+  },
+  "17-interval-search.svg": {
+    "width": 260.421875,
+    "height": 236.546875,
+    "src": "http://127.0.0.1:5197/clrs/figures/17-interval-search.svg"
+  }
+}

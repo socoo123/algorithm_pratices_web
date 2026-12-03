@@ -1,0 +1,8 @@
+.clrs-demo[data-demo-id^="b-tree-"] .clrs-demo__canvas {
+  max-width: 48rem;
+  height: 308px;
+}
+@container clrs-demo (max-width: 529px) {
+  .clrs-demo[data-demo-id="b-tree-root-merge"] .clrs-demo__canvas { height: 418px; }
+  .clrs-demo[data-demo-id="b-tree-borrow-right"] .clrs-demo__canvas { height: 332px; }
+}

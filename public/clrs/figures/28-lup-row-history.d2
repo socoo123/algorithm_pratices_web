@@ -1,0 +1,22 @@
+# 第三轮只交换活动区会漏掉两列历史倍数；这里展开当时的两条整行。
+...@reading-style
+grid-columns: 1
+vertical-gap: 6
+classes: {
+  rowid: {width: 54; height: 40; style: {font-size: 18; stroke-width: 1}}
+  entry: {width: 50; height: 40; style: {font-size: 21; stroke-width: 1}}
+}
+pre: "第三列选主元：|4| > |1.6|" {class: heading}
+head: "位置　原行　　历史 L　　活动块" {class: note; style.font-size: 18}
+rows: {
+  class: group; grid-rows: 2; grid-gap: 0
+  p3: 3 {class: rowid}; r2: 原2 {class: rowid}; m21: 0.6 {class: entry}; m22: 0 {class: entry}; a23: 1.6 {class: entry}; a24: −3.2 {class: entry}
+  p4: 4 {class: rowid}; r4: 原4 {class: rowid}; m41: −0.2 {class: [entry; focus]}; m42: 0.5 {class: [entry; focus]}; a43: 4 {class: entry}; a44: −0.5 {class: entry}
+}
+post: "互换整行；位置 1、2 不变" {class: heading}
+swap: {
+  class: group; grid-rows: 2; grid-gap: 0
+  p3: 3 {class: rowid}; r4: 原4 {class: rowid}; m41: −0.2 {class: [entry; focus]}; m42: 0.5 {class: [entry; focus]}; a43: 4 {class: entry}; a44: −0.5 {class: entry}
+  p4: 4 {class: rowid}; r2: 原2 {class: rowid}; m21: 0.6 {class: entry}; m22: 0 {class: entry}; a23: 1.6 {class: entry}; a24: −3.2 {class: entry}
+}
+end: "π = (3,1,4,2)；下一主元 −3" {class: note}

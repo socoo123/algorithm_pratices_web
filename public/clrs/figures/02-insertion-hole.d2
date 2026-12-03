@@ -1,0 +1,33 @@
+# 第五轮的 1 留在 key 中；复制到右邻后，逻辑空位回到来源格。
+...@reading-style
+grid-columns: 1
+vertical-gap: 7
+classes: {
+  row: {grid-rows: 1; grid-gap: 0; label: ""; style: {fill: transparent; stroke-width: 0}}
+  hole: {style: {stroke-dash: 4; stroke-width: 2; fill: transparent}}
+}
+vars: {slot: {class: cell; width: 41; height: 34; style.font-size: 21}}
+first: "暂存 key = 1，空位在 [5]" {class: note}
+held: {
+  class: row
+  *: { ...${slot} }
+  a: 2; b: 4; c: 5; d: 6; e: 空 {class: [cell; hole]}; f: 3
+}
+shift: "6 右移，空位回到 [4]" {class: note}
+one: {
+  class: row
+  *: { ...${slot} }
+  a: 2; b: 4; c: 5; d: 空 {class: [cell; hole]}; e: 6; f: 3
+}
+edge: "再移 5、4、2；j = 0" {class: note}
+boundary: {
+  class: row
+  *: { ...${slot} }
+  a: 空 {class: [cell; hole]}; b: 2; c: 4; d: 5; e: 6; f: 3
+}
+write_key: "写回 key，末格未动" {class: note}
+result: {
+  class: row
+  *: { ...${slot} }
+  a: 1 {style.stroke-width: 3}; b: 2; c: 4; d: 5; e: 6; f: 3
+}

@@ -1,0 +1,29 @@
+{
+  "page": "http://127.0.0.1:5197/clrs/34-np-completeness",
+  "subpath": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/34-np-completeness",
+  "rebuild": "python3 scripts/render-approximation-figures.py 34",
+  "live_checks": "real-page-checks.json",
+  "page_context": "chapter-{320,1280}-{light,dark}.png",
+  "figures": {
+    "34-verifier-circuit.svg": {
+      "action": "静态重画",
+      "observation": "A、x、初态为常量，只有 y 自由。第一份 M 把配置 0 推到 1，末份 M 推到 T，末端只取接受位。",
+      "proof": "verifier-circuit-{320,1280}-{light,dark}.png"
+    },
+    "34-reduction-tree.svg": {
+      "action": "保留",
+      "observation": "从 3-CNF-SAT 向 SUBSET-SUM 和 CLIQUE 分叉；从图上的箭头可独立追两条归约。",
+      "proof": "reduction-tree-{320,1280}-{light,dark}.png"
+    },
+    "34-clique-witness.svg": {
+      "action": "保留，窄屏修排",
+      "observation": "9 点全图的证据子图仅画 1、5、8 的三条无向边。原三框在手机被缩小，现用紧凑的三角与居中出现编号，未改证据。",
+      "proof": "clique-witness-{320,1280}-{light,dark}.png"
+    },
+    "34-cover-gadget.svg": {
+      "action": "静态重画",
+      "observation": "分别核 u 绕两行、v 镜像、双端各走一行；只用本模式的双圈 1/6 接外部，三组各走完 12 点。桌面并列，手机纵排。",
+      "proof": "cover-gadget-{320,1280}-{light,dark}.png"
+    }
+  }
+}

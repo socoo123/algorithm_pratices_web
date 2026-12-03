@@ -1,23 +1,58 @@
-# 只有 u 入选时，同一条路径从 u₁ 到 u₆，走完两行的 12 个顶点。
+# 三种局部走法是互斥选择，不是同一条巡回的连续三帧。横看各图；窄屏按列堆叠。
 ...@reading-style
-grid-rows: 2
-horizontal-gap: 20
-vertical-gap: 74
-classes.walk: {style.stroke-width: 4}
-classes.unused: {style: {stroke-dash: 4; stroke-width: 1}}
-u1: u₁ {class: [cell; focus]}
-u2: u₂ {class: cell}
-u3: u₃ {class: cell}
-u4: u₄ {class: cell}
-u5: u₅ {class: cell}
-u6: u₆ {class: [cell; focus]}
-v1: v₁ {class: cell}
-v2: v₂ {class: cell}
-v3: v₃ {class: cell}
-v4: v₄ {class: cell}
-v5: v₅ {class: cell}
-v6: v₆ {class: cell}
-u1 -- u2 -- u3 -- v1 -- v2 -- v3 -- v4 -- v5 -- v6 -- u4 -- u5 -- u6: {class: walk}
-u3 -- u4: {class: unused}
-u1 -- v3: {class: unused}
-u6 -- v4: {class: unused}
+vars: {d2-config: {layout-engine: tala; pad: 7}}
+classes: {
+  key: {shape: circle; width: 30; height: 30; label.near: center-center; style: {font-size: 17; stroke-width: 1}}
+  port: {style: {double-border: true; stroke-width: 2; bold: true}}
+  walk: {style.stroke-width: 4}
+  unused: {style: {stroke-dash: 4; stroke-width: 1}}
+  caption: {width: 268; height: 25; label.near: center-center; style: {fill: transparent; stroke-width: 0; font-size: 19; bold: true}}
+}
+# Each column is 300 units wide. The renderer stacks these same nodes and edges on mobile.
+aTitle: "只选 u：从 u₁ 绕到 u₆" {class: caption; left: 0; top: 0}
+au1: u₁ {class: [key; port]; left: 0; top: 43}
+au2: u₂ {class: key; left: 46; top: 43}
+au3: u₃ {class: key; left: 92; top: 43}
+au4: u₄ {class: key; left: 138; top: 43}
+au5: u₅ {class: key; left: 184; top: 43}
+au6: u₆ {class: [key; port]; left: 230; top: 43}
+av1: v₁ {class: key; left: 0; top: 115}
+av2: v₂ {class: key; left: 46; top: 115}
+av3: v₃ {class: key; left: 92; top: 115}
+av4: v₄ {class: key; left: 138; top: 115}
+av5: v₅ {class: key; left: 184; top: 115}
+av6: v₆ {class: key; left: 230; top: 115}
+au1 -- au2 -- au3 -- av1 -- av2 -- av3 -- av4 -- av5 -- av6 -- au4 -- au5 -- au6: {class: walk}
+au3 -- au4: {class: unused}; au1 -- av3: {class: unused}; au6 -- av4: {class: unused}
+bTitle: "只选 v：从 v₁ 绕到 v₆" {class: caption; left: 300; top: 0}
+bu1: u₁ {class: key; left: 300; top: 43}
+bu2: u₂ {class: key; left: 346; top: 43}
+bu3: u₃ {class: key; left: 392; top: 43}
+bu4: u₄ {class: key; left: 438; top: 43}
+bu5: u₅ {class: key; left: 484; top: 43}
+bu6: u₆ {class: key; left: 530; top: 43}
+bv1: v₁ {class: [key; port]; left: 300; top: 115}
+bv2: v₂ {class: key; left: 346; top: 115}
+bv3: v₃ {class: key; left: 392; top: 115}
+bv4: v₄ {class: key; left: 438; top: 115}
+bv5: v₅ {class: key; left: 484; top: 115}
+bv6: v₆ {class: [key; port]; left: 530; top: 115}
+bv1 -- bv2 -- bv3 -- bu1 -- bu2 -- bu3 -- bu4 -- bu5 -- bu6 -- bv4 -- bv5 -- bv6: {class: walk}
+bv3 -- bv4: {class: unused}; bv1 -- bu3: {class: unused}; bv6 -- bu4: {class: unused}
+cTitle: "两端都选：两条路径各走一行" {class: caption; left: 600; top: 0}
+cu1: u₁ {class: [key; port]; left: 600; top: 43}
+cu2: u₂ {class: key; left: 646; top: 43}
+cu3: u₃ {class: key; left: 692; top: 43}
+cu4: u₄ {class: key; left: 738; top: 43}
+cu5: u₅ {class: key; left: 784; top: 43}
+cu6: u₆ {class: [key; port]; left: 830; top: 43}
+cv1: v₁ {class: [key; port]; left: 600; top: 115}
+cv2: v₂ {class: key; left: 646; top: 115}
+cv3: v₃ {class: key; left: 692; top: 115}
+cv4: v₄ {class: key; left: 738; top: 115}
+cv5: v₅ {class: key; left: 784; top: 115}
+cv6: v₆ {class: [key; port]; left: 830; top: 115}
+cu1 -- cu2 -- cu3 -- cu4 -- cu5 -- cu6: {class: walk}
+cv1 -- cv2 -- cv3 -- cv4 -- cv5 -- cv6: {class: walk}
+cu1 -- cv3: {class: unused}; cu3 -- cv1: {class: unused}
+cu4 -- cv6: {class: unused}; cu6 -- cv4: {class: unused}

@@ -1,36 +1,51 @@
-# A near red nephew becomes a far red nephew before the missing black is repaid.
-...@reading-style
-vars: {d2-config: {layout-engine: tala}}
-*.label.near: center-center
-classes: {
-  title: {shape: text; width: 110; height: 24; style: {font-size: 21; bold: true}}
-  black: {width: 44; height: 33; style: {font-size: 21; bold: true; border-radius: 7; stroke-width: 2}}
-  red: {width: 44; height: 33; style: {font-size: 21; border-radius: 7; stroke-dash: 4; fill: transparent}}
-  leaf: {width: 66; height: 31; style: {font-size: 17; bold: true; border-radius: 3; stroke-width: 2}}
-}
-start: 删去 1 {class: title; left: 17; top: 0}
-s_p: 2R {class: red; left: 50; top: 39}
-s_x: NIL +1 {class: leaf; left: 0; top: 99}
-s_w: 5B {class: black; left: 91; top: 99}
-s_n: 4R {class: red; left: 65; top: 159}
-s_p -- s_x
-s_p -- s_w
-s_w -- s_n
+# Only the left branch of 7 changes. The +1 badges belong to a position, not to the sentinel.
+...@rb-tree-style
 
-turn: 右旋 5 {class: title; left: 170; top: 0}
-t_p: 2R {class: red; left: 203; top: 39}
-t_x: NIL +1 {class: leaf; left: 153; top: 99}
-t_w: 4B {class: black; left: 244; top: 99}
-t_f: 5R {class: red; left: 269; top: 159}
-t_p -- t_x
-t_p -- t_w
-t_w -- t_f
+s_title: "01　删黑叶 1" {class: head; left: 0; top: 0; width: 236; height: 26}
+s_note: "2 左原是 1B，现在接 NIL。" {class: detail; left: 0; top: 30; width: 236; height: 23}
+s7: 7B {class: [key; black]; left: 145; top: 64}
+s2: 2R {class: [key; red]; left: 85; top: 122}
+sx: NIL {class: nil; left: 27; top: 190}
+s5: 5B {class: [key; black]; left: 145; top: 180}
+s4: 4R {class: [key; red]; left: 107; top: 240}
+s_far: NIL {class: nil; left: 191; top: 250}
+s7 -- s2: {class: branch}
+s2 -- sx: {class: trace}
+s2 -- s5: {class: branch}
+s5 -- s4: {class: branch}
+s5 -- s_far: {class: branch}
+s_debt: "x : +1" {class: debt; left: 19; top: 220}
+s_near_role: "近侄" {class: role; left: 98; top: 288; width: 62; height: 23}
+s_far_role: "远侄" {class: role; left: 179; top: 288; width: 62; height: 23}
+s_result: "修复中：近侄红、远侄黑。" {class: detail; left: 0; top: 326; width: 240; height: 23}
 
-finish: 左旋 2 {class: title; left: 352; top: 0}
-f_r: 4R {class: red; left: 385; top: 39}
-f_p: 2B {class: black; left: 350; top: 99}
-f_f: 5B {class: black; left: 424; top: 99}
-f_x: NIL {class: leaf; left: 321; top: 159}
-f_r -- f_p
-f_r -- f_f
-f_p -- f_x
+t_title: "02　情况 3 · 右旋 5" {class: head; left: 257; top: 0; width: 236; height: 26}
+t_note: "先把 4 染黑、5 染红。" {class: detail; left: 257; top: 30; width: 236; height: 23}
+t7: 7B {class: [key; black]; left: 402; top: 64}
+t2: 2R {class: [key; red]; left: 342; top: 122}
+tx: NIL {class: nil; left: 284; top: 190}
+t4: 4B {class: [key; black]; left: 402; top: 180}
+t5: 5R {class: [key; red]; style.double-border: true; left: 445; top: 240}
+t7 -- t2: {class: branch}
+t2 -- tx: {class: trace}
+t2 -- t4: {class: branch}
+t4 -- t5: {class: trace}
+t_debt: "x : +1" {class: debt; left: 276; top: 220}
+t_far_role: "红色远侄" {class: role; left: 427; top: 288; width: 80; height: 23}
+t_result: "4 是新兄弟；x 仍欠一黑。" {class: detail; left: 257; top: 326; width: 240; height: 23}
+
+f_title: "03　情况 4 · 左旋 2" {class: head; left: 514; top: 0; width: 236; height: 26}
+f_note: "4 取 2 的红色，2、5 变黑。" {class: detail; left: 514; top: 30; width: 236; height: 23}
+f7: 7B {class: [key; black]; left: 659; top: 64}
+f4: 4R {class: [key; red]; left: 599; top: 122}
+f2: 2B {class: [key; black]; left: 539; top: 180}
+f5: 5B {class: [key; black]; left: 659; top: 180}
+fx: NIL {class: nil; left: 514; top: 250}
+f7 -- f4: {class: branch}
+f4 -- f2: {class: trace}
+f4 -- f5: {class: branch}
+f2 -- fx: {class: trace}
+f_position: "原 x 叶位" {class: role; left: 514; top: 287; width: 75; height: 23}
+f_result: "实黑 2 补齐原 x 路径，不再欠黑。" {class: detail; left: 514; top: 326; width: 246; height: 23}
+
+scope: "只画根 7 的左侧；其余空孩子也是黑 NIL。" {class: detail; left: 215; top: 367; width: 330; height: 23}

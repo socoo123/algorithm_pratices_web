@@ -2,19 +2,21 @@
 ...@reading-style
 grid-columns: 1
 vertical-gap: 6
-classes: {slot: {width: 36; height: 36}}
-left_title: "A[1..5]：中位数是 5" {class: heading}
+classes: {slot: {width: 55; height: 61; style.font-size: 21}}
+left_title: "A 第一段 · q₁ = 3，枢轴 5" {class: heading}
 long_run: {
   class: [group; strip]
-  a: 1 {class: [cell; slot]}; b: 3 {class: [cell; slot]}; c: 5 {class: [cell; slot; focus]}; d: 7 {class: [cell; slot]}; e: 9 {class: [cell; slot]}
+  a: "[1]\n1" {class: [cell; slot]}; b: "[2]\n3" {class: [cell; slot]}; c: "[3]\n5" {class: [cell; slot; focus]}; d: "[4]\n7" {class: [cell; slot]}; e: "[5]\n9" {class: [cell; slot]}
 }
-right_title: "A[6..9]：在 6 前切开" {class: heading}
+right_title: "A 第二段 · q₂ = 8，首个 ≥ 5" {class: heading}
 short_run: {
   class: [group; strip]
-  a: 2 {class: [cell; slot]}; b: 4 {class: [cell; slot]}; c: 6 {class: [cell; slot; outline]}; d: 8 {class: [cell; slot; outline]}
+  a: "[6]\n2" {class: [cell; slot]}; b: "[7]\n4" {class: [cell; slot]}; c: "[8]\n6" {class: [cell; slot; focus]}; d: "[9]\n8" {class: [cell; slot]}
 }
-out_title: "B[1..9]：左右各归并 4 项" {class: heading}
+out_title: "B · 先写第 1 + 2 + 2 格" {class: heading}
 out: {
   class: [group; strip]
-  a: 1 {class: [cell; slot]}; b: 2 {class: [cell; slot]}; c: 3 {class: [cell; slot]}; d: 4 {class: [cell; slot]}; e: 5 {class: [cell; slot; focus]}; f: 6 {class: [cell; slot; outline]}; g: 7 {class: [cell; slot; outline]}; h: 8 {class: [cell; slot; outline]}; i: 9 {class: [cell; slot; outline]}
+  pending_prefix: "[1..4]\n待写" {class: outline; width: 102; style: {stroke-dash: 4; font-size: 20}}
+  pivot: "[5]\n5" {class: [cell; slot; focus]}
+  pending_suffix: "[6..9]\n待写" {class: outline; width: 102; style: {stroke-dash: 4; font-size: 20}}
 }

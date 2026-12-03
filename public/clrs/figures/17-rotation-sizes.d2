@@ -4,13 +4,13 @@ vars: {d2-config: {layout-engine: tala}}
 *.label.near: center-center
 classes: {
   title: {shape: text; width: 132; height: 28; style: {font-size: 21; bold: true}}
-  node: {width: 81; height: 38; style: {font-size: 21; border-radius: 7}}
+  key: {width: 81; height: 38; style: {font-size: 21; border-radius: 4}}
   subtree: {shape: oval; width: 50; height: 42; style: {font-size: 20; stroke-width: 1}}
 }
 before: 左旋前 {class: title; left: 34; top: 0}
-bx: "42 / 19" {class: [node; focus]; left: 42; top: 40}
+bx: "42 / 19" {class: [key; focus]; left: 42; top: 40}
 ba: "6" {class: subtree; left: 1; top: 109}
-by: "93 / 12" {class: node; left: 98; top: 109}
+by: "93 / 12" {class: key; left: 98; top: 109}
 bb: "4" {class: subtree; left: 70; top: 178}
 bc: "7" {class: subtree; left: 164; top: 178}
 bx -- ba
@@ -18,12 +18,12 @@ bx -- by
 by -- bb
 by -- bc
 
-after: 左旋后 {class: title; left: 298; top: 0}
-ay: "93 / 19" {class: [node; focus]; left: 312; top: 40}
-ax: "42 / 11" {class: node; left: 252; top: 109}
-ac: "7" {class: subtree; left: 387; top: 109}
-aa: "6" {class: subtree; left: 228; top: 178}
-ab: "4" {class: subtree; left: 312; top: 178}
+after: 写完两个值 {class: title; left: 43; top: 236}
+ay: "93 / 19" {class: [key; focus]; left: 94; top: 274}
+ax: "42 / 11" {class: key; left: 34; top: 343}
+ac: "7" {class: subtree; left: 169; top: 343}
+aa: "6" {class: subtree; left: 5; top: 412}
+ab: "4" {class: subtree; left: 95; top: 412}
 ay -- ax
 ay -- ac
 ax -- aa

@@ -3,25 +3,19 @@
 vars: {d2-config: {layout-engine: tala}}
 *.label.near: center-center
 classes: {
-  interval: {width: 91; height: 54; style: {font-size: 21; border-radius: 6}}
-  branch: {style: {stroke-width: 3; stroke-dash: 4}}
+  key: {width: 101; height: 55; style: {font-size: 19; border-radius: 4}}
+  subtree: {width: 100; height: 54; style: {font-size: 19; stroke-dash: 4}}
+  branch: {style.stroke-width: 4}
+  decision: {shape: text; width: 125; height: 25; style: {font-size: 19; bold: true}}
 }
-root: "[16,21]\n30" {class: [interval; focus]; left: 185; top: 0}
-eight: "[8,9]\n23" {class: [interval; focus]; left: 100; top: 81}
-large: "[25,30]\n30" {class: interval; left: 327; top: 81}
-five: "[5,8]\n10" {class: interval; left: 53; top: 162}
-hit: "[15,23]\n23" {class: [interval; focus]; left: 155; top: 162}
-seventeen: "[17,19]\n20" {class: interval; left: 267; top: 162}
-point: "[26,26]\n26" {class: interval; left: 370; top: 162}
-zero: "[0,3]\n3" {class: interval; left: 0; top: 243}
-six: "[6,10]\n10" {class: interval; left: 108; top: 243}
-nineteen: "[19,20]\n20" {class: interval; left: 329; top: 243}
+root: "[16,21]\nmax 30" {class: [key; focus]; left: 114; top: 0}
+eight: "[8,9]\nmax 23" {class: [key; focus]; left: 54; top: 112}
+large: "[25,30]\nmax 30" {class: subtree; left: 199; top: 112}
+five: "[5,8]\nmax 10" {class: subtree; left: 0; top: 224}
+hit: "[15,23]\n命中" {class: [key; focus]; left: 134; top: 224}
+take_left: "23 ≥ 22" {class: decision; left: 51; top: 67}
+take_right: "10 < 22" {class: decision; left: 173; top: 181}
 root -- eight: {class: branch}
 root -- large
 eight -- five
 eight -- hit: {class: branch}
-five -- zero
-five -- six
-large -- seventeen
-large -- point
-seventeen -- nineteen

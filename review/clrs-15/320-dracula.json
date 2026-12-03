@@ -1,0 +1,36 @@
+{
+  "15-activity-exchange.svg": {
+    "width": 260.40625,
+    "height": 179.203125,
+    "src": "http://127.0.0.1:5197/clrs/figures/15-activity-exchange.svg"
+  },
+  "15-huffman-tree.svg": {
+    "width": 260.421875,
+    "height": 307.921875,
+    "src": "http://127.0.0.1:5197/clrs/figures/15-huffman-tree.svg"
+  },
+  "table": {
+    "w": 260,
+    "parent": 260,
+    "rows": [
+      [
+        "驻留块",
+        "s",
+        "q",
+        "p"
+      ],
+      [
+        "上次",
+        "6",
+        "5",
+        "8"
+      ],
+      [
+        "下次",
+        "10",
+        "12",
+        "13"
+      ]
+    ]
+  }
+}

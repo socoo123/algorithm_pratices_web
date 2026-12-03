@@ -1,15 +1,25 @@
-# 两个最小内部节点接住根键 P 后，唯一孩子取代空根，树高减一。
-...@reading-style
-vars: {d2-config: {layout-engine: tala}}
-classes: {
-  title: {shape: text; width: 150; height: 30; label.near: center-center; style: {font-size: 21; bold: true}}
-  page: {height: 36; label.near: center-center; style: {font-size: 22; border-radius: 4; stroke-width: 1}}
-}
-before: 合并前 · h = 2 {class: title; left: 0; top: 0}
-after: 降根后 · h = 1 {class: title; left: 171; top: 0}
-old: P {class: [page; focus]; width: 40; left: 54; top: 49}
-lo: C L {class: page; width: 58; left: 2; top: 114}
-hi: T X {class: page; width: 58; left: 88; top: 114}
-new: C L P T X {class: [page; focus]; width: 144; left: 174; top: 49}
-old -- lo
-old -- hi
+# 删 D 之后换根，六个叶页仍是同六页。编号和页内容在同一列。
+...@18-page-style
+head: 删 D 后 · 高度 2 → 1 {class: headline; left: 0; top: 0}
+old: 旧根失去 P，仅有一个孩子 {class: caption; left: 0; top: 46}
+point: T.root → {class: caption; left: 0; top: 97}
+root: C L P T X {class: [page; focus]; width: 140; left: 114; top: 92}
+a: 1 {class: badge; left: 0; top: 195}
+b: 2 {class: [badge; focus]; left: 65; top: 195}
+c: 3 {class: badge; left: 130; top: 195}
+d: 4 {class: badge; left: 195; top: 195}
+e: 5 {class: badge; left: 260; top: 195}
+f: 6 {class: badge; left: 325; top: 195}
+ka: A B {class: keys; left: 0; top: 240}
+kb: E J K {class: keys; left: 60; top: 240}
+kc: N O {class: keys; left: 130; top: 240}
+kd: Q R S {class: keys; left: 188; top: 240}
+ke: U V {class: keys; left: 260; top: 240}
+kf: Y Z {class: keys; left: 325; top: 240}
+foot: 只改第 2 叶：D E J K → E J K {class: caption; left: 0; top: 302}
+root -- a                                # ports .13 .5
+root -- b: {class: visit}                # ports .307 .5
+root -- c                                # ports .43 .5
+root -- d                                # ports .566 .5
+root -- e                                # ports .696 .5
+root -- f                                # ports .87 .5

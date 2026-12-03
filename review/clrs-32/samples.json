@@ -1,0 +1,301 @@
+{
+  "320-light": {
+    "cards": [
+      "32-A",
+      "32-B",
+      "32-C",
+      "32-D"
+    ],
+    "tableLayout": {
+      "table": 260,
+      "container": 260,
+      "page": 320
+    },
+    "palette": "light"
+  },
+  "320-dark": {
+    "cards": [
+      "32-A",
+      "32-B",
+      "32-C",
+      "32-D"
+    ],
+    "tableLayout": {
+      "table": 260,
+      "container": 260,
+      "page": 320
+    },
+    "palette": "dracula"
+  },
+  "1280-light": {
+    "cards": [
+      "32-A",
+      "32-B",
+      "32-C",
+      "32-D"
+    ],
+    "tableLayout": {
+      "table": 984,
+      "container": 984,
+      "page": 1280
+    },
+    "palette": "light"
+  },
+  "1280-dark": {
+    "cards": [
+      "32-A",
+      "32-B",
+      "32-C",
+      "32-D"
+    ],
+    "tableLayout": {
+      "table": 984,
+      "container": 984,
+      "page": 1280
+    },
+    "palette": "dracula"
+  },
+  "steps": {
+    "1 / matched ababa": {
+      "q": "q = 5",
+      "read": "已读 5 格",
+      "shift": "位移 0",
+      "relation": null,
+      "T6x": 304,
+      "P1x": 49,
+      "P4x": 202,
+      "T3x": 151,
+      "markedSegments": [
+        [
+          25.5,
+          98
+        ],
+        [
+          276.5,
+          98
+        ],
+        [
+          276.5,
+          95
+        ],
+        [
+          25.5,
+          188.65
+        ],
+        [
+          276.5,
+          188.65
+        ],
+        [
+          276.5,
+          185.65
+        ]
+      ]
+    },
+    "2 / mismatch": {
+      "q": "q = 5",
+      "read": "已读 5 格",
+      "shift": "位移 0",
+      "relation": "≠",
+      "T6x": 304,
+      "P1x": 49,
+      "P4x": 202,
+      "T3x": 151,
+      "markedSegments": [
+        [
+          25.5,
+          98
+        ],
+        [
+          276.5,
+          98
+        ],
+        [
+          276.5,
+          95
+        ],
+        [
+          25.5,
+          188.65
+        ],
+        [
+          276.5,
+          188.65
+        ],
+        [
+          276.5,
+          185.65
+        ]
+      ]
+    },
+    "2 -> 3 / paused while sliding": {
+      "q": "q = 5 → 3",
+      "read": "已读 5 格",
+      "shift": "位移 0 → 2",
+      "relation": null,
+      "T6x": 304,
+      "P1x": 91.42,
+      "P4x": 244.42,
+      "T3x": 151,
+      "markedSegments": [
+        [
+          127.5,
+          98
+        ],
+        [
+          276.5,
+          98
+        ],
+        [
+          276.5,
+          95
+        ],
+        [
+          67.92,
+          188.65
+        ],
+        [
+          216.92,
+          188.65
+        ],
+        [
+          216.92,
+          185.65
+        ]
+      ]
+    },
+    "3 / retained aba": {
+      "q": "q = 3",
+      "read": "已读 5 格",
+      "shift": "位移 2",
+      "relation": null,
+      "T6x": 304,
+      "P1x": 151,
+      "P4x": 304,
+      "T3x": 151,
+      "markedSegments": [
+        [
+          127.5,
+          98
+        ],
+        [
+          276.5,
+          98
+        ],
+        [
+          276.5,
+          95
+        ],
+        [
+          127.5,
+          188.65
+        ],
+        [
+          276.5,
+          188.65
+        ],
+        [
+          276.5,
+          185.65
+        ]
+      ]
+    },
+    "4 / consumed b": {
+      "q": "q = 4",
+      "read": "已读 6 格",
+      "shift": "位移 2",
+      "relation": "=",
+      "T6x": 304,
+      "P1x": 151,
+      "P4x": 304,
+      "T3x": 151,
+      "markedSegments": [
+        [
+          127.5,
+          98
+        ],
+        [
+          327.5,
+          98
+        ],
+        [
+          327.5,
+          95
+        ],
+        [
+          127.5,
+          188.65
+        ],
+        [
+          327.5,
+          188.65
+        ],
+        [
+          327.5,
+          185.65
+        ]
+      ]
+    },
+    "3 -> 2 / reverse": {
+      "q": "q = 5 → 3",
+      "read": "已读 5 格",
+      "shift": "位移 0 → 2",
+      "relation": null,
+      "T6x": 304,
+      "P1x": 118.73,
+      "P4x": 271.73,
+      "T3x": 151,
+      "markedSegments": [
+        [
+          127.5,
+          98
+        ],
+        [
+          276.5,
+          98
+        ],
+        [
+          276.5,
+          95
+        ],
+        [
+          95.23,
+          188.65
+        ],
+        [
+          244.23,
+          188.65
+        ],
+        [
+          244.23,
+          185.65
+        ]
+      ]
+    }
+  },
+  "testedControls": [
+    "chapter playback anchor",
+    "ArrowRight",
+    "Space pauses mid-shift and resumes",
+    "ArrowLeft rewinds shift",
+    "Home",
+    "End",
+    "reset",
+    "replay",
+    "no last-frame loop"
+  ],
+  "reducedMotion": [
+    "fragment stays at 1",
+    "ArrowRight docks directly at 2",
+    "local opt-in enables slide",
+    "uncheck docks at 3"
+  ],
+  "noCanvas": {
+    "src": "/algorithm_pratices_web/clrs/figures/32-kmp-fallback.svg",
+    "steps": [
+      "已读五格。 T[1..5]=P[1..5]=ababa，当前 q=5。比较 T[6]=b 与 P[6]=c，失配；这个 b 尚未消费。",
+      "只移模式。 q=π[5]=3，模式右移 5−3=2 格。已读文本的后缀 T[3..5]=aba 正是模式前缀 P[1..3]，无需重比。文本仍停在第六格。",
+      "再用这个 b。 T[6]=P[4]=b，这时才消费第六个字符，得到 q=4、已匹配 abab。"
+    ]
+  }
+}

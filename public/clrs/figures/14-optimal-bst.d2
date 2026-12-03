@@ -1,26 +1,36 @@
 # The optimal tree includes every unsuccessful interval as an external leaf.
 ...@reading-style
-direction: down
-classes.key: {shape: circle; width: 48; height: 48; style: {font-size: 23; bold: true; stroke-width: 2}}
-classes.miss: {width: 45; height: 32; style: {font-size: 21; stroke-dash: 4; stroke-width: 2}}
-k2: k₂ {class: [key; focus]}
-k1: k₁ {class: key}
-k5: k₅ {class: key}
-k4: k₄ {class: key}
-k3: k₃ {class: key}
-d0: d₀ {class: miss}
-d1: d₁ {class: miss}
-d2: d₂ {class: miss}
-d3: d₃ {class: miss}
-d4: d₄ {class: miss}
-d5: d₅ {class: miss}
-k2 -> k1
-k2 -> k5
-k1 -> d0
-k1 -> d1
-k5 -> k4
-k5 -> d5
-k4 -> k3
-k4 -> d4
-k3 -> d2
-k3 -> d3
+vars: {d2-config: {layout-engine: tala}}
+*.label.near: center-center
+classes: {
+  key: {shape: circle; width: 40; height: 40; style.font-size: 23}
+  nil: {width: 41; height: 29; style: {font-size: 21; stroke-dash: 4}}
+  level: {shape: text; width: 58; height: 30; style.font-size: 17}
+  route: {style.stroke-width: 4}
+}
+l0: "深度 0" {class: level; left: 0; top: 5}
+l1: "1" {class: level; left: 0; top: 77}
+l2: "2" {class: level; left: 0; top: 149}
+l3: "3" {class: level; left: 0; top: 221}
+l4: "4" {class: level; left: 0; top: 293}
+k2: k₂ {class: [key; focus]; left: 150; top: 0}
+k1: k₁ {class: key; left: 91; top: 72}
+k5: k₅ {class: [key; focus]; left: 215; top: 72}
+k4: k₄ {class: [key; focus]; left: 178; top: 144}
+k3: k₃ {class: [key; focus]; left: 140; top: 216}
+d0: d₀ {class: nil; left: 65; top: 150}
+d1: d₁ {class: nil; left: 117; top: 150}
+d2: d₂ {class: [nil; focus]; left: 112; top: 294}
+d3: d₃ {class: nil; left: 171; top: 294}
+d4: d₄ {class: nil; left: 213; top: 222}
+d5: d₅ {class: nil; left: 249; top: 150}
+k2 -- k1
+k2 -- k5: {class: route}
+k1 -- d0
+k1 -- d1
+k5 -- k4: {class: route}
+k5 -- d5
+k4 -- k3: {class: route}
+k4 -- d4
+k3 -- d2: {class: route}
+k3 -- d3

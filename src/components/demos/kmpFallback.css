@@ -1,0 +1,3 @@
+.clrs-demo[data-demo-id='kmp-fallback'] .clrs-demo__canvas {
+  height: clamp(206px, 48cqi, 245px);
+}

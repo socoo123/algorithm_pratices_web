@@ -1,0 +1,135 @@
+{
+  "page": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/19-disjoint-sets",
+  "observed": "j 自成分量；b 和 c 经 a 可达；父指针 ac→ad，cd、bd 不变。",
+  "figures": {
+    "19-components.svg": {
+      "asset": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/19-components.svg",
+      "labels": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j"
+      ],
+      "edges": {
+        "ac": {
+          "path": "M 51.016243 56.999934 L 51.251783 86.00033 S 51.333 96 41.333 96 L 36.666 96 S 26.666 96 26.686243 105.99998 L 26.995952 259.000004",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "ab": {
+          "path": "M 66 57 L 66 86 S 66 96 76 96 L 80.666 96 S 90.666 96 90.749497 105.999651 L 90.983301 134.00007",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "bc": {
+          "path": "M 83.020304 181.499918 L 83.251783 210.00033 S 83.333 220 73.333 220 L 51.333 220 S 41.333 220 41.251783 229.99967 L 41.020304 258.500082",
+          "style": "stroke-width:3;stroke-dasharray:9.000000,8.750172;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "bd": {
+          "path": "M 98 181 L 98 258",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "ef": {
+          "path": "M 162 58 L 162 134",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "fg": {
+          "path": "M 162 182 L 162 258",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "hi": {
+          "path": "M 226 58 L 226 134",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        }
+      }
+    },
+    "19-list-merge.svg": {
+      "asset": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/19-list-merge.svg",
+      "labels": [
+        "长链　owner 不动",
+        "cS₂",
+        "hS₂",
+        "eS₂",
+        "bS₂",
+        "→",
+        "→",
+        "→",
+        "接链　b.next：空 → f",
+        "短链　只改这三个 owner",
+        "fS₁→S₂",
+        "gS₁→S₂",
+        "dS₁→S₂",
+        "→",
+        "→",
+        "S₂：head = c，tail = d，size = 7"
+      ],
+      "edges": {}
+    },
+    "19-path-compression.svg": {
+      "asset": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/19-path-compression.svg",
+      "labels": [
+        "d",
+        "c",
+        "b",
+        "a",
+        "d.p = d",
+        "虚线：返回 a 时新接的父边"
+      ],
+      "edges": {
+        "ac": {
+          "path": "M 106.19 175.41 L 61.87 128.76",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "cd": {
+          "path": "M 60.00 95.60 L 103.90 50.55",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "bd": {
+          "path": "M 182.00 95.60 L 138.10 50.55",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "ad": {
+          "path": "M 121.00 169.50 L 121.00 59.00",
+          "style": "stroke-width:3;stroke-dasharray:12.000000,11.666896;",
+          "start": false,
+          "end": true,
+          "weight": null
+        }
+      }
+    }
+  }
+}

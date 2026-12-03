@@ -1,0 +1,282 @@
+{
+  "route": "/clrs/22-single-source-shortest-paths#dijkstra-relaxation",
+  "edges": {
+    "st": "10",
+    "sy": "5",
+    "yt": "3",
+    "yx": "9",
+    "yz": "2",
+    "zx": "6",
+    "zs": "7",
+    "tx": "1",
+    "ty": "2",
+    "xz": "4"
+  },
+  "landmarks": [
+    {
+      "step": 1,
+      "taken": [],
+      "d(s,t,x,y,z)": [
+        "0",
+        "∞",
+        "∞",
+        "∞",
+        "∞"
+      ],
+      "x.predecessor": "NIL",
+      "heavyEdge": [],
+      "ledger": [
+        "已取出　尚未取出",
+        "x.d = ∞",
+        "π = NIL　·　仍在队列",
+        "还没有到 x 的已知路线"
+      ]
+    },
+    {
+      "step": 2,
+      "taken": [
+        "s"
+      ],
+      "d(s,t,x,y,z)": [
+        "0",
+        "10",
+        "∞",
+        "5",
+        "∞"
+      ],
+      "x.predecessor": "NIL",
+      "heavyEdge": [],
+      "ledger": [
+        "已取出　s",
+        "x.d = ∞",
+        "π = NIL　·　仍在队列",
+        "还没有到 x 的已知路线"
+      ]
+    },
+    {
+      "step": 3,
+      "taken": [
+        "s",
+        "y"
+      ],
+      "d(s,t,x,y,z)": [
+        "0",
+        "8",
+        "14",
+        "5",
+        "7"
+      ],
+      "x.predecessor": "y",
+      "heavyEdge": [
+        "yx"
+      ],
+      "ledger": [
+        "已取出　s → y",
+        "x.d = 14",
+        "π = y　·　仍在队列",
+        "5 + 9 = 14"
+      ]
+    },
+    {
+      "step": 4,
+      "taken": [
+        "s",
+        "y",
+        "z"
+      ],
+      "d(s,t,x,y,z)": [
+        "0",
+        "8",
+        "13",
+        "5",
+        "7"
+      ],
+      "x.predecessor": "z",
+      "heavyEdge": [
+        "zx"
+      ],
+      "ledger": [
+        "已取出　s → y → z",
+        "x.d = 13",
+        "π = z　·　仍在队列",
+        "7 + 6 = 13"
+      ]
+    },
+    {
+      "step": 5,
+      "taken": [
+        "s",
+        "y",
+        "z",
+        "t"
+      ],
+      "d(s,t,x,y,z)": [
+        "0",
+        "8",
+        "9",
+        "5",
+        "7"
+      ],
+      "x.predecessor": "t",
+      "heavyEdge": [
+        "tx"
+      ],
+      "ledger": [
+        "已取出　s → y → z → t",
+        "x.d = 9",
+        "π = t　·　仍在队列",
+        "8 + 1 = 9"
+      ]
+    },
+    {
+      "step": 6,
+      "taken": [
+        "s",
+        "y",
+        "z",
+        "t",
+        "x"
+      ],
+      "d(s,t,x,y,z)": [
+        "0",
+        "8",
+        "9",
+        "5",
+        "7"
+      ],
+      "x.predecessor": "t",
+      "heavyEdge": [
+        "tx"
+      ],
+      "ledger": [
+        "已取出　s → y → z → t → x",
+        "x.d = 9",
+        "π = t　·　已定案",
+        "8 + 1 = 9"
+      ]
+    }
+  ],
+  "sheets": {
+    "320-light": {
+      "plateSizes": {
+        "negative-scope": [
+          245,
+          480
+        ],
+        "bellman-path": [
+          260,
+          157
+        ],
+        "dag-dependencies": [
+          260,
+          293
+        ],
+        "dijkstra-candidates": [
+          260,
+          216
+        ],
+        "constraint-path": [
+          260,
+          244
+        ]
+      },
+      "step": 3
+    },
+    "320-dark": {
+      "plateSizes": {
+        "negative-scope": [
+          245,
+          480
+        ],
+        "bellman-path": [
+          260,
+          157
+        ],
+        "dag-dependencies": [
+          260,
+          293
+        ],
+        "dijkstra-candidates": [
+          260,
+          216
+        ],
+        "constraint-path": [
+          260,
+          244
+        ]
+      },
+      "step": 4
+    },
+    "1280-light": {
+      "plateSizes": {
+        "negative-scope": [
+          245,
+          480
+        ],
+        "bellman-path": [
+          704,
+          424
+        ],
+        "dag-dependencies": [
+          426,
+          480
+        ],
+        "dijkstra-candidates": [
+          578,
+          480
+        ],
+        "constraint-path": [
+          512,
+          480
+        ]
+      },
+      "step": 5
+    },
+    "1280-dark": {
+      "plateSizes": {
+        "negative-scope": [
+          245,
+          480
+        ],
+        "bellman-path": [
+          704,
+          424
+        ],
+        "dag-dependencies": [
+          426,
+          480
+        ],
+        "dijkstra-candidates": [
+          578,
+          480
+        ],
+        "constraint-path": [
+          512,
+          480
+        ]
+      },
+      "step": 6
+    }
+  },
+  "tests": {
+    "reducedMotion": "Entry holds at 1/6; ArrowRight and ArrowLeft traverse all six landmarks; Home, End and reset tested in all four view/theme pairs.",
+    "pauseResumeReplay": {
+      "subpath": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/22-single-source-shortest-paths",
+      "pausedLedger": [
+        "已取出　s → y → z",
+        "x.d = 14",
+        "π = y　·　仍在队列",
+        "扫描 z → x：7 + 6"
+      ],
+      "scanDot": [
+        106.27086716132573,
+        222.09746201904812,
+        4.6
+      ],
+      "stationaryMs": 1650,
+      "endStationaryMs": 1600
+    },
+    "noCanvas": "Without a 2D context the original-edge static plate and all three updates plus final extraction are visible on the nested route."
+  },
+  "browser": "158.0.8127.107"
+}

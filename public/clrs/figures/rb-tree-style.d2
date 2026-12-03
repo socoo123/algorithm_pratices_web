@@ -1,0 +1,25 @@
+# Chapter 13 only. External SVG images cannot inherit CSS custom properties;
+# match the reader's light/dark theme slots and leave the paper transparent.
+...@reading-style
+vars: {
+  d2-config: {
+    layout-engine: tala
+    pad: 6
+    theme-overrides: {N1: "#18273a"; B1: "#526275"; B2: "#155bb5"; B6: "#f2f6fa"}
+    dark-theme-overrides: {N1: "#edf2f7"; B1: "#acbccd"; B2: "#91beff"; B6: "#1e2d3e"}
+  }
+}
+classes: {
+  key: {shape: circle; width: 44; height: 44; label.near: center-center; style: {font-size: 20; bold: true; font-color: white; stroke: "#c4cdd6"; stroke-width: 1}}
+  black: {style.fill: "#252b32"}
+  red: {style.fill: "#ae3942"}
+  nil: {width: 38; height: 24; label.near: center-center; style: {border-radius: 4; fill: "#252b32"; stroke: "#c4cdd6"; stroke-width: 1; font-color: white; font-size: 15; bold: true}}
+  subtree: {width: 61; height: 32; label.near: center-center; style: {border-radius: 6; fill: "#252b32"; stroke: "#c4cdd6"; stroke-width: 1; font-color: white; font-size: 19; bold: true}}
+  head: {label.near: center-center; style: {fill: transparent; stroke-width: 0; font-size: 20; bold: true}}
+  detail: {label.near: center-center; style: {fill: transparent; stroke-width: 0; font-size: 17; bold: false}}
+  role: {label.near: center-center; style: {fill: transparent; stroke-width: 0; font-size: 16; bold: true}}
+  debt: {width: 54; height: 24; label.near: center-center; style: {border-radius: 12; stroke-dash: 2; stroke-width: 1; font-size: 16; bold: true}}
+  branch: {style: {stroke-width: 1}}
+  trace: {style: {stroke-width: 3}}
+  short_trace: {style: {stroke-width: 3; stroke-dash: 2}}
+}

@@ -1,0 +1,14 @@
+{
+  "page": "http://127.0.0.1:5197/clrs/21-minimum-spanning-trees",
+  "subpath": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/21-minimum-spanning-trees",
+  "originalFigures": {
+    "21-weighted-graph.svg": "保留数据与强调方式，收紧五列间距、增大权标，使手机能分清虚线 6 和 7。九点十四边；8 条树边 ab,bc,cd,cf,ci,de,fg,gh 合计 37。",
+    "21-cut-exchange.svg": "重画静态交换环。割线两侧标明 S={a,b} 与环上的其余点；候选 a–h 加 8，旧树边 b–c 删 8，a–b 位于割内不删。图内注明未画 b–h=11。",
+    "21-kruskal-cycle.svg": "保留。虚线 g–i=6 的两端已由 g–f–c–i 接通。",
+    "21-prim-frontier.svg": "保留。i、f 为双圈；f–g=2 跨割，g–h=1 两端都在树外。"
+  },
+  "added": "无分步动作，本章四幅均为静态；不制作无意义的 MP4。",
+  "verified": "全部四张 D2 真实重建。四图均在 320/1280 × 浅色/Dracula 的真实章节页走查；原输入、粗实线树、两条权 8 和局部省略边经最终 SVG 核对；另测试站点子路径。",
+  "evidence": ["chapter-320.png", "chapter-1280.png", "plates-320-light.png", "plates-320-dracula.png", "plates-1280-light.png", "plates-1280-dracula.png", "plates.json", "static-check.json"],
+  "notTested": "播放控制、录屏、减少位移和无画布降级不适用于本章静态图；未测其他浏览器与真机。"
+}

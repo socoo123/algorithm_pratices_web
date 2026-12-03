@@ -1,0 +1,23 @@
+{
+ "via": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/27-mtf-inversions.mp4",
+ "playback": {
+  "begin": {
+   "time": 0.3,
+   "duration": 9.12,
+   "width": 1100,
+   "height": 850
+  },
+  "action": {
+   "time": 6.571734,
+   "duration": 9.12,
+   "width": 1100,
+   "height": 850
+  },
+  "end": {
+   "time": 8.746188,
+   "duration": 9.12,
+   "width": 1100,
+   "height": 850
+  }
+ }
+}

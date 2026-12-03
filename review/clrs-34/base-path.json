@@ -1,0 +1,98 @@
+{
+ "320-light": {
+  "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/34-np-completeness",
+  "theme": "light",
+  "viewport": 320,
+  "documentWidth": 320,
+  "images": [
+   [
+    "/algorithm_pratices_web/clrs/figures/34-verifier-circuit.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/34-reduction-tree.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/34-clique-witness.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/34-cover-gadget.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/34-cover-gadget-narrow.svg"
+   ]
+  ]
+ },
+ "320-dark": {
+  "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/34-np-completeness",
+  "theme": "dracula",
+  "viewport": 320,
+  "documentWidth": 320,
+  "images": [
+   [
+    "/algorithm_pratices_web/clrs/figures/34-verifier-circuit.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/34-reduction-tree.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/34-clique-witness.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/34-cover-gadget.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/34-cover-gadget-narrow.svg"
+   ]
+  ]
+ },
+ "1280-light": {
+  "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/34-np-completeness",
+  "theme": "light",
+  "viewport": 1280,
+  "documentWidth": 1280,
+  "images": [
+   [
+    "/algorithm_pratices_web/clrs/figures/34-verifier-circuit.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/34-reduction-tree.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/34-clique-witness.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/34-clique-witness.svg"
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/34-cover-gadget.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/34-cover-gadget.svg"
+   ]
+  ]
+ },
+ "1280-dark": {
+  "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/34-np-completeness",
+  "theme": "dracula",
+  "viewport": 1280,
+  "documentWidth": 1280,
+  "images": [
+   [
+    "/algorithm_pratices_web/clrs/figures/34-verifier-circuit.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/34-reduction-tree.svg",
+    ""
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/34-clique-witness.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/34-clique-witness.svg"
+   ],
+   [
+    "/algorithm_pratices_web/clrs/figures/34-cover-gadget.svg",
+    "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/34-cover-gadget.svg"
+   ]
+  ]
+ }
+}

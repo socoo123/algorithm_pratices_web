@@ -1,11 +1,19 @@
-# 归约固定输入而不猜证书；电路能输出 1 当且仅当有某个可接受证书。
+# Cₓ 只把 y 留作自由位。串接的每一份 M 都把完整配置推进一步，电路末端只读一个位。
 ...@reading-style
-direction: down
-classes.state: {height: 48; style: {border-radius: 5; font-size: 22}}
-fixed: "固定：A、x 和初态" {class: state}
-free: "可变：证书 y" {class: [state; focus]}
-layers_m: "T 层一步电路 M" {class: state}
-ct: "接受位 A(x, y)" {class: [state; focus]}
-fixed -> layers_m
-free -> layers_m
-layers_m -> ct
+vars: {d2-config: {layout-engine: tala; pad: 8}}
+classes: {
+  input: {width: 128; height: 44; label.near: center-center; style: {font-size: 16; stroke-width: 1; border-radius: 4}}
+  config: {width: 116; height: 30; label.near: center-center; style: {font-size: 17; border-radius: 4}}
+  machine: {width: 116; height: 32; label.near: center-center; style: {font-size: 17; bold: true; stroke-width: 3}}
+}
+fixed: "接常量\nA、x、初态" {class: input; left: 0; top: 0}
+free: "自由输入\n证书 y" {class: input; style.stroke-dash: 3; left: 144; top: 0}
+c0: "配置 0" {class: config; left: 78; top: 78}
+m1: "M　第一份" {class: machine; left: 78; top: 130}
+c1: "配置 1" {class: config; left: 78; top: 184}
+rest: "⋮　中间层" {class: config; style: {stroke-width: 0; fill: transparent}; left: 78; top: 231}
+mt: "M　第 T 份" {class: machine; left: 78; top: 280}
+ct: "配置 T" {class: config; left: 78; top: 332}
+bit: "只读接受位：0 / 1" {class: machine; width: 173; left: 50; top: 384}
+fixed -> c0; free -> c0
+c0 -> m1 -> c1 -> rest -> mt -> ct -> bit

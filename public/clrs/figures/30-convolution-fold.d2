@@ -1,18 +1,23 @@
-# 当四个系数位置缩成两个，次数相差 2 的项落入同一格。
+# 原格 2 内的 8 折入 0；原格 3 的 0 只是填充。
 ...@reading-style
-grid-columns: 1
-vertical-gap: 8
-vars: {
-  box: {class: cell; width: 63}
+vars: {d2-config: {layout-engine: tala}}
+classes: {
+  index: {shape: text; style: {font-size: 18; bold: true}}
+  num: {width: 58; height: 42; style: {font-size: 24; stroke-width: 1}}
 }
-full_title: "N = 4　线性卷积" {class: heading}
-full: {
-  class: [group; strip]
-  a: 3 { ...${box}; class: [cell; focus] }; b: 10 { ...${box} }; c: 8 { ...${box}; class: [cell; focus] }; pad: 0 { ...${box}; class: [cell; outline] }
-}
-fold: "x² ≡ 1：下标 2 折回下标 0" {class: note}
-short_title: "N = 2　循环卷积" {class: heading}
-short: {
-  class: [group; strip]
-  a: "3 + 8" { ...${box}; width: 92; class: [cell; focus] }; b: 10 { ...${box} }
-}
+linear: "N = 4　线性卷积" {class: heading; left: 0; top: 0}
+i0: "[0]" {class: index; left: 17; top: 35}
+i1: "[1]" {class: index; left: 80; top: 35}
+i2: "[2]" {class: index; left: 143; top: 35}
+i3: "[3]" {class: index; left: 206; top: 35}
+a: "3" {class: num; left: 0; top: 63}
+b: "10" {class: num; left: 63; top: 63}
+c: "8" {class: [num; focus]; left: 126; top: 63}
+pad: "0" {class: [num; outline]; left: 189; top: 63; style.stroke-dash: 4}
+wrap: "2 mod 2 = 0" {class: note; left: 103; top: 132}
+cyclic: "N = 2" {class: heading; left: 175; top: 196}
+p: "3+8" {class: [num; focus]; left: 0; top: 190}
+q: "10" {class: num; left: 63; top: 190}
+j0: "[0] = 11" {class: index; left: 0; top: 243}
+j1: "[1]" {class: index; left: 80; top: 243}
+c -> p: {style.stroke-width: 3}

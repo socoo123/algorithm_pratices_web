@@ -1,0 +1,62 @@
+{
+  "320/light": {
+    "parent_edge_endpoint": [
+      186.98,
+      133
+    ],
+    "sibling_TX_center": [
+      186.98,
+      151
+    ],
+    "sibling_top": 133,
+    "P": [
+      137.77,
+      98.93
+    ]
+  },
+  "320/dracula": {
+    "parent_edge_endpoint": [
+      187.36,
+      133
+    ],
+    "sibling_TX_center": [
+      187.36,
+      151
+    ],
+    "sibling_top": 133,
+    "P": [
+      137.86,
+      97.99
+    ]
+  },
+  "1280/light": {
+    "parent_edge_endpoint": [
+      534.7,
+      133
+    ],
+    "sibling_TX_center": [
+      534.7,
+      151
+    ],
+    "sibling_top": 133,
+    "P": [
+      406.73,
+      97.28
+    ]
+  },
+  "1280/dracula": {
+    "parent_edge_endpoint": [
+      529.37,
+      133
+    ],
+    "sibling_TX_center": [
+      529.37,
+      151
+    ],
+    "sibling_top": 133,
+    "P": [
+      405.92,
+      100.18
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "root": {
+    "duration": 12.16,
+    "time": 11.5948,
+    "width": 1280,
+    "height": 800,
+    "frames": 51,
+    "url": "http://127.0.0.1:5197/clrs/media/19-path-compression.mp4",
+    "relativeLink": "media/19-path-compression.mp4"
+  },
+  "project": {
+    "duration": 12.16,
+    "time": 11.5934,
+    "width": 1280,
+    "height": 800,
+    "frames": 50,
+    "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/19-path-compression.mp4",
+    "relativeLink": "media/19-path-compression.mp4"
+  }
+}

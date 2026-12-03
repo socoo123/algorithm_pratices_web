@@ -1,20 +1,23 @@
-# 同样四个点，Lloyd 固定点的簇内平方和可以大于全局最优。
+# 点 3 在上行到两枚质心等距；下行是另一份完整划分，不是 Lloyd 的下一轮。
 ...@reading-style
-grid-columns: 1
-vertical-gap: 9
-fixed: "Lloyd 停止　·　代价 5" {class: heading}
-first: {
-  class: [group; strip]
-  a: "1" {class: cell}; b: "2" {class: cell}
-  gap: {class: spacer; width: 18}
-  c: "3" {class: [cell; focus]}; d: "6" {class: [cell; focus]}
+vars: {d2-config: {layout-engine: tala; pad: 6}}
+classes: {
+  key: {shape: circle; width: 28; height: 28; label.near: center-center; style: {font-size: 18; bold: true; stroke-width: 2}}
+  subtree: {width: 28; height: 28; label.near: center-center; style: {font-size: 18; bold: true; stroke-width: 2}}
+  nil: {label: ""; width: 2; height: 9; style.stroke-width: 1}
+  axis: {style.stroke-width: 1}
+  title: {width: 284; height: 26; label.near: center-center; style: {font-size: 19; bold: true; fill: transparent; stroke-width: 0}}
+  mean: {width: 50; height: 34; label.near: center-center; style: {font-size: 16; fill: transparent; stroke-width: 0}}
 }
-first_mean: "质心 1.5、4.5；点 3 平局留右" {class: note}
-opt: "全局最优　·　代价 2" {class: heading}
-second: {
-  class: [group; strip]
-  a: "1" {class: cell}; b: "2" {class: cell}; c: "3" {class: cell}
-  gap: {class: spacer; width: 18}
-  d: "6" {class: [cell; focus]}
-}
-second_mean: "质心 2、6；点 6 单独成簇" {class: note}
+fix: "固定点　·　平方和 5" {class: title; left: 0; top: 0}
+a1: 1 {class: key; left: 13; top: 42}; a2: 2 {class: key; left: 59; top: 42}
+a3: 3 {class: subtree; left: 105; top: 42}; a6: 6 {class: subtree; left: 243; top: 42}
+a4: "" {class: nil; left: 164; top: 52}; a5: "" {class: nil; left: 210; top: 52}
+a1 -- a2 -- a3 -- a4 -- a5 -- a6: {class: axis}
+am1: "▲\n1.5" {class: mean; left: 25; top: 76}; am2: "▲\n4.5" {class: mean; left: 163; top: 76}
+opt: "另一划分　·　平方和 2" {class: title; left: 0; top: 133}
+b1: 1 {class: key; left: 13; top: 175}; b2: 2 {class: key; left: 59; top: 175}
+b3: 3 {class: key; left: 105; top: 175}; b6: 6 {class: subtree; left: 243; top: 175}
+b4: "" {class: nil; left: 164; top: 185}; b5: "" {class: nil; left: 210; top: 185}
+b1 -- b2 -- b3 -- b4 -- b5 -- b6: {class: axis}
+bm1: "▲\n2" {class: mean; left: 48; top: 209}; bm2: "▲\n6" {class: mean; left: 232; top: 209}

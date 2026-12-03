@@ -1,26 +1,13 @@
 # 两组乘积写入不同的矩阵，只有 sync 之后才逐格相加。
 ...@reading-style
-grid-columns: 1
-vertical-gap: 8
-vars: {matrix: {class: group; grid-rows: 2; grid-gap: 0}}
-caption: "sync 后：第一项已累入 C，再加 D" {class: heading}
-equation: {
-  class: [group; strip]; horizontal-gap: 5
-  first: {
-    ...${matrix}
-    a: 7 {class: [cell; focus]}; b: 10 {class: cell}
-    c: 45 {class: cell}; d: 60 {class: cell}
-  }
-  plus: "+" {class: operator}
-  second: {
-    ...${matrix}
-    a: 12 {class: [cell; focus]}; b: 6 {class: cell}
-    c: 20 {class: cell}; d: 10 {class: cell}
-  }
-  equals: "=" {class: operator}
-  result: {
-    ...${matrix}
-    a: 19 {class: [cell; focus]}; b: 16 {class: cell}
-    c: 65 {class: cell}; d: 70 {class: cell}
-  }
+direction: down
+classes: {
+  writer: {style: {font-size: 23; bold: true; stroke-width: 2}}
 }
+c: "写 C₁₁\n起值 1\n+ 1×6 = 7" {class: writer}
+d: "写 D₁₁\n起值 0\n+ 3×4 = 12" {class: writer}
+barrier: "sync · 两个写者都已返回" {class: outline; style.font-size: 22}
+result: "C₁₁ ← 7 + 12 = 19" {class: focus; style.font-size: 26}
+c -> barrier
+d -> barrier
+barrier -> result

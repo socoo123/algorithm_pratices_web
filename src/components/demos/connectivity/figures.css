@@ -1,0 +1,6 @@
+[data-demo-id="path-compression"] canvas { height: 268px; }
+[data-demo-id="transpose-search"] canvas { height: 284px; }
+@container clrs-demo (max-width: 31rem) {
+  [data-demo-id="path-compression"] canvas { height: 364px; }
+  [data-demo-id="transpose-search"] canvas { height: 356px; }
+}

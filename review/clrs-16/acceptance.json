@@ -1,0 +1,131 @@
+{
+  "chapter": 16,
+  "page": "http://127.0.0.1:5197/clrs/16-amortized-analysis",
+  "subpath": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/16-amortized-analysis",
+  "originalFigures": {
+    "16-counter-carry.svg": "改表：0111→1000、1111→0000 均翻四位；势能 3→1、4→0，费用 2、0。",
+    "16-table-growth.svg": "保留：4/4 复制至 4/8 后尚未写 5；追加后才是 5/8。",
+    "16-table-shrink.svg": "保留：2/8 不缩，删至 1/8 后搬 1 项，终态 1/4。"
+  },
+  "newMissingActions": [
+    "queue-transfer"
+  ],
+  "demos": {
+    "queue-transfer": {
+      "page": "http://127.0.0.1:5197/clrs/16-amortized-analysis#queue-transfer",
+      "recording": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/16-queue-transfer.mp4",
+      "duration": 23.2,
+      "viewport": "1152×800",
+      "screens": {
+        "checkpoints": "queue-transfer-checkpoints.png",
+        "mid": "queue-transfer-mid-1280.png",
+        "openedVideo": "queue-transfer-mp4-open.png",
+        "fallback": "queue-transfer-no-canvas-320.png",
+        "transferInFlight": "queue-transfer-transfer-mid.png"
+      },
+      "controls": [
+        "chapter link",
+        "step",
+        "rewind",
+        "pause freeze",
+        "resume",
+        "end halt",
+        "reset",
+        "replay",
+        "reduce on/off",
+        "no canvas"
+      ],
+      "input": "入1,入2,出,入3,出,出",
+      "stateColumns": [
+        "in（底→顶）",
+        "out（底→顶）",
+        "已返回",
+        "本次实际累计"
+      ],
+      "states": [
+        [
+          "",
+          "",
+          "",
+          0
+        ],
+        [
+          "1",
+          "",
+          "",
+          1
+        ],
+        [
+          "12",
+          "",
+          "",
+          1
+        ],
+        [
+          "1",
+          "2",
+          "",
+          2
+        ],
+        [
+          "",
+          "21",
+          "",
+          4
+        ],
+        [
+          "",
+          "2",
+          "1",
+          5
+        ],
+        [
+          "3",
+          "2",
+          "1",
+          1
+        ],
+        [
+          "3",
+          "",
+          "12",
+          1
+        ],
+        [
+          "",
+          "3",
+          "12",
+          2
+        ],
+        [
+          "",
+          "",
+          "123",
+          3
+        ]
+      ],
+      "actualCosts": [
+        1,
+        1,
+        5,
+        1,
+        1,
+        3
+      ]
+    }
+  },
+  "originalEvidence": [
+    "before-320.png",
+    "before-1280.png"
+  ],
+  "finalEvidence": [
+    "320-light.png",
+    "320-dracula.png",
+    "1280-light.png",
+    "1280-dracula.png"
+  ],
+  "renderer": "python3 scripts/render-clrs-14-17-figures.py",
+  "notTested": "非 Chromium 引擎、整站构建与全书回归不在本章验收内。",
+  "replacementTable": "实页核对两行翻转、势能、收费；320/1280 浅深均无需横向滚动。",
+  "result": "通过本章原输入、实页 320/1280 浅深及子路径。已实操停靠、键盘、回退/暂停/重播、减少动态、无画布；真实章节 MP4 均从子路径链接打开、播放并定位中帧。"
+}

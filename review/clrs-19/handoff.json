@@ -1,0 +1,14 @@
+{
+  "page": "http://127.0.0.1:5197/clrs/19-disjoint-sets#path-compression",
+  "subpath": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/19-disjoint-sets#path-compression",
+  "recording": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/19-path-compression.mp4",
+  "originalFigures": {
+    "19-components.svg": "保留。最后加入的虚线 b–c 两端已有 b–a–c，分量数保持 4；j 独立。",
+    "19-list-merge.svg": "静态重画。原七个成员各出现一次；长链 c、h、e、b 的 owner 不变，显式写出 b.next 从空到 f，短链 f、g、d 三格各自标 S₁→S₂，tail=d、size=7。",
+    "19-path-compression.svg": "五停靠点的路径压缩演示；原键保留作静态替代，实线为原父边，虚线为回到 a 后替换的边。"
+  },
+  "added": "(b,d)、(a,c)、(a,b) 后 a→c→d，b→d；(b,c) 没有查 a。固定四点，沿 a,c,d 上行不改父；在 d 判自指根，返回到 c 写回原值，回到 a 才发生唯一的父边重接。",
+  "verified": "在章节页截取最后一次回程的 113 个正向绘制帧、112 个回退绘制帧。逐帧验证 a 的父边只有一条，与 a.p 显示一致，单段接到 c 或 d 的轮廓；正向只发生一次 c→d，回退只发生一次 d→c。在写入前和写入后分别暂停，调用圈都已回到 a；b、c 到 d 的几何和四个秩全程不变。复测 320/1280 浅深、键盘回退/暂停/重播、减少动态与无画布替代。重新录制的 12.16 秒 MP4 已在根路径与仓库子路径点开并播放。D2 已实际重建，章属 TypeScript 类型检查通过。",
+  "evidence": ["chapter-320.png", "chapter-1280.png", "plates-320-light.png", "plates-320-dracula.png", "plates-1280-light.png", "plates-1280-dracula.png", "paused-return.png", "paused-mid.png", "paused-after-write.png", "reverse-after-write.png", "reverse-before-write.png", "final.png", "320-no-canvas.png", "mp4-open.png", "mp4-frames.png", "observations.json", "recording.json", "static-check.json"],
+  "notTested": "未测试 Chromium 之外的浏览器、真实手机硬件及已发布站点。"
+}

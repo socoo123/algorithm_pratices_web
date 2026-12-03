@@ -1,24 +1,25 @@
-# 虚线 x₁+x₂=8 与可行五边形只在 (2,6) 相接；顶点内写目标值。
+# 五边形是连续的可行域；目标等值线 x₁+x₂=8 只在顶点 (2,6) 接触。
+# scripts/render-feasible-polygon.py 用下面的针点画精确直线、轴和填充。
 ...@reading-style
-
-grid-rows: 9
-grid-columns: 6
-horizontal-gap: 25
-vertical-gap: 3
+vars: {d2-config: {layout-engine: tala}}
 classes: {
-  tick: {width: 38; height: 30; style: {fill: transparent; stroke-width: 0; font-size: 17}}
-  point: {shape: circle; width: 30; height: 30; style: {font-size: 17; bold: true; stroke-width: 2}}
-  anchor: {label: ""; width: 1; height: 1; style.opacity: 0}
+  pin: {label: ""; shape: circle; width: 6; height: 6; style: {stroke-width: 2}}
+  tick: {shape: text; style.font-size: 15}
 }
-# 每行依次是纵轴刻度、横坐标 0、1、2、3、4。
-l7: "7" {class: tick}; p70: {class: spacer}; hi: {class: anchor}; p72: {class: spacer}; p73: {class: spacer}; p74: {class: spacer}
-l6: "6" {class: tick}; p60: {class: spacer}; p61: {class: spacer}; best: "8" {class: point; style.double-border: true}; p63: {class: spacer}; p64: {class: spacer}
-l5: "5" {class: tick}; p50: {class: spacer}; p51: {class: spacer}; p52: {class: spacer}; p53: {class: spacer}; p54: {class: spacer}
-l4: "4" {class: tick}; p40: {class: spacer}; p41: {class: spacer}; p42: {class: spacer}; v34: "7" {class: point}; lo: {class: anchor}
-l3: "3" {class: tick}; p30: {class: spacer}; p31: {class: spacer}; p32: {class: spacer}; p33: {class: spacer}; p34: {class: spacer}
-l2: "2" {class: tick}; p20: {class: spacer}; p21: {class: spacer}; p22: {class: spacer}; p23: {class: spacer}; p24: {class: spacer}
-l1: "1" {class: tick}; v01: "1" {class: point}; p11: {class: spacer}; p12: {class: spacer}; p13: {class: spacer}; p14: {class: spacer}
-l0: "0" {class: tick}; origin: "0" {class: point}; p01: {class: spacer}; foot: "2" {class: point}; p03: {class: spacer}; p04: {class: spacer}
-axes: "x₂/x₁" {class: tick}; x0: "0" {class: tick}; x1: "1" {class: tick}; x2: "2" {class: tick}; x3: "3" {class: tick}; x4: "4" {class: tick}
-origin -- foot -- v34 -- best -- v01 -- origin: {style.stroke-width: 2}
-hi -- best -- lo: {style: {stroke-dash: 4; stroke-width: 2}}
+# 单位：横向 44、纵向 32；原点 (36,260)。针点位置以圆心计。
+origin: {class: pin; left: 33; top: 257}
+foot: {class: pin; left: 121; top: 257}
+right: {class: pin; left: 165; top: 129}
+best: {class: pin; left: 121; top: 65; style.stroke-width: 3}
+rise: {class: pin; left: 33; top: 225}
+zero: "0" {class: tick; left: 22; top: 263}
+x2: "2" {class: tick; left: 119; top: 264}
+x4: "4" {class: tick; left: 207; top: 264}
+y2: "2" {class: tick; left: 14; top: 183}
+y4: "4" {class: tick; left: 14; top: 119}
+y6: "6" {class: tick; left: 14; top: 55}
+horiz: "x₁" {class: heading; left: 244; top: 246}
+vert: "x₂" {class: heading; left: 4; top: 0}
+best_label: "(2,6)" {class: heading; left: 136; top: 39}
+area: "可行域" {class: tick; left: 74; top: 170; style.bold: true}
+level: "z = 8" {class: heading; left: 207; top: 94}

@@ -1,21 +1,27 @@
-# 每次拆分保留规模之和，但左右分支缩小速度不同，不会同时到达基例。
+# n=9，规模 m<2 时停止。首个触底截面上，9 中只有 8 仍会向下分裂。
 ...@reading-style
 grid-columns: 1
-vertical-gap: 5
-
-# Aligned spans are the tree: each child's width is proportional to its size.
-# No gaps inside a row; split boundaries stay at exactly the same x across levels.
-root: n {class: [cell; focus]; width: 396}
+vertical-gap: 6
+vars: {unit: {class: cell; height: 38; style.font-size: 22}}
+level0: "第 0 层 · 全部在分裂" {class: note}
+root: "n = 9" { ...${unit}; width: 324; style.stroke-width: 3 }
+level1: "第 1 层 · 3 + 6 = 9" {class: note}
 children: {
   class: [group; strip]
-  small: "n/3" {class: [cell; outline]; width: 132}
-  large: "2n/3" {class: cell; width: 264}
+  small: "3" { ...${unit}; width: 108 }
+  large: "6" { ...${unit}; width: 216 }
 }
+level2: "第 2 层 · 首个叶出现" {class: note}
 grandchildren: {
   class: [group; strip]
-  ll: "n/9" {class: [cell; outline]; width: 44}
-  lr: "2n/9" {class: cell; width: 88}
-  rl: "2n/9" {class: [cell; outline]; width: 88}
-  rr: "4n/9" {class: cell; width: 176}
+  ll: "1" { ...${unit}; width: 36; style: {fill: transparent; stroke-dash: 4; stroke-width: 3} }
+  lr: "2" { ...${unit}; width: 72 }
+  rl: "2" { ...${unit}; width: 72 }
+  rr: "4" { ...${unit}; width: 144 }
 }
-depth: "沿 1/3 分支，最先到达基例。" {class: note}
+cut: "虚框 1 停止：m < 2" {class: note}
+below: {
+  class: [group; strip]
+  ended: "×" { ...${unit}; width: 36; style: {fill: transparent; stroke-width: 0} }
+  live: "向下传递 2 + 2 + 4 = 8" { ...${unit}; width: 288; style.stroke-width: 3 }
+}

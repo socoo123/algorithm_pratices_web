@@ -35,7 +35,7 @@ type BankConfig = {
 const BANKS: BankConfig[] = [
   {
     id: 'base',
-    name: '基础题库',
+    name: '基础训练题',
     description: '一线大厂高频 200 题，按标签分组、双维度评分。',
     totalCount: 200,
     categories: [

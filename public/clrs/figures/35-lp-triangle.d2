@@ -1,8 +1,17 @@
 # 三角形的最优分数解全在阈值上，必须把等于一半的点也选入。
 ...@reading-style
-direction: right
-classes: {vertex: {width: 75; height: 40; style: {font-size: 20; bold: true; border-radius: 8}}}
-a: "a · 权 2" {class: vertex}
-b: "b · 权 3" {class: vertex}
-c: "c · 权 3" {class: vertex}
-a -- b; a -- c; b -- c
+vars: {d2-config: {layout-engine: tala; pad: 6}}
+classes.key: {shape: circle; width: 34; height: 34; label.near: center-center; style: {font-size: 19; bold: true}}
+classes.info: {width: 120; height: 22; label.near: center-center; style: {fill: transparent; stroke-width: 0; font-size: 17}}
+classes.branch: {style.stroke-width: 2}
+classes.cell.label.near: center-center
+aw: "w = 2　x = ½" {class: info; left: 91; top: 0}
+a: a {class: key; left: 134; top: 28}
+b: b {class: key; left: 40; top: 110}
+c: c {class: key; left: 228; top: 110}
+a -- b {class: branch}; a -- c {class: branch}; b -- c {class: branch}
+bw: "w = 3　x = ½" {class: info; left: 0; top: 149}
+cw: "w = 3　x = ½" {class: info; left: 185; top: 149}
+fraction: "LP\n4" {width: 78; height: 58; left: 0; top: 190; class: cell; style.font-size: 19}
+rounded: "舍入\n8" {width: 78; height: 58; left: 111; top: 190; class: [cell; focus]; style.font-size: 19}
+opt: "整数最优\n5" {width: 91; height: 58; left: 213; top: 190; class: cell; style.font-size: 19}

@@ -1,0 +1,86 @@
+{
+  "chapter": 17,
+  "page": "http://127.0.0.1:5197/clrs/17-augmenting-data-structures",
+  "subpath": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/17-augmenting-data-structures",
+  "originalFigures": {
+    "17-select-path.svg": "重画直边：26→41→30→38 的局部名次 17/4/4/2；17/12 是折叠子树。",
+    "17-rotation-sizes.svg": "改为动画：4 项换父，再写 93.size=19，最后写 42.size=11。折叠子树 6/4/7 的键集、中序、size 都不变。",
+    "17-interval-search.svg": "重画固定路径，折叠未查子树并保留 max。查询 [22,25]，23≥22 向左，10<22 转右，返回 [15,23]。"
+  },
+  "newMissingActions": [],
+  "demos": {
+    "rotation-sizes": {
+      "page": "http://127.0.0.1:5197/clrs/17-augmenting-data-structures#rotation-sizes",
+      "recording": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/17-rotation-sizes.mp4",
+      "duration": 9.08,
+      "viewport": "1152×800",
+      "screens": {
+        "checkpoints": "rotation-sizes-checkpoints.png",
+        "mid": "rotation-sizes-mid-1280.png",
+        "openedVideo": "rotation-sizes-mp4-open.png",
+        "fallback": "rotation-sizes-no-canvas-320.png",
+        "valueInFlight": "rotation-sizes-transfer-mid.png"
+      },
+      "controls": [
+        "chapter link",
+        "step",
+        "rewind",
+        "pause freeze",
+        "resume",
+        "end halt",
+        "reset",
+        "replay",
+        "reduce on/off",
+        "no canvas"
+      ],
+      "input": "42/19, 93/12; 子树 6/4/7",
+      "size42Then93": [
+        [
+          "size 19",
+          "size 12"
+        ],
+        [
+          "size 19",
+          "size 12"
+        ],
+        [
+          "size 19",
+          "size 19"
+        ],
+        [
+          "size 11",
+          "size 19"
+        ]
+      ],
+      "beta": [
+        "93.left",
+        "42.right",
+        "42.right",
+        "42.right"
+      ],
+      "mid42y": [
+        66.92,
+        88.07,
+        165.48
+      ]
+    }
+  },
+  "originalEvidence": [
+    "before-320.png",
+    "before-1280.png"
+  ],
+  "finalEvidence": [
+    "320-light.png",
+    "320-dracula.png",
+    "1280-light.png",
+    "1280-dracula.png"
+  ],
+  "renderer": "python3 scripts/render-clrs-14-17-figures.py",
+  "notTested": "非 Chromium 引擎、整站构建与全书回归不在本章验收内。",
+  "straightEdges": {
+    "17-select-path": 8,
+    "17-interval-search": 4,
+    "17-rotation-sizes": 8
+  },
+  "result": "通过本章原输入、实页 320/1280 浅深及子路径。已实操停靠、键盘、回退/暂停/重播、减少动态、无画布；真实章节 MP4 均从子路径链接打开、播放并定位中帧。"
+}

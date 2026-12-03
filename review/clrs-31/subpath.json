@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/31-number-theoretic-algorithms",
+  "plates": [
+    "31-linear-period.svg",
+    "31-crt-coordinates.svg",
+    "31-witness-chain.svg"
+  ]
+}

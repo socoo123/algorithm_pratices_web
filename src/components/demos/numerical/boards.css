@@ -1,0 +1,6 @@
+.clrs-demo[data-demo-id="lup-row-history"] canvas { height: 336px; }
+.clrs-demo[data-demo-id="fft-butterfly-pair"] canvas { height: 330px; }
+@container clrs-demo (max-width: 25rem) {
+  .clrs-demo[data-demo-id="lup-row-history"] canvas { height: 288px; }
+  .clrs-demo[data-demo-id="fft-butterfly-pair"] canvas { height: 330px; }
+}

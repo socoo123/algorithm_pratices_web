@@ -1,30 +1,29 @@
-# In the rotation at 2 the entire subtree rooted at 5 stays between 2 and 7.
-...@reading-style
-vars: {d2-config: {layout-engine: tala}}
-*.label.near: center-center
-classes: {
-  title: {shape: text; width: 152; height: 24; style: {font-size: 21; bold: true}}
-  node: {width: 39; height: 33; style: {font-size: 22; border-radius: 8}}
-  beta: {width: 39; height: 33; style: {font-size: 22; bold: true; stroke-width: 3; border-radius: 8}}
-}
-before: 左旋前 {class: title; left: 6; top: 0}
-b_two: 2 {class: node; left: 64; top: 39}
-b_one: 1 {class: node; left: 16; top: 99}
-b_seven: 7 {class: node; left: 110; top: 99}
-b_five: 5 {class: beta; left: 78; top: 159}
-b_eight: 8 {class: node; left: 144; top: 159}
-b_two -- b_one
-b_two -- b_seven
-b_seven -- b_five: {style.stroke-width: 3}
-b_seven -- b_eight
+# The x-coordinates are the inorder positions. β keeps its column and changes parent.
+...@rb-tree-style
 
-after: 在 2 处左旋后 {class: title; left: 218; top: 0}
-a_seven: 7 {class: node; left: 275; top: 39}
-a_two: 2 {class: node; left: 230; top: 99}
-a_eight: 8 {class: node; left: 321; top: 99}
-a_one: 1 {class: node; left: 197; top: 159}
-a_five: 5 {class: beta; left: 265; top: 159}
-a_seven -- a_two
-a_seven -- a_eight
-a_two -- a_one
-a_two -- a_five: {style.stroke-width: 3}
+b_title: "01　左旋之前" {class: head; left: 0; top: 0; width: 280; height: 27}
+b_note: "β 是 7 的左子树" {class: detail; left: 0; top: 30; width: 280; height: 23}
+b2: 2R {class: [key; red]; left: 58; top: 68}
+b7: 7R {class: [key; red]; left: 164; top: 130}
+b1: "α · 1B" {class: subtree; left: 0; top: 136}
+b5: "β · 5B" {class: subtree; style.double-border: true; left: 103; top: 198}
+b8: "γ · 8B" {class: subtree; left: 217; top: 198}
+b2 -- b1: {class: branch}
+b2 -- b7: {class: branch}
+b7 -- b5: {class: trace}
+b7 -- b8: {class: branch}
+
+a_title: "02　左旋 2 后" {class: head; left: 310; top: 0; width: 280; height: 27}
+a_note: "7 上升，β 接到 2 的右边" {class: detail; left: 310; top: 30; width: 280; height: 23}
+a7: 7R {class: [key; red]; left: 474; top: 68}
+a2: 2R {class: [key; red]; left: 368; top: 130}
+a8: "γ · 8B" {class: subtree; left: 527; top: 136}
+a1: "α · 1B" {class: subtree; left: 310; top: 198}
+a5: "β · 5B" {class: subtree; style.double-border: true; left: 413; top: 198}
+a7 -- a2: {class: branch}
+a7 -- a8: {class: branch}
+a2 -- a1: {class: branch}
+a2 -- a5: {class: trace}
+
+order: "中序不变：α → 2 → β → 7 → γ" {class: head; left: 150; top: 250; width: 290; height: 28}
+scope: "方框是整棵子树；空孩子（黑 NIL）省略。" {class: detail; left: 140; top: 282; width: 310; height: 23}

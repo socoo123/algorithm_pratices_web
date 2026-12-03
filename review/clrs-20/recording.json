@@ -1,0 +1,20 @@
+{
+  "root": {
+    "duration": 27.32,
+    "time": 15.0714,
+    "width": 1280,
+    "height": 800,
+    "frames": 139,
+    "url": "http://127.0.0.1:5197/clrs/media/20-transpose-search.mp4",
+    "relativeLink": "media/20-transpose-search.mp4"
+  },
+  "project": {
+    "duration": 27.32,
+    "time": 15.0684,
+    "width": 1280,
+    "height": 800,
+    "frames": 139,
+    "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/20-transpose-search.mp4",
+    "relativeLink": "media/20-transpose-search.mp4"
+  }
+}

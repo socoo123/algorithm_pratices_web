@@ -1,0 +1,8 @@
+{
+  "url": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/29-linear-programming",
+  "plates": [
+    "29-feasible-polygon.svg",
+    "29-min-cost-flow.svg"
+  ],
+  "certificate_table_visible": true
+}

@@ -1,23 +1,22 @@
-# 增广矩阵的最后一列是右端项；换行必须把它与系数一起搬走。
+# π 按新行位置读；每次取来的是同一原方程的所有系数和右端项。
 ...@reading-style
 grid-columns: 1
-vertical-gap: 8
-vars: {array: {class: group; grid-rows: 3; grid-gap: 0}}
-labels: "原方程 [A | b]　　→　　换行后 [PA | Pb]" {class: heading}
-rows: {
-  class: [group; strip]; horizontal-gap: 8
-  original: {
-    ...${array}
-    a11: 1 {class: cell}; a12: 2 {class: cell}; a13: 0 {class: cell}; b1: 3 {class: [cell; focus]}
-    a21: 3 {class: cell}; a22: 4 {class: cell}; a23: 4 {class: cell}; b2: 7 {class: [cell; focus]}
-    a31: 5 {class: cell}; a32: 6 {class: cell}; a33: 3 {class: cell}; b3: 8 {class: [cell; focus]}
-  }
-  to: "→" {class: operator}
-  reordered: {
-    ...${array}
-    a11: 5 {class: cell}; a12: 6 {class: cell}; a13: 3 {class: cell}; b1: 8 {class: [cell; focus]}
-    a21: 1 {class: cell}; a22: 2 {class: cell}; a23: 0 {class: cell}; b2: 3 {class: [cell; focus]}
-    a31: 3 {class: cell}; a32: 4 {class: cell}; a33: 4 {class: cell}; b3: 7 {class: [cell; focus]}
-  }
+vertical-gap: 9
+classes: {
+  id: {width: 98; height: 42; style: {font-size: 20; bold: true; fill: transparent; stroke-width: 1}}
 }
-order: "新行依次取原来的第 3、1、2 行" {class: note}
+original: "原方程　[A | b]" {class: heading}
+a: {
+  class: group; grid-rows: 3; grid-gap: 0
+  i1: 原 1 {class: id}; a11: 1 {class: cell}; a12: 2 {class: cell}; a13: 0 {class: cell}; b1: 3 {class: [cell; focus]}
+  i2: 原 2 {class: id}; a21: 3 {class: cell}; a22: 4 {class: cell}; a23: 4 {class: cell}; b2: 7 {class: [cell; focus]}
+  i3: 原 3 {class: id}; a31: 5 {class: cell}; a32: 6 {class: cell}; a33: 3 {class: cell}; b3: 8 {class: [cell; focus]}
+}
+reordered: "新行 ← 原行　[PA | Pb]" {class: heading}
+p: {
+  class: group; grid-rows: 3; grid-gap: 0
+  i1: "1 ← 3" {class: id}; a11: 5 {class: cell}; a12: 6 {class: cell}; a13: 3 {class: cell}; b1: 8 {class: [cell; focus]}
+  i2: "2 ← 1" {class: id}; a21: 1 {class: cell}; a22: 2 {class: cell}; a23: 0 {class: cell}; b2: 3 {class: [cell; focus]}
+  i3: "3 ← 2" {class: id}; a31: 3 {class: cell}; a32: 4 {class: cell}; a33: 4 {class: cell}; b3: 7 {class: [cell; focus]}
+}
+right: "右端项也按原 3、1、2 行取数" {class: note}

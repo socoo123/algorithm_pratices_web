@@ -1,9 +1,9 @@
 # The root split combines a 30×5 result and a 5×25 result; only their shapes matter at the join.
 ...@reading-style
-direction: down
-classes.product: {height: 74; width: 176; style.font-size: 21}
-whole: "A₁…A₆  ·  k = 3\n总计 15125" {class: [product; focus]}
-prefix: "A₁(A₂A₃)\n30 × 5  ·  7875" {class: product}
-suffix: "(A₄A₅)A₆\n5 × 25  ·  3500" {class: product}
-whole -> prefix
-whole -> suffix
+vars: {d2-config: {layout-engine: tala}}
+classes.key: {height: 94; width: 120; label.near: center-center; style.font-size: 21}
+whole: "A₁…A₆ · k=3\n合并 +3750\n总计 15125" {class: [key; focus]; width: 150; left: 56; top: 0}
+prefix: "A₁(A₂A₃)\n30 × 5\n7875" {class: key; left: 0; top: 141}
+suffix: "(A₄A₅)A₆\n5 × 25\n3500" {class: key; left: 142; top: 141}
+whole -- prefix
+whole -- suffix

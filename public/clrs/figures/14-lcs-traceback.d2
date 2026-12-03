@@ -1,0 +1,73 @@
+# In the traceback grid, only a diagonal step emits a character. Row 0 is never reached.
+...@reading-style
+grid-rows: 8
+grid-gap: 0
+classes: {
+  slot: {width: 35; height: 33; label.near: center-center; style: {font-size: 18; stroke-width: 1}}
+  label_cell: {width: 35; height: 33; label.near: center-center; style: {font-size: 18; stroke-width: 0; bold: true}}
+  move: {style: {stroke-width: 3; bold: true}}
+}
+corner: "i/j" {class: label_cell}
+col0: "0" {class: label_cell}
+col1: "1B" {class: label_cell}
+col2: "2D" {class: label_cell}
+col3: "3C" {class: label_cell}
+col4: "4A" {class: label_cell}
+col5: "5B" {class: label_cell}
+col6: "6A" {class: label_cell}
+row1: "1A" {class: label_cell}
+c1_0: "停" {class: [slot; move]}
+c1_1: "·" {class: slot}
+c1_2: "·" {class: slot}
+c1_3: "·" {class: slot}
+c1_4: "·" {class: slot}
+c1_5: "·" {class: slot}
+c1_6: "·" {class: slot}
+row2: "2B" {class: label_cell}
+c2_0: "·" {class: slot}
+c2_1: "↖B" {class: [slot; move]}
+c2_2: "←" {class: [slot; move]}
+c2_3: "·" {class: slot}
+c2_4: "·" {class: slot}
+c2_5: "·" {class: slot}
+c2_6: "·" {class: slot}
+row3: "3C" {class: label_cell}
+c3_0: "·" {class: slot}
+c3_1: "·" {class: slot}
+c3_2: "·" {class: slot}
+c3_3: "↖C" {class: [slot; move]}
+c3_4: "←" {class: [slot; move]}
+c3_5: "·" {class: slot}
+c3_6: "·" {class: slot}
+row4: "4B" {class: label_cell}
+c4_0: "·" {class: slot}
+c4_1: "·" {class: slot}
+c4_2: "·" {class: slot}
+c4_3: "·" {class: slot}
+c4_4: "·" {class: slot}
+c4_5: "↖B" {class: [slot; move]}
+c4_6: "·" {class: slot}
+row5: "5D" {class: label_cell}
+c5_0: "·" {class: slot}
+c5_1: "·" {class: slot}
+c5_2: "·" {class: slot}
+c5_3: "·" {class: slot}
+c5_4: "·" {class: slot}
+c5_5: "↑" {class: [slot; move]}
+c5_6: "·" {class: slot}
+row6: "6A" {class: label_cell}
+c6_0: "·" {class: slot}
+c6_1: "·" {class: slot}
+c6_2: "·" {class: slot}
+c6_3: "·" {class: slot}
+c6_4: "·" {class: slot}
+c6_5: "·" {class: slot}
+c6_6: "↖A" {class: [slot; move]}
+row7: "7B" {class: label_cell}
+c7_0: "·" {class: slot}
+c7_1: "·" {class: slot}
+c7_2: "·" {class: slot}
+c7_3: "·" {class: slot}
+c7_4: "·" {class: slot}
+c7_5: "·" {class: slot}
+c7_6: "↑" {class: [slot; move]}

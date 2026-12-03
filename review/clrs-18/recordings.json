@@ -1,0 +1,32 @@
+{
+  "root-merge": {
+    "file": "public/clrs/media/18-root-merge.mp4",
+    "browser_frames": 283,
+    "capture": "Chrome page composite, 1024×768, real play button → docked last frame",
+    "codec": "H.264 / yuv420p, 30fps, faststart",
+    "link_opened": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/18-root-merge.mp4",
+    "native_player": {
+      "w": 1024,
+      "h": 768,
+      "duration": 11.4,
+      "played": 0.2787,
+      "err": null
+    },
+    "bytes": 293757
+  },
+  "borrow-right": {
+    "file": "public/clrs/media/18-borrow-right.mp4",
+    "browser_frames": 226,
+    "capture": "Chrome page composite, 1024×768, real play button → docked last frame",
+    "codec": "H.264 / yuv420p, 30fps, faststart",
+    "link_opened": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/18-borrow-right.mp4",
+    "native_player": {
+      "w": 1024,
+      "h": 768,
+      "duration": 8.566667,
+      "played": 0.2646,
+      "err": null
+    },
+    "bytes": 212553
+  }
+}

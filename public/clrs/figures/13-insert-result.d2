@@ -1,25 +1,24 @@
-# Case 3 makes 7 (the current parent, not the previous parent 2) the black root.
-...@reading-style
-vars: {d2-config: {layout-engine: tala}}
-*.label.near: center-center
-classes: {
-  black: {width: 57; height: 37; style: {font-size: 22; bold: true; border-radius: 9; stroke-width: 2}}
-  red: {width: 57; height: 37; style: {font-size: 22; border-radius: 9; stroke-dash: 4; fill: transparent}}
-}
-r: 7B {class: black; left: 119; top: 0}
-a: 2R {class: red; left: 49; top: 60}
-b: 11R {class: red; left: 189; top: 60}
-c: 1B {class: black; left: 8; top: 120}
-d: 5B {class: black; left: 88; top: 120}
-e: 8B {class: black; left: 152; top: 120}
-f: 14B {class: black; left: 231; top: 120}
-g: 4R {class: red; left: 52; top: 180}
-h: 15R {class: red; left: 266; top: 180}
-r -- a
-r -- b
-a -- c
-a -- d
-b -- e
-b -- f
-d -- g
-f -- h
+# After both rotations 7 is the black root, 4 remains left of 5, and 8 is left of 11.
+...@rb-tree-style
+
+k7: 7B {class: [key; black]; left: 119; top: 0}
+k2: 2R {class: [key; red]; left: 45; top: 62}
+k11: 11R {class: [key; red]; left: 192; top: 62}
+k1: 1B {class: [key; black]; left: 0; top: 124}
+k5: 5B {class: [key; black]; left: 85; top: 124}
+k8: 8B {class: [key; black]; left: 154; top: 124}
+k14: 14B {class: [key; black]; left: 231; top: 124}
+k4: 4R {class: [key; red]; style.double-border: true; left: 48; top: 186}
+k15: 15R {class: [key; red]; left: 261; top: 186}
+k7 -- k2: {class: branch}
+k7 -- k11: {class: branch}
+k2 -- k1: {class: branch}
+k2 -- k5: {class: branch}
+k11 -- k8: {class: trace}
+k11 -- k14: {class: branch}
+k5 -- k4: {class: trace}
+k14 -- k15: {class: branch}
+
+new_key: "新键 4" {class: role; left: 0; top: 195; width: 43; height: 23}
+result: "7 成为黑根，8 换接到 11 左。" {class: head; left: 0; top: 250; width: 304; height: 28}
+legend: "B 黑，R 红；空孩子均为黑 NIL。" {class: detail; left: 0; top: 281; width: 304; height: 24}

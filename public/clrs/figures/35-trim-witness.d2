@@ -1,8 +1,10 @@
 # 最优子集的前缀和 206 被 201 代表；再添同一个 101，得到可行的 302 而不是 307。
 ...@reading-style
-grid-rows: 3
-grid-gap: 2
-classes: {label_cell: {width: 86; height: 42; style: {font-size: 20; bold: true; fill: transparent; stroke-width: 0}}}
-row1: "本轮物品" {class: label_cell}; x1: "104" {class: [cell; outline]}; x2: "102" {class: [cell; outline]}; x3: "201" {class: [cell; outline]}; x4: "101" {class: [cell; outline]}
-row2: "最优前缀" {class: label_cell}; y1: "104" {class: cell}; y2: "206" {class: cell}; y3: "206" {class: cell}; y4: "307" {class: cell}
-row3: "可行代表" {class: label_cell}; z1: "104" {class: cell}; z2: "206" {class: cell}; z3: "201" {class: [cell; focus]}; z4: "302" {class: [cell; focus]}
+grid-rows: 5
+grid-gap: 3
+classes.col: {width: 88; height: 37; style: {font-size: 19; stroke-width: 1}}
+item: "本轮货物" {class: col}; exact: "精确前缀" {class: col}; actual: "保留代表" {class: col}
+x1: 104 {class: col}; y1: 104 {class: col}; z1: 104 {class: col}
+x2: 102 {class: col}; y2: 206 {class: col}; z2: 206 {class: col}
+x3: 201 {class: col}; y3: 206 {class: col}; z3: 201 {class: [col; focus]}
+x4: 101 {class: col}; y4: 307 {class: col}; z4: 302 {class: [col; focus]}

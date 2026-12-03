@@ -1,10 +1,10 @@
 # P-FIB(4) 的右支还要做一次父续段；两支 work 都算，span 只取长支。
 ...@reading-style
 direction: down
-start: "派生前：1" {class: focus; height: 44}
-large: "P-FIB(3)\nwork 9 · span 6" {class: focus; height: 60}
-small: "父续段 → P-FIB(2)\nwork 1+5 · span 1+4" {class: outline; height: 60}
-sum: "汇合后求和：1" {class: focus; height: 44}
+start: "派生前：1" {class: focus; height: 44; style.font-size: 21}
+large: "P-FIB(3)\n工作 9\n跨度 6" {class: focus; style.font-size: 21}
+small: "父续段 + P-FIB(2)\n工作 1+5\n跨度 1+4" {class: outline; style.font-size: 21}
+sum: "汇合后求和：1" {class: focus; height: 44; style.font-size: 21}
 start -> large {style.stroke-width: 3}
 start -> small
 large -> sum {style.stroke-width: 3}

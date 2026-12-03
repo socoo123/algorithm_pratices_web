@@ -1,0 +1,22 @@
+[
+  {
+    "src": "http://127.0.0.1:5197/clrs/media/22-dijkstra-relaxation.mp4",
+    "duration": 18.16,
+    "time": 0.4675,
+    "size": [
+      1280,
+      860
+    ],
+    "error": null
+  },
+  {
+    "src": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/22-dijkstra-relaxation.mp4",
+    "duration": 18.16,
+    "time": 0.4664,
+    "size": [
+      1280,
+      860
+    ],
+    "error": null
+  }
+]

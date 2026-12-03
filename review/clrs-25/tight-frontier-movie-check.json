@@ -1,0 +1,23 @@
+{
+ "via": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/media/25-tight-frontier.mp4",
+ "playback": {
+  "begin": {
+   "time": 0.3,
+   "duration": 17.04,
+   "width": 1100,
+   "height": 850
+  },
+  "action": {
+   "time": 3.751245,
+   "duration": 17.04,
+   "width": 1100,
+   "height": 850
+  },
+  "end": {
+   "time": 16.642112,
+   "duration": 17.04,
+   "width": 1100,
+   "height": 850
+  }
+ }
+}

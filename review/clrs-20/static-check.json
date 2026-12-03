@@ -1,0 +1,493 @@
+{
+  "page": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/20-elementary-graph-algorithms",
+  "observed": "8 条首次发现边，w→x；去除两图均以 ↺ 标记的 h 自环，其余 13 条有向边逐条翻向；原图的 5 条跨分量边保留。",
+  "figures": {
+    "20-adjacency-graph.svg": {
+      "asset": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/20-adjacency-graph.svg",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "5",
+        "4"
+      ],
+      "edges": {
+        "onetwo": {
+          "path": "M 66 32 L 108 32",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "onefive": {
+          "path": "M 32 66 L 32 106",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "twothree": {
+          "path": "M 176 32 L 218 32",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "twofour": {
+          "path": "M 142 66 L 142 106",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "twofive": {
+          "path": "M 117.574695 55.403035 L 56.425305 115.596965",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "threefour": {
+          "path": "M 227.574695 55.403035 L 166.425305 115.596965",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        },
+        "fourfive": {
+          "path": "M 108 140 L 66 140",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": false,
+          "weight": null
+        }
+      }
+    },
+    "20-bfs-tree.svg": {
+      "asset": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/20-bfs-tree.svg",
+      "labels": [
+        "d=0",
+        "d=1",
+        "d=2",
+        "d=3",
+        "s",
+        "r",
+        "u",
+        "v",
+        "t",
+        "w",
+        "y",
+        "x",
+        "z"
+      ],
+      "edges": {
+        "sr": {
+          "path": "M 157.77 35.66 L 126.17 73.05",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "su": {
+          "path": "M 175.77 39.94 L 182.53 68.15",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "sv": {
+          "path": "M 185.89 34.09 L 228.93 74.84",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "rt": {
+          "path": "M 100.38 108.53 L 80.17 141.90",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "rw": {
+          "path": "M 116.30 110.80 L 123.93 139.30",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "uy": {
+          "path": "M 191.14 111.26 L 195.40 138.78",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "wx": {
+          "path": "M 121.15 180.49 L 106.80 210.45",
+          "style": "stroke-width:3;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "wz": {
+          "path": "M 138.85 180.49 L 153.85 211.80",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        }
+      }
+    },
+    "20-dfs-forest.svg": {
+      "asset": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/20-dfs-forest.svg",
+      "labels": [
+        "u1/8",
+        "v2/7",
+        "y3/6",
+        "x4/5",
+        "w9/12",
+        "z10/11"
+      ],
+      "edges": {
+        "uv": {
+          "path": "M 78 33 L 97 33",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "vy": {
+          "path": "M 179 33 L 198 33",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "yx": {
+          "path": "M 280 33 L 299 33",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "wz": {
+          "path": "M 78 123 L 97 123",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        }
+      }
+    },
+    "20-clothing-dag.svg": {
+      "asset": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/20-clothing-dag.svg",
+      "labels": [
+        "内裤",
+        "袜子",
+        "衬衫",
+        "长裤",
+        "鞋",
+        "腰带",
+        "领带",
+        "外套",
+        "手表"
+      ],
+      "edges": {
+        "shortspants": {
+          "path": "M 180.166 58 L 180.166 132",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "shortsshoes": {
+          "path": "M 154.832993 58 L 154.832993 86 S 154.832993 96 144.832993 96 L 138 96 S 128 96 128 106 L 128 256",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "socksshoes": {
+          "path": "M 50 182 L 50 210 S 50 220 60 220 L 98.999001 220 S 108.999001 220 108.999001 230 L 108.999001 256",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "pantsshoes": {
+          "path": "M 194.332993 182 L 194.332993 210 S 194.332993 220 184.332993 220 L 156.998993 220 S 146.998993 220 146.998993 230 L 146.998993 256",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "pantsbelt": {
+          "path": "M 219.666 182 L 219.666 256",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "shirttie": {
+          "path": "M 328.333008 182 L 328.333008 256",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "shirtbelt": {
+          "path": "M 303 182 L 303 210 S 303 220 293 220 L 255 220 S 245 220 245 230 L 245 256",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "beltjacket": {
+          "path": "M 232.332993 306 L 232.332993 334 S 232.332993 344 242.332993 344 L 257.665985 344 S 267.665985 344 267.665985 354 L 267.665985 380",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "tiejacket": {
+          "path": "M 328.333008 306 L 328.333008 334 S 328.333008 344 318.333008 344 L 303 344 S 293 344 293 354 L 293 380",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        }
+      }
+    },
+    "20-scc-graph.svg": {
+      "asset": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/20-scc-graph.svg",
+      "labels": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h ↺"
+      ],
+      "edges": {
+        "ab": {
+          "path": "M 54 26 L 90 26",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "be": {
+          "path": "M 102.73007 47.545082 L 46.53986 115.909837",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "ea": {
+          "path": "M 26 108 L 26 56",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "bc": {
+          "path": "M 148 26 L 184 26",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "bf": {
+          "path": "M 120 54 L 120 106",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "ef": {
+          "path": "M 54 141 L 90 141",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "cd": {
+          "path": "M 244 26 L 278 26",
+          "style": "stroke-width:2;",
+          "start": true,
+          "end": true,
+          "weight": null
+        },
+        "cg": {
+          "path": "M 214 54 L 214 106",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "dh": {
+          "path": "M 313 54 L 313 106",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "fg": {
+          "path": "M 150 141 L 184 141",
+          "style": "stroke-width:2;",
+          "start": true,
+          "end": true,
+          "weight": null
+        },
+        "gh": {
+          "path": "M 242 141 L 278 141",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        }
+      }
+    },
+    "20-transpose-search.svg": {
+      "asset": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/20-transpose-search.svg",
+      "labels": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h ↺"
+      ],
+      "edges": {
+        "ba": {
+          "path": "M 65 20 L 44 20",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "eb": {
+          "path": "M 34.1094 97.335899 L 72.781199 39.328201",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "ae": {
+          "path": "M 20 42 L 20 88",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "cb": {
+          "path": "M 132 20 L 111 20",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "fb": {
+          "path": "M 87 90 L 87 44",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "fe": {
+          "path": "M 65 119 L 44 119",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "cd": {
+          "path": "M 178 20 L 197 20",
+          "style": "stroke-width:2;",
+          "start": true,
+          "end": true,
+          "weight": null
+        },
+        "gc": {
+          "path": "M 154 90 L 154 44",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "hd": {
+          "path": "M 228 90 L 228 44",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "fg": {
+          "path": "M 111 119 L 130 119",
+          "style": "stroke-width:2;",
+          "start": true,
+          "end": true,
+          "weight": null
+        },
+        "hg": {
+          "path": "M 199 119 L 178 119",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        }
+      }
+    },
+    "20-scc-condensation.svg": {
+      "asset": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/figures/20-scc-condensation.svg",
+      "labels": [
+        "a b e16",
+        "c d10",
+        "f g7",
+        "h6"
+      ],
+      "edges": {
+        "abecd": {
+          "path": "M 92.5 31.5 L 147.5 31.5",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "abefg": {
+          "path": "M 45.5 64.5 L 45.5 106.5",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "cdfg": {
+          "path": "M 151.891133 63.688086 L 91.717733 108.123828",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "cdh": {
+          "path": "M 196.5 64.5 L 196.5 106.5",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        },
+        "fgh": {
+          "path": "M 92.5 141.5 L 147.5 141.5",
+          "style": "stroke-width:2;",
+          "start": false,
+          "end": true,
+          "weight": null
+        }
+      }
+    }
+  }
+}

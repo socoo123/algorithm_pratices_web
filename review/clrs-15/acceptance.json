@@ -1,0 +1,29 @@
+{
+  "chapter": 15,
+  "page": "http://127.0.0.1:5197/clrs/15-greedy-algorithms",
+  "subpath": "http://127.0.0.1:5198/algorithm_pratices_web/clrs/15-greedy-algorithms",
+  "originalFigures": {
+    "15-activity-exchange.svg": "保留同轴的 [3,5) 与 [1,4)，两种安排的 a₄ 都从 5 开始。",
+    "15-huffman-tree.svg": "重画单段直边。边上左 0 右 1；从根读 a=0，f=1100。",
+    "15-cache-next-use.svg": "改为请求第 9 项的窄表：s/q/p 上次 6/5/8，下次 10/12/13，逐出 p。"
+  },
+  "newMissingActions": [],
+  "demos": {},
+  "originalEvidence": [
+    "before-320.png",
+    "before-1280.png"
+  ],
+  "finalEvidence": [
+    "320-light.png",
+    "320-dracula.png",
+    "1280-light.png",
+    "1280-dracula.png"
+  ],
+  "renderer": "python3 scripts/render-clrs-14-17-figures.py",
+  "notTested": "非 Chromium 引擎、整站构建与全书回归不在本章验收内。",
+  "straightEdges": {
+    "15-huffman-tree": 10
+  },
+  "replacementTable": "实页核对两行值与三个列边界；320/1280 浅深均无需横向滚动。",
+  "result": "通过本章原输入、实页 320/1280 浅深及子路径。本章无需要播放的动作；播放器与 MP4 不适用。"
+}

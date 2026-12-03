@@ -1,12 +1,16 @@
 # The longer q-to-r replacement has already visited t and cannot be followed by r-to-t.
 ...@reading-style
-direction: right
-classes.vertex: {shape: circle; width: 48; height: 48; style: {font-size: 24; stroke-width: 2}}
-q: q {class: vertex}
-r: r {class: vertex}
-s: s {class: vertex}
-t: t {class: vertex}
-q <-> r
-q -> s
-s -> t
-r <-> t
+vars: {d2-config: {layout-engine: tala}}
+*.label.near: center-center
+classes.vertex: {shape: circle; width: 47; height: 47; style.font-size: 26}
+classes.leg: {style: {font-size: 21; stroke-width: 3; bold: true}}
+q: q {class: vertex; left: 20; top: 0}
+r: r {class: vertex; left: 201; top: 0}
+s: s {class: vertex; left: 20; top: 178}
+t: t {class: [vertex; focus]; style.double-border: true; left: 201; top: 178}
+q <-> r: "原边" {style: {font-size: 17; stroke-dash: 4}}
+q -> s: "①" {class: leg}
+s -> t: "②" {class: leg}
+t -> r: "③" {class: leg}
+r -> t: "④" {class: leg; style.stroke-dash: 4}
+note: "②、④ 抵达同一个 t" {shape: text; width: 245; height: 27; left: 9; top: 246; style: {font-size: 20; bold: true}}
